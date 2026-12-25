@@ -1,7 +1,7 @@
 /**
  * Encerrar a empresa inteira. O pedido exige que não haja missão nem horas em aberto. Feito o pedido, ninguém publica mais,
  * a última fatura fecha na hora, e a empresa só some quando não resta nada a pagar nem a devolver.
- * Bloqueada ou desativada, ela espera: o CNPJ continua preso a ela.
+ * Bloqueada, desativada ou em verificação, ela espera: o CNPJ continua preso a ela.
  */
 import { randomUUID } from "node:crypto";
 import { Op, QueryTypes } from "sequelize";
@@ -10,6 +10,7 @@ import { conflito, naoExiste, naoPermitido } from "../../utils/app-error.js";
 import { cadaUm } from "../../utils/cada-um.js";
 import { reais } from "../../utils/horas.js";
 import { agora } from "../../utils/relogio.js";
+import { empresaComAlerta, empresaEmVerificacao } from "../alertas/alertas.service.js";
 import { avisar } from "../avisos/avisar.service.js";
 import { NOME } from "../conta-encerrar/apagar-dados.service.js";
 import { tentarEmail } from "../emails/emails.service.js";
@@ -17,16 +18,27 @@ import { esvaziarConta, senhaDeNinguem, tirarDoDisco } from "../conta-encerrar/e
 import { IMPEDEM, pendenciasDaEmpresa } from "../conta-encerrar/pendencias.service.js";
 import { exigirSenha } from "../conta/seguranca.service.js";
 import { daLogo } from "../fotos/fotos.constants.js";
+import { anexosDasContas } from "../suporte/anexos-apagar.service.js";
 import { creditosPendentes } from "../faturas/creditos.service.js";
+import { textoBloqueio } from "../faturas/bloqueio-texto.service.js";
 import { fecharUltima } from "../faturas/fechar-faturas.service.js";
 import { lancar, saldoDe } from "../saldo/saldo-lancar.service.js";
 
 const travar = async (id, transaction) => {
-  const empresa = await Empresa.findByPk(id, { lock: true, transaction });
+  const empresa = await Empresa.findByPk(id, { lock: transaction.LOCK.NO_KEY_UPDATE, transaction });
   if (!empresa || empresa.situacao === "encerrada") throw naoExiste("Não encontramos esta empresa.");
   return empresa;
 };
-const NA_ESPERA = { bloqueada: "A conta está bloqueada. Pague as faturas vencidas.", desativada: "A conta está desativada. Ela fica inativada até a nossa equipe concluir a análise." };
+const DESATIVADA = "A conta está desativada. Ela fica inativada até a nossa equipe concluir a análise.";
+const VERIFICACAO = "A conta da empresa está em verificação. O encerramento termina quando a nossa equipe concluir.";
+const CONFERINDO = "A nossa equipe está conferindo um documento da empresa. O encerramento termina quando ela concluir.";
+/** { id, texto } do que segura a empresa, ou null. */
+async function naEspera(e, t) {
+  if (e.situacao === "bloqueada") return { id: e.situacao, texto: (await textoBloqueio(e, t)).texto };
+  if (e.situacao === "desativada") return { id: e.situacao, texto: DESATIVADA };
+  if (await empresaEmVerificacao(e.id, t)) return { id: "verificacao", texto: VERIFICACAO };
+  return await empresaComAlerta(e.id, t) ? { id: "verificacao", texto: CONFERINDO } : null; // a regra não travou a empresa, mas os documentos continuam guardados
+}
 
 /** O que volta para a empresa (saldo e créditos aceitos) e o que ela ainda deve em faturas fechadas. */
 async function dinheiroNaSaida(id, transaction) {
@@ -36,11 +48,10 @@ async function dinheiroNaSaida(id, transaction) {
   return { devolver: reais(Math.max(0, l.saldo + creditos)), pagar: reais(l.pagar) };
 }
 export async function verEncerramento(empresa) {
-  const [falta, dinheiro] = await sequelize.transaction(async (t) => [await pendenciasDaEmpresa(empresa.id, t), await dinheiroNaSaida(empresa.id, t)]);
-  const espera = NA_ESPERA[empresa.situacao];
+  const [falta, dinheiro, espera] = await sequelize.transaction(async (t) => [await pendenciasDaEmpresa(empresa.id, t), await dinheiroNaSaida(empresa.id, t), await naEspera(empresa, t)]);
   return {
     situacao: empresa.situacao === "encerrada" ? "encerrada" : empresa.encerramentoPedidoEm ? "pedido" : "nenhum", pedidoEm: empresa.encerramentoPedidoEm,
-    pendencias: [...(espera ? [{ id: empresa.situacao, texto: espera }] : []), ...falta], podePedir: !falta.some((f) => IMPEDEM.includes(f.id)), ...dinheiro,
+    pendencias: [...(espera ? [espera] : []), ...falta], podePedir: !falta.some((f) => IMPEDEM.includes(f.id)), ...dinheiro,
   };
 }
 async function pedir(empresaId, contaId, detalhe, ip) {
@@ -52,8 +63,8 @@ async function pedir(empresaId, contaId, detalhe, ip) {
     const falta = (await pendenciasDaEmpresa(empresaId, transaction)).filter((f) => IMPEDEM.includes(f.id));
     if (falta.length) throw naoPermitido("empresa-com-pendencia", falta.map((f) => f.texto).join(" "), { pendencias: falta });
     await empresa.update({ encerramentoPedidoEm: agora() }, { transaction });
-    // Uma recarga paga depois cairia em uma empresa que não existe mais.
-    await Cobranca.update({ situacao: "cancelada" }, { where: { empresaId, faturaId: null, situacao: "aberta" }, transaction });
+    // Uma recarga paga depois cairia em uma empresa que não existe mais. A que alguém disse ter pago fica, e o encerramento espera a conferência.
+    await Cobranca.update({ situacao: "cancelada" }, { where: { empresaId, faturaId: null, situacao: "aberta", informadaEm: null }, transaction });
     await Auditoria.create({ contaId, acao: "empresa.pedir-encerramento", alvo: empresaId, detalhe, ip }, { transaction });
     await avisar({ empresa: empresaId, permissao: "conta", tipo: "evento", titulo: "A empresa vai ser encerrada", texto: "Veja o que ainda falta em Conta." }, transaction);
   });
@@ -83,12 +94,13 @@ async function esvaziarEmpresa(empresa, ninguemSabe, transaction) {
   const donos = contas.filter((c) => gestores.some((g) => g.contaId === c.id && g.papel === "dono" && !g.removidoEm)).map((c) => c.email);
   const arquivos = new Set((await Arquivo.findAll({ where: { papel: { [Op.startsWith]: daLogo(id) } }, attributes: ["id"], transaction })).map((a) => a.id));
   for (const conta of contas) for (const a of await esvaziarConta(conta, gestores.find((g) => g.contaId === conta.id), ninguemSabe, transaction)) arquivos.add(a);
+  for (const a of await anexosDasContas(gestores.map((g) => g.contaId).filter(Boolean), transaction)) arquivos.add(a);
   await Arquivo.destroy({ where: { id: [...arquivos] }, transaction });
   // Convites que ninguém aceitou também têm nome e e-mail.
   for (const g of gestores) if (!g.contaId) await g.update({ nome: NOME, email: `excluido-${g.id}@excluida.invalid`, conviteHash: null, removidoEm: g.removidoEm ?? agora() }, { transaction });
   await Cadastro.update({ cnpj: null }, { where: { contaId: gestores.map((g) => g.contaId).filter(Boolean) }, transaction });
   await Unidade.update({ removidaEm: agora() }, { where: { empresaId: id, removidaEm: null }, transaction });
-  for (const tabela of ["modelos", "relacoes", "eventos"]) await sequelize.query(`DELETE FROM ${tabela} WHERE empresa_id = :id`, { replacements: { id }, transaction });
+  for (const tabela of ["modelos", "relacoes", "eventos", "alertas"]) await sequelize.query(`DELETE FROM ${tabela} WHERE empresa_id = :id`, { replacements: { id }, transaction });
   const semDono = `encerrada-${id}@excluida.invalid`;
   await empresa.update({ situacao: "encerrada", motivo: "", encerradaEm: agora(), telefone: "", sobre: "", email: semDono, emailFatura: semDono }, { transaction });
   await Auditoria.create({ acao: "empresa.encerrar", alvo: id, detalhe: { contas: contas.length } }, { transaction });
@@ -99,8 +111,8 @@ async function tentar(id) {
   await fecharUltima(id);
   const ninguemSabe = await senhaDeNinguem();
   const { empresa, feito } = await sequelize.transaction(async (transaction) => {
-    const e = await Empresa.findByPk(id, { lock: true, transaction });
-    const pronta = e.encerramentoPedidoEm && e.situacao === "ativa" && !(await pendenciasDaEmpresa(id, transaction)).length;
+    const e = await Empresa.findByPk(id, { lock: transaction.LOCK.NO_KEY_UPDATE, transaction });
+    const pronta = e.encerramentoPedidoEm && e.situacao === "ativa" && !(await empresaComAlerta(id, transaction)) && !(await pendenciasDaEmpresa(id, transaction)).length;
     return { empresa: e, feito: pronta && await esvaziarEmpresa(e, ninguemSabe, transaction) };
   });
   if (!feito) return verEncerramento(empresa);

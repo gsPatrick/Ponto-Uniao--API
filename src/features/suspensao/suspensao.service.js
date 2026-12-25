@@ -1,21 +1,23 @@
-/** Suspensão de reservas depois de uma falta. Quem cria e desfaz é a loja; aqui a pessoa vê e se justifica. */
+/** Suspensão de reservas, por falta ou por não confirmar a presença. Aqui a pessoa vê e justifica a falta. */
 import { Op } from "sequelize";
 import { Missao, Participacao, Suspensao, sequelize } from "../../models/index.js";
+import { regrasDe } from "../../config/regras-versoes.js";
 import { kmEntre } from "../../utils/distancia.js";
 import { naoPermitido } from "../../utils/app-error.js";
 import { agora } from "../../utils/relogio.js";
 import { diaEm } from "../../utils/tempo.js";
 import { mudou } from "../avisos/avisar.service.js";
 import { paraAutonomo } from "../participacao/missao-formato.service.js";
+import { regrasDaReserva } from "../participacao/regras-da-reserva.service.js";
 import { COM_GENTE } from "../participacao/participacao.service.js";
 
 const comFalta = { model: Participacao, as: "participacao", attributes: ["missaoId"] };
-/** A que termina por último entre as que ainda valem. No dia `ate` a pessoa já pode reservar. */
-export const suspensaoAtiva = (contaId, transaction) => Suspensao.findOne({
-  where: { contaId, encerradaEm: null, ate: { [Op.gt]: diaEm(agora()) } }, include: comFalta, order: [["ate", "DESC"], ["criadoEm", "DESC"]], transaction,
+/** A que termina por último entre as que ainda valem. Em `fimEm`, no minuto certo, a pessoa já pode reservar. */
+export const suspensaoAtiva = (contaId, transaction, { motivo } = {}) => Suspensao.findOne({
+  where: { contaId, encerradaEm: null, fimEm: { [Op.gt]: agora() }, ...(motivo && { motivo }) }, include: comFalta, order: [["fimEm", "DESC"], ["criadoEm", "DESC"]], transaction,
 });
-/** O `pause` do front. `denied` é a última justificativa não aceita, com o motivo da equipe. */
-export const verPausa = (s) => s && { mission: s.participacao?.missaoId ?? null, on: s.desde, until: s.ate, appeal: s.justificativa ?? null, ...(s.recusada && { denied: s.recusada }) };
+/** O `pause` do front. `endsAt` é o fim exato; `kind`, o motivo: "falta" ou "sem-confirmar"; `rules`, as regras da reserva que a causou. `denied` é a última justificativa não aceita, com o motivo da equipe. */
+export const verPausa = (s) => s && { mission: s.participacao?.missaoId ?? null, on: s.desde, until: s.ate, endsAt: s.fimEm.toISOString(), kind: s.motivo, rules: regrasDaReserva(regrasDe(s.regraVersao)), appeal: s.justificativa ?? null, ...(s.recusada && { denied: s.recusada }) };
 
 /** A missão da falta vai junto: ela pode ser antiga e não estar na base. */
 export async function verSuspensao({ conta, autonomo }) {
@@ -25,7 +27,8 @@ export async function verSuspensao({ conta, autonomo }) {
 }
 async function mudar(contaId, campos) {
   await sequelize.transaction(async (transaction) => {
-    const ativa = await suspensaoAtiva(contaId, transaction);
+    const ativa = await suspensaoAtiva(contaId, transaction, { motivo: "falta" });
+    if (!ativa && await suspensaoAtiva(contaId, transaction)) throw naoPermitido("so-falta", "Só dá para justificar uma falta. Esta suspensão termina sozinha.");
     if (!ativa) throw naoPermitido("sem-suspensao", "Suas reservas já estão liberadas.");
     const s = await Suspensao.findByPk(ativa.id, { lock: true, transaction });
     if (s.encerradaEm) throw naoPermitido("sem-suspensao", "Suas reservas já estão liberadas.");

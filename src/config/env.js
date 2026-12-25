@@ -28,9 +28,17 @@ const schema = z.object({
   // Notificação no celular. Sem as chaves, a API sobe e o envio fica desligado.
   VAPID_PUBLICA: vapid(65), VAPID_PRIVADA: vapid(32),
   VAPID_CONTATO: z.string().regex(/^(mailto:|https:\/\/)/, "comece com mailto: ou https://").or(z.literal("")).default(""),
-  PAGAMENTOS_MODO: z.enum(["simulado"]).default("simulado"),
+  // manual: a equipe recebe e paga pela própria conta, e registra no painel.
+  PAGAMENTOS_MODO: z.enum(["simulado", "manual"]).default("simulado"),
   PAGAMENTOS_SEGREDO: z.string().min(32).optional(),
+  // local: pasta neste computador. r2: Cloudflare R2, em bucket fechado.
+  ARQUIVOS_MODO: z.enum(["local", "r2"]).default("local"),
   ARQUIVOS_PASTA: z.string().default("./armazenamento"),
+  R2_ACCOUNT_ID: z.string().trim().regex(/^([0-9a-f]{32})?$/, "são 32 letras e números, em Account ID no painel do R2").default(""),
+  R2_ACCESS_KEY_ID: z.string().trim().default(""), R2_SECRET_ACCESS_KEY: z.string().trim().default(""),
+  R2_BUCKET_NAME: z.string().trim().regex(/^([a-z0-9][a-z0-9-]{1,61}[a-z0-9])?$/, "só letras minúsculas, números e traço").default(""),
+  // Só para bucket com jurisdição (eu, us): o endereço muda. Vazio monta sozinho.
+  R2_ENDPOINT: z.string().trim().regex(/^(https:\/\/[^/]+\.r2\.cloudflarestorage\.com|http:\/\/127\.0\.0\.1:\d+)?$/, "use https://<conta>.<jurisdição>.r2.cloudflarestorage.com, sem barra no fim").default(""),
   LOG_NIVEL: z.enum(["fatal", "error", "warn", "info", "debug", "silent"]).default("info"),
 }).superRefine((v, ctx) => {
   // Em produção ninguém receberia o código de confirmação.
@@ -40,7 +48,13 @@ const schema = z.object({
     for (const nome of ["SMTP_HOST", ...(casa ? [] : ["SMTP_USUARIO", "SMTP_SENHA"])]) if (!v[nome]) ctx.addIssue({ code: "custom", path: [nome], message: "obrigatório com EMAIL_MODO=smtp" });
     if (!/@/.test(v.EMAIL_REMETENTE) || /@exemplo\.com/.test(v.EMAIL_REMETENTE)) ctx.addIssue({ code: "custom", path: ["EMAIL_REMETENTE"], message: "use um endereço do seu domínio" });
   }
-  if (v.NODE_ENV === "production" && v.PAGAMENTOS_MODO === "simulado") ctx.addIssue({ code: "custom", path: ["PAGAMENTOS_MODO"], message: "produção exige um fornecedor de pagamento" });
+  if (v.NODE_ENV === "production" && v.PAGAMENTOS_MODO === "simulado") ctx.addIssue({ code: "custom", path: ["PAGAMENTOS_MODO"], message: "produção exige manual ou um fornecedor de pagamento" });
+  if (v.ARQUIVOS_MODO === "r2") {
+    for (const nome of ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET_NAME"]) if (!v[nome]) ctx.addIssue({ code: "custom", path: [nome], message: "obrigatório com ARQUIVOS_MODO=r2" });
+    const daqui = v.R2_ENDPOINT.startsWith("http://");
+    if (v.NODE_ENV === "test" && !daqui) ctx.addIssue({ code: "custom", path: ["R2_ENDPOINT"], message: "teste nunca fala com o R2 de verdade" });
+    if (v.NODE_ENV === "production" && daqui) ctx.addIssue({ code: "custom", path: ["R2_ENDPOINT"], message: "produção exige https" });
+  }
   if (!v.VAPID_PUBLICA !== !v.VAPID_PRIVADA) ctx.addIssue({ code: "custom", path: ["VAPID_PRIVADA"], message: "as duas chaves ou nenhuma" });
   if (v.VAPID_PUBLICA && !v.VAPID_CONTATO) ctx.addIssue({ code: "custom", path: ["VAPID_CONTATO"], message: "obrigatório com as chaves" });
   if (v.NODE_ENV === "production" && v.CHAVES_DOMINIO === "localhost") ctx.addIssue({ code: "custom", path: ["CHAVES_DOMINIO"], message: "produção exige o domínio do site" });

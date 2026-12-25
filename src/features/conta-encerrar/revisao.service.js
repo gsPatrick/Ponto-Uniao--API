@@ -8,7 +8,8 @@ import { contasDe, exigirResponsavel } from "../suporte/quem.service.js";
 export const REVISAO = { grupo: "conta", tipo: "revisao", assunto: "Revisão da conta" };
 /** Na empresa, a situação é a dela; a conta de um gestor também pode parar sozinha. */
 export const situacaoDa = ({ conta, empresa }) => { const x = conta.situacao === "desativada" || !empresa ? conta : empresa; return { conta: x.situacao, contaMotivo: x.motivo }; };
-const aberta = async (q, transaction) => Pedido.findOne({ where: { contaId: await contasDe(q, null, transaction), grupo: "conta", tipo: "revisao", situacao: { [Op.ne]: "encerrado" }, apagadoEm: null }, include: CONVERSA, order: [["criadoEm", "DESC"]], transaction });
+/** Na transação só interessa se existe: a conversa traz duas buscas juntas, e a conexão faz uma por vez. */
+const aberta = async (q, transaction) => Pedido.findOne({ where: { contaId: await contasDe(q, null, transaction), grupo: "conta", tipo: "revisao", situacao: { [Op.ne]: "encerrado" }, apagadoEm: null }, ...(!transaction && { include: CONVERSA }), order: [["criadoEm", "DESC"]], transaction });
 
 export async function verSituacao(q) {
   const p = await aberta(q);

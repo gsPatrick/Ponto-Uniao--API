@@ -3,6 +3,7 @@ import { Pedido, sequelize } from "../../models/index.js";
 import { invalido } from "../../utils/app-error.js";
 import { emPartes } from "../../utils/paginar.js";
 import { conteudoAtual } from "../conteudo/conteudo-atual.service.js";
+import { prenderAnexos } from "./anexos.service.js";
 import { abrirPedido, alcance, CONVERSA, reler, verPedido } from "./pedidos.service.js";
 import { DO_SUPORTE } from "./suporte.constants.js";
 
@@ -13,10 +14,14 @@ export async function listar(q, { situacao, limite, cursor }) {
   const { rows, count } = await Pedido.findAndCountAll({ where, include: CONVERSA, order: [[sequelize.literal("situacao = 'encerrado'"), "ASC"], ["atualizadoEm", "DESC"], ["id", "ASC"]], limit: limite, offset: cursor });
   return emPartes(rows.map(verPedido), count, { limite, cursor });
 }
-export async function criar(q, { tipo, assunto, texto, onde }) {
+export async function criar(q, { tipo, assunto, texto, onde, anexos }) {
   const { assuntos } = await conteudoAtual();
   // O aplicativo aberto sem internet ainda mostra a lista do código: ela continua valendo.
   if (![...assuntos[q.area][tipo], ...ASSUNTOS[q.area][tipo]].includes(assunto)) throw invalido("dado-invalido", "Escolha um assunto da lista.", { campo: "assunto" });
-  const p = await sequelize.transaction((transaction) => abrirPedido(q, { grupo: "suporte", tipo, assunto, texto, onde }, transaction));
+  const p = await sequelize.transaction(async (transaction) => {
+    const novo = await abrirPedido(q, { grupo: "suporte", tipo, assunto, texto, onde }, transaction);
+    await prenderAnexos(q.conta.id, anexos, { pedidoId: novo.id }, transaction);
+    return novo;
+  });
   return reler(p.id);
 }

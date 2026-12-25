@@ -2,6 +2,8 @@
 
 Endereço: `/api/v1/empresa`. Só o Responsável e o Financeiro. Quem cuida de uma unidade vê o saldo, os estornos e as faturas separadas dela; a fatura da empresa inteira é de quem cuida de todas.
 
+A empresa desativada lê tudo e paga o que deve (`cobranca` e `informada`). Contestar e pôr saldo respondem 403 `conta-desativada`. Pagar não reativa a conta.
+
 ## Faturas
 
 | Rota | Para quê |
@@ -24,10 +26,21 @@ Endereço: `/api/v1/empresa`. Só o Responsável e o Financeiro. Quem cuida de u
 | Rota | Para quê |
 |---|---|
 | `GET /saldo?unidade=&tipo=` · `GET /saldo.csv` | `wallet`, `units`, `soma` e os movimentos em `itens` |
-| `POST /saldo/recargas` | `{ "unit": "id", "value": 200, "method": "Pix" }`, de 50 a 1.000.000, sem centavos |
+| `POST /saldo/recargas` | `{ "unit": "id", "value": 200 }`, sem centavos. Mínimo, máximo e validade vêm das regras |
+| `GET`, `DELETE /saldo/recargas/:id` | Ver uma recarga; cancelar a que ninguém informou como paga |
+| `PUT`, `DELETE /saldo/recargas/:id/informada` | "Já paguei", também depois do prazo ou de uma recusa; e desfazer |
+| `POST`, `GET /saldo/recargas/:id/comprovante` | Enviar e abrir o comprovante, opcional |
 | `GET /estornos?origem=&unidade=&motivo=` · `GET /estornos.csv` | O que voltou (`saldo`) ou não foi cobrado (`fatura`), por motivo |
 
-O saldo só muda quando o banco avisa. `recargas`, em `GET /saldo` e na base, traz os códigos à espera de pagamento e os que venceram há até 7 dias.
+**A recarga é manual.** O saldo só sobe quando a equipe confirma, e entra o valor que chegou. `recargas`, em `GET /saldo` e na base, traz as abertas e as dos últimos 30 dias, com `fase`: `aguardando`, `conferencia`, `confirmada`, `diferente`, `recusada` (com `motivo`), `vencida` ou `cancelada`. Em `conferencia` ela não vence.
+
+**Regra gravada.** Cada recarga guarda `regra_versao`, o mínimo, a validade e os dados para pagar (`pix`) do momento do pedido. Sem dados cadastrados, `pix` é nulo e a empresa combina o pagamento com o Ponto União.
+
+**Taxa.** Um lançamento só, com o total. `people` e `fee`, em cada item do saldo e dos estornos, abrem o valor. A taxa é a da missão, nunca a de hoje.
+
+**Saldo ou fatura.** `FATURA_LIGADA` decide só a missão nova. Cada missão guarda `pagaAntes`, e as tarefas de fatura cobram as que nasceram com fatura.
+
+Para a equipe (services, sem rota própria aqui): `confirmarRecarga`, `recusarRecarga`, `listarRecargas` e `abrirComprovante`, em `recarga-conferir.service.js`; `adicionarSaldo` e `corrigirSaldo`, em `saldo-equipe.service.js`. Repetir não dobra. Corrigir abaixo do reservado responde 409 `sem-fundo` com `falta`, e só passa com `mesmoAssim`.
 
 ## Aviso do banco (`POST /api/v1/pagamentos/aviso`)
 
@@ -56,11 +69,15 @@ Rota pública. O cabeçalho `X-Assinatura` leva o HMAC-SHA256 do corpo. Sem assi
 | `bloquearAtrasadas()` | Todo dia | Bloqueia com mais de 5 dias de atraso |
 | `conferirPendentes()` | 5 minutos | Pergunta ao banco o que ficou sem resposta |
 
-Todas podem rodar duas vezes. Bloqueada, a empresa só não publica: continua pagando e baixando papéis. Pagou a última vencida, volta sozinha.
+Todas podem rodar duas vezes. Bloqueada, a empresa só não publica: continua pagando e baixando papéis. Pagou a última vencida, volta sozinha, se o bloqueio foi por dívida (veja "Conta bloqueada").
 
 ## Equipe (`/api/v1/equipe/dinheiro`)
 
-`GET /faturas?situacao=&empresa=` · `PUT /faturas/:id/nota-fiscal` · `POST /empresas/:id/bloqueio` (`{ "bloquear": false }` dá 7 dias antes de bloquear de novo) · `GET /problemas`.
+`GET /recargas?fase=&busca=` · `GET /recargas/:id/comprovante` · `POST /recargas/:id/confirmar` (`recebido`, se veio outro valor) · `POST /recargas/:id/recusar` (`motivo`).
+`POST /unidades/:unidade/saldo` e `POST /movimentos/:id/corrigir` pedem `Idempotency-Key`. A empresa lê `motivo`; `nota` é só da equipe. Corrigir o que a loja já gastou responde 409 `sem-fundo` com `falta`; com `mesmoAssim: true`, segue e a loja fica devendo.
+O aviso de empresa bloqueada usa o texto de `textoBloqueio`.
+
+`GET /faturas?situacao=&empresa=` · `PUT /faturas/:id/nota-fiscal` · `POST /empresas/:id/bloqueio` (`{ "bloquear": false, "motivo" }` dá 7 dias antes de bloquear de novo; a resposta traz `origem`) · `GET /problemas`.
 
 Erros: `ja-paga`, `ja-contestada`, `pagamento-informado`, `cobranca-encerrada` (409) · `nao-paga`, `credito-alto`, `ja-respondida`, `so-boleto` (422) · `fora-do-ar` (502) · `sem-permissao` (403).
 
@@ -72,3 +89,18 @@ Erros: `ja-paga`, `ja-contestada`, `pagamento-informado`, `cobranca-encerrada` (
 | `GET /api/v1/empresa/faturas/:id/recibo.pdf` | O comprovante. Antes de paga: 422 `nao-paga` |
 
 Só para quem cuida do dinheiro, e cada um vê as faturas do seu alcance. O desenho está em `utils/papel-pdf.js`. O PDF não é nota fiscal. Emoji e letras fora do alfabeto latino são retirados.
+
+## Conta bloqueada
+
+`empresas.bloqueio_origem` diz quem bloqueou, e chega à tela como `contaOrigem`. Nulo conta como `equipe`.
+
+| Origem | Quem põe | Como sai |
+|---|---|---|
+| `divida` | `bloquearAtrasadas()` | Ao pagar a última vencida, ou com o crédito que zera a fatura (`liberarSePagou`), ou pela equipe |
+| `equipe` | `POST /empresas/:id/bloqueio` | Só pela equipe. Pagar não solta |
+
+A equipe pode bloquear por cima da dívida: a origem passa a ser `equipe`, e a auditoria guarda `antes`. Já bloqueada pela equipe: 409 `situacao`. Liberar pede motivo.
+
+Desativar guarda o bloqueio (`bloqueio_origem` e `bloqueio_motivo`), e reativar devolve: `faturas/bloqueio-guardado.service.js`. O da equipe volta sempre; o de dívida é conferido na hora, com a empresa travada, e não volta se tudo foi pago.
+
+`textoBloqueio(empresa)`, em `faturas/bloqueio-texto.service.js`, dá `{ divida, vencida, texto, caminho }` para publicar, prévia, encerramento e painel. Por dívida e com fatura vencida, diz para pagar, seja qual for o modo. Pela equipe, diz o motivo e leva ao suporte; a fatura vencida é citada à parte, sem prometer que pagar libera. No front, `lib/blocked.js` tem os mesmos textos.

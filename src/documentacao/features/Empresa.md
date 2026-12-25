@@ -9,6 +9,7 @@ Tudo em `/api/v1/empresa`, com sessão de gestor. Toda gravação fica na audito
 | `PATCH /cobranca` | `dinheiro` | `emailFatura`, `pagamento`, `pedido` (30), `limite`, `separar`, `autoHoras`, `modo` |
 | `POST /unidades`, `PATCH` e `DELETE /unidades/:id` | `conta` | `nome` (24), `cep`, `endereco`, `chegada` |
 | `POST /gestores`, `PATCH` e `DELETE /gestores/:id` | `pessoas` | `nome`, `email`, `papel`, `unidade` (vazio = todas) |
+| `DELETE /gestores/:id`, com o próprio id | todos | Deixar a empresa. Funciona também com a empresa desativada |
 | `POST /gestores/:id/convite` | `pessoas` | Envia outro convite. O anterior para de valer |
 | `GET /avaliacoes?unidade=&estrelas=&cursor=` | todos | O que as pessoas acharam da empresa |
 | `GET /gastos.csv?mes=&unidade=` | `dinheiro` | Uma linha por pessoa que trabalhou |
@@ -26,6 +27,9 @@ Quem cuida de uma unidade só recebe a dela e os gestores que a alcançam. `raza
 
 - Convite só como `gerente` ou `financeiro`. Vira `dono` quem já entrou.
 - Sempre resta um responsável que já entrou e está ativo. A empresa fica travada durante a mudança, então dois pedidos juntos não deixam a conta sem ninguém.
+- Não contam como Responsável ativo: convite pendente, conta desativada e conta com exclusão pedida.
+- Remover é revogar: a linha fica com o nome, porque missões, recargas e auditoria apontam para ela. Sair sozinho marca `proprio: true` na auditoria.
+- Quem saiu não entra mais (`sem-empresa`) e pode ser convidado de novo com o mesmo e-mail.
 - Papel e unidade valem no pedido seguinte da pessoa.
 - Remover quem já entrou pede `{ "senha" }` e derruba as sessões. Cancelar convite não pede.
 - O e-mail de quem já entrou só a própria pessoa muda. No convite pendente, trocar o e-mail envia outro convite.

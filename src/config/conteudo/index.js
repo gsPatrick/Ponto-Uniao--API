@@ -27,17 +27,17 @@ const NOMES_OFERECE = { refeicao: "Refeição", lanche: "Lanche", transporte: "A
 
 /** Mesmos nomes de lib/rules.js e lib/bills.js: o front lê sem traduzir. */
 const regras = () => ({
-  CONFIRM_FROM: r.CONFIRMA_DE_H, CONFIRM_UNTIL: r.CONFIRMA_ATE_H, CANCEL_UNTIL: r.CANCELA_ATE_H, CHECKIN_FROM: r.ENTRADA_ANTES_MIN / 60, TOLERANCE: r.TOLERANCIA_MIN / 60,
-  PAUSE_DAYS: r.SUSPENSAO_DIAS, ABSENCE_WINDOW: r.FALTAS_JANELA_DIAS, COVER: COBERTURA_H, FIRST_SCORE: r.PRIMEIRA_PONTUACAO, EXTRA_MAX: r.EXTRA_MAX_H,
+  CONFIRM_FROM: r.CONFIRMA_DE_H, CONFIRM_UNTIL: r.CONFIRMA_ATE_H, CANCEL_UNTIL: r.CANCELA_ATE_H, CHECKIN_FROM: r.ENTRADA_ANTES_MIN / 60, CHECKOUT_UNTIL: r.SAIDA_ATE_MIN / 60, TOLERANCE: r.TOLERANCIA_MIN / 60,
+  PAUSE_DAYS: r.SUSPENSAO_DIAS, PAUSE_UNCONFIRMED: r.SUSPENSAO_SEM_CONFIRMAR_H, BOOK_AHEAD: r.RESERVA_DIAS, ROW_MAX: r.SEGUIDAS_MAX, ROW_REST: r.SEGUIDAS_PAUSA_DIAS, ABSENCE_WINDOW: r.FALTAS_JANELA_DIAS, UNDO_ABSENCE: r.FALTA_DESFAZER_H, COVER: COBERTURA_H, FIRST_SCORE: r.PRIMEIRA_PONTUACAO, NEAR_KM: r.PERTO_KM, EXTRA_MAX: r.EXTRA_MAX_H,
   BONUS: r.ADICIONAIS, MIN_RATING: r.NOTAS_MINIMAS, PERKS: r.OFERECE.map((id) => [id, NOMES_OFERECE[id]]), SEALS: SELOS, DENIED: MOTIVOS.entradaNegada,
   DUE_DAY: r.FATURA_VENCE_DIA, TOPUP: [200, 500, 1000, 5000], TOPUP_MIN: r.RECARGA_MIN, TOPUP_MAX: r.RECARGA_MAX,
-  HOURS_MIN: r.HORAS_MIN, HOURS_MAX: r.HORAS_MAX, SEATS_MAX: r.VAGAS_MAX, MONTHS_AHEAD: r.MESES_A_FRENTE, LATE: r.ATRASOS,
+  HOURS_MIN: r.HORAS_MIN, HOURS_MAX: r.HORAS_MAX, SEATS_MAX: r.VAGAS_MAX, ADVANCE_FEE: r.TAXA_ANTECIPACAO_PCT, ADVANCE_UNTIL: r.ANTECIPACAO_ATE_H, PROOF_DAYS: r.CARTEIRA_ANALISE_DIAS, ADVANCE_DAYS: r.ANTECIPACAO_DIAS_UTEIS, PAYOUT_DAY: r.REPASSE_DIA_SEMANA, ROW_SCOPE: r.SEGUIDAS_ESCOPO, MONTHS_AHEAD: r.MESES_A_FRENTE, INVITE_DAYS: r.CONVITE_DIAS, CLASS_CANCEL_UNTIL: r.TURMA_CANCELA_ATE_H, LATE: r.ATRASOS,
 });
 /** `e` é o conteúdo editável já com as trocas da equipe. */
 export const montar = (e, ano) => ({
   aplicativo: APLICATIVO,
   funcoes: FUNCOES.map((f) => ({ id: f.id, name: f.nome, rate: f.centavos / 100, ...(f.curso && { training: true }), ...(f.conquista && { seal: f.conquista }), ...(f.ativa === false && { inactive: true }) })),
-  regras: regras(), cursos: e.cursos, feriados: feriados(ano), conquistas: { grupos: GRUPOS, itens: conquistas(ativas().length) }, motivos: MOTIVOS, opcoes: OPCOES,
+  regras: regras(), cursos: e.cursos, presenciais: [], /* as turmas têm lugares e inscrição: saem em GET /v1/cursos */ feriados: feriados(ano), conquistas: { grupos: GRUPOS, itens: conquistas(ativas().length) }, motivos: MOTIVOS, opcoes: OPCOES,
   comunidade: { assuntos: SUBJECTS, reacoes: REACTIONS, dicas: e.dicas }, vida: { frases: e.frases, versiculos: e.versiculos },
   suporte: { assuntos: e.assuntos, situacoes: SITUACOES, whatsapp: e.whatsapp, emergencia: e.emergencia }, novidades: e.novidades, duvidas: e.duvidas,
   documentos: { ...DOCUMENTOS, estados: ESTADOS_DOCUMENTO }, lgpd: { pedidos: PEDIDOS_LGPD, prazoDias: PRAZO_LGPD_DIAS },

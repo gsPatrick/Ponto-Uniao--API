@@ -17,7 +17,8 @@ export const informe = { query: z.object({ ano: ano.optional() }) };
 
 const missoes = z.array(id).min(1, "Escolha pelo menos uma missão.").max(200);
 export const previa = { query: z.object({ missoes: z.string().max(8000).transform((v) => v.split(",").filter(Boolean)).pipe(missoes).optional() }) };
-export const antecipar = { body: z.strictObject({ missoes }) };
+/** visto: a taxa e o prazo que a pessoa leu na prévia. */
+export const antecipar = { body: z.strictObject({ missoes, visto: z.strictObject({ fee: z.number().min(0), ate: z.string().max(20) }).optional() }) };
 export const contestacoes = { query: z.object(partes()) };
 export const contestar = { body: z.strictObject({ mission: id, pix: id.optional(), motivo: z.enum(MOTIVOS_GANHO, "Escolha a missão e o motivo."), texto: texto(400).default("") }) };
 export const contestarRetido = { ...porId, body: z.strictObject({ text: texto(400).min(10, "Escreva pelo menos 10 letras.") }) };

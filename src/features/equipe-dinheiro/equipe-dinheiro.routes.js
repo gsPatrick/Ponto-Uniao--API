@@ -10,7 +10,25 @@ const equipe = [autenticar("equipe"), contaAtiva];
 const grava = [...equipe, idempotencia];
 
 export default Router()
+  .get("/dinheiro/caixa", equipe, catchAsync(c.verCaixa))
+  .get("/dinheiro/ganho", equipe, validar(s.ganho), catchAsync(c.verGanho))
+  .get("/dinheiro/recargas", equipe, validar(s.recargas), catchAsync(c.recargas))
+  .get("/dinheiro/recargas/:id/comprovante", equipe, validar(s.porId), catchAsync(c.comprovanteDaRecarga))
+  .post("/dinheiro/recargas/:id/confirmar", grava, validar(s.confirmarRecarga), catchAsync(c.confirmarRecarga))
+  .post("/dinheiro/recargas/:id/recusar", grava, validar(s.recusarRecarga), catchAsync(c.recusarRecarga))
+  .get("/dinheiro/empresas/:id/movimentos", equipe, validar(s.movimentos), catchAsync(c.movimentos))
+  // Sem `idempotencia`: o service guarda a chave no livro do saldo. Assim o 409 sem-fundo pode ser repetido com mesmoAssim.
+  .post("/dinheiro/unidades/:unidade/saldo", equipe, validar(s.adicionarSaldo), catchAsync(c.adicionarSaldo))
+  .post("/dinheiro/movimentos/:id/corrigir", equipe, validar(s.corrigirSaldo), catchAsync(c.corrigirSaldo))
   .get("/dinheiro/repasses", equipe, validar(s.repasses), catchAsync(c.repasses))
+  .get("/dinheiro/repasses.csv", equipe, validar(s.repassesCsv), catchAsync(c.repassesCsv))
+  .get("/dinheiro/repasses/semana", equipe, catchAsync(c.semana))
+  .post("/dinheiro/repasses/feitos", grava, validar(s.feitos), catchAsync(c.feitos))
+  .get("/dinheiro/repasses/:id", equipe, validar(s.porId), catchAsync(c.verRepasse))
+  // Sem Idempotency-Key: a resposta guardada teria a chave Pix inteira.
+  .post("/dinheiro/repasses/:id/chave", equipe, validar(s.porId), catchAsync(c.mostrarChave))
+  .post("/dinheiro/repasses/:id/feito", grava, validar(s.feito), catchAsync(c.feito))
+  .post("/dinheiro/repasses/:id/devolvido", grava, validar(s.devolvido), catchAsync(c.devolvido))
   .post("/dinheiro/repasses/:id/reenviar", grava, validar(s.porId), catchAsync(c.reenviar))
   .get("/dinheiro/faturas", equipe, validar(s.faturas), catchAsync(c.faturas))
   .put("/dinheiro/faturas/:id/nota-fiscal", grava, validar(s.notaFiscal), catchAsync(c.notaFiscal))

@@ -24,9 +24,14 @@ A API confere todas ao subir (`src/config/env.js`) e não sobe se algo estiver e
 | `SMTP_USUARIO`, `SMTP_SENHA` | com `smtp` | vazio | | Segredo. Só dispensa em `localhost` |
 | `VAPID_PUBLICA`, `VAPID_PRIVADA` | não | vazio | par gerado por `npm run env:criar` | Notificação no celular. Sem elas, o envio fica desligado. Trocar obriga cada aparelho a ligar de novo |
 | `VAPID_CONTATO` | com as chaves | vazio | `mailto:contato@exemplo.com` | Quem a Apple e o Google procuram se houver problema |
-| `PAGAMENTOS_MODO` | não | `simulado` | `simulado` | Nenhum dinheiro se move. Produção recusa até haver fornecedor |
+| `PAGAMENTOS_MODO` | sim, em produção | `simulado` | `simulado`, `manual` | `manual`: o dono recebe e paga pela conta dele e registra no painel. Produção recusa `simulado` |
 | `PAGAMENTOS_SEGREDO` | não | derivado | 32 letras ou mais | Assinatura dos avisos do banco |
-| `ARQUIVOS_PASTA` | não | `./armazenamento` | `/dados/arquivos` | Onde ficam os arquivos cifrados |
+| `ARQUIVOS_PASTA` | não | `./armazenamento` | `/dados/arquivos` | Onde ficam os arquivos cifrados, com `ARQUIVOS_MODO=local` |
+| `ARQUIVOS_MODO` | não | `local` | `local`, `r2` | `r2` guarda no Cloudflare R2 e exige as quatro variáveis abaixo, ou a API não sobe |
+| `R2_ACCOUNT_ID` | com `r2` | vazio | | Código da conta na Cloudflare |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | com `r2` | vazio | | Segredo. Token "Object Read & Write", só para o bucket do projeto |
+| `R2_BUCKET_NAME` | com `r2` | vazio | `ponto-uniao-arquivos` | Bucket fechado, sem endereço público |
+| `R2_ENDPOINT` | não | montado com a conta | | Só para bucket criado com jurisdição |
 | `LOG_NIVEL` | não | `info` | `warn` | Quanto registrar |
 
 Para gerar uma chave: `openssl rand -base64 32`.

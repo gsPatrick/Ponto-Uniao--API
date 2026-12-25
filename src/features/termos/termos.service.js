@@ -1,4 +1,4 @@
-import { LEGAL_CHANGES, LEGAL_DATE, legalFor } from "../../config/conteudo/legal-meta.js";
+import { LEGAL_DATE, legalFor, mudancasDepoisDe } from "../../config/conteudo/legal-meta.js";
 import { DOCUMENTOS_LEGAIS, VERSAO_LEGAL } from "../../config/regras.js";
 import { Aceite, Gestor } from "../../models/index.js";
 import { diaEm } from "../../utils/tempo.js";
@@ -12,11 +12,12 @@ export async function aceitesDe(contaId) {
   const lista = await Aceite.findAll({ where: { contaId: g ? [...nomes.keys()].filter(Boolean) : contaId }, order: [["criadoEm", "DESC"], ["id", "ASC"]] });
   return lista.map((a) => ({ versao: a.versao, em: diaEm(a.criadoEm), ...(g && { quem: nomes.get(a.contaId) }) }));
 }
-/** O que vale agora. Vai também na base, para a tela saber que os textos mudaram. */
-export const termosDeAgora = (area) => ({ versao: VERSAO_LEGAL, data: LEGAL_DATE, mudancas: LEGAL_CHANGES[area] });
+/** O que vale agora. Vai também na base, para a tela saber que os textos mudaram. `mudancas`: só o que veio depois da versão aceita. */
+export const termosDeAgora = (area, aceita = "") => ({ versao: VERSAO_LEGAL, data: LEGAL_DATE, mudancas: mudancasDepoisDe(area, aceita) });
 export async function verTermos({ conta, area }) {
   const aceites = await aceitesDe(conta.id);
-  return { versao: VERSAO_LEGAL, data: LEGAL_DATE, aceite: aceites[0]?.versao ?? "", falta: !aceites.some((a) => a.versao === VERSAO_LEGAL), aceites, textos: legalFor(area), mudancas: LEGAL_CHANGES[area] };
+  const aceite = aceites[0]?.versao ?? "";
+  return { ...termosDeAgora(area, aceite), aceite, falta: !aceites.some((a) => a.versao === VERSAO_LEGAL), aceites, textos: legalFor(area) };
 }
 /** Aceitar de novo a mesma versão não muda a data do primeiro aceite. */
 export async function aceitar(q) {

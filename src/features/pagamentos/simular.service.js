@@ -7,7 +7,7 @@ import { agora } from "../../utils/relogio.js";
 import { receberAviso } from "./aviso.service.js";
 import { cobrancaTela } from "./cobrar.service.js";
 
-export const existeSimulacao = ({ producao }) => !producao;
+export const existeSimulacao = ({ producao, PAGAMENTOS_MODO }) => !producao && PAGAMENTOS_MODO !== "manual";
 export async function pagarCobranca(equipe, id, centavos, ip) {
   if (!existeSimulacao(env)) throw naoExiste("Este endereço não existe na API.");
   const c = await Cobranca.findByPk(id);

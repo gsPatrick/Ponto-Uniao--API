@@ -24,6 +24,7 @@ const DA_EMPRESA = [
   ["credito", "A empresa tem crédito de contestação a receber. O suporte devolve o valor.", CREDITO],
   ["fatura", "Há fatura em aberto.", "SELECT 1 FROM faturas WHERE empresa_id = :id AND situacao = 'aberta'"],
   ["saldo", "A empresa ainda tem saldo. O suporte devolve o valor.", "SELECT 1 FROM movimentos v JOIN unidades u ON u.id = v.unidade_id WHERE u.empresa_id = :id GROUP BY u.id HAVING sum(v.centavos) <> 0"],
+  ["recarga", "Uma recarga ainda espera a nossa conferência.", "SELECT 1 FROM cobrancas WHERE empresa_id = :id AND fatura_id IS NULL AND situacao IN ('aberta','vencida') AND informada_em IS NOT NULL"],
 ];
 const ULTIMO = "Você é a única pessoa responsável pela empresa. Torne outro gestor Responsável, ou encerre a empresa em Conta.";
 async function conferir(lista, id, transaction) {

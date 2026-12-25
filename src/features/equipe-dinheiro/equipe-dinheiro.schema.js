@@ -1,11 +1,44 @@
 import { z } from "zod";
 import { id, texto } from "../../utils/campos.js";
+import { diasEntre } from "../../utils/calendario.js";
+import { FASES } from "../saldo/recarga-fase.js";
 import { partes } from "../../utils/paginar.js";
+import { agora } from "../../utils/relogio.js";
+import { diaEm } from "../../utils/tempo.js";
 
 const motivo = texto(400).min(10, "Explique em pelo menos 10 letras. A pessoa vai ler.");
+/** Fica só na auditoria: por que a equipe soltou. */
+const porque = texto(400).min(10, "Explique em pelo menos 10 letras por que está liberando.");
 const valor = z.number("Digite um valor em reais.").min(0.01, "Digite um valor em reais.").max(1e6);
 export const porId = { params: z.object({ id }) };
-export const repasses = { query: z.object({ situacao: z.enum(["falhou", "enviando", "pago"]).default("falhou"), ...partes() }) };
+const dia = z.iso.date("Data inválida.");
+const filtrosPix = { situacao: z.enum(["falhou", "enviando", "pago", "todas"]).default("falhou"), tipo: z.enum(["semanal", "antecipado", "todos"]).default("todos"), busca: texto(80).default(""), de: dia.optional(), ate: dia.optional(), alerta: z.enum(["sim", "nao"]).optional() };
+export const repasses = { query: z.object({ ...filtrosPix, ...partes() }) };
+export const repassesCsv = { query: z.object(filtrosPix) };
+const motivoPix = texto(200).min(5, "Diga o que o banco respondeu. A pessoa vai ler.");
+export const devolvido = { ...porId, body: z.strictObject({ motivo: motivoPix }) };
+/** O `trocadaEm` do alerta que a equipe conferiu, como veio. */
+const conferido = z.iso.datetime("Mande o horário da troca que você conferiu.").transform((v) => new Date(v));
+export const feito = { ...porId, body: z.strictObject({ conferido: conferido.optional() }) };
+export const feitos = { body: z.strictObject({ ids: z.array(id).min(1, "Escolha pelo menos um Pix.").max(100, "Marque até 100 de cada vez."), conferidos: z.array(z.strictObject({ id, conferido })).max(100).default([]) }) };
+/** Sem `fase`, todas. `busca`: a empresa. */
+export const recargas = { query: z.object({ fase: z.enum(FASES).optional(), busca: texto(80).default(""), ...partes(50) }) };
+const centavosCertos = valor.refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, "Use no máximo dois números depois da vírgula.");
+/** Sem `recebido`, chegou o valor pedido. */
+export const confirmarRecarga = { ...porId, body: z.strictObject({ recebido: centavosCertos.optional(), nota: texto(200).default("") }) };
+export const recusarRecarga = { ...porId, body: z.strictObject({ motivo }) };
+/** `motivo` a empresa lê; `nota` é só da equipe. A chave de repetição é obrigatória: aqui um toque a mais é dinheiro a mais. */
+const chaveObrigatoria = { headers: z.object({ "idempotency-key": z.string({ error: "Falta a Idempotency-Key." }).min(8, "Chave de repetição curta demais.").max(100) }) };
+const nota = texto(200).default("");
+export const movimentos = { ...porId, query: z.object({ unidade: id.optional(), tipo: z.enum(["recarga", "missao", "estorno", "devolucao", "ajuste"]).optional(), ...partes() }) };
+export const adicionarSaldo = { params: z.object({ unidade: id }), ...chaveObrigatoria, body: z.strictObject({ valor: centavosCertos, motivo, nota }) };
+/** Sem `valor`, tira tudo o que ainda resta da entrada. */
+export const corrigirSaldo = { ...porId, ...chaveObrigatoria, body: z.strictObject({ valor: centavosCertos.optional(), motivo, nota, mesmoAssim: z.boolean().default(false) }) };
+/** Sem datas, o mês de hoje até hoje. */
+export const ganho = { query: z.object({ de: dia.optional(), ate: dia.optional(), ...partes() })
+  .transform(({ de, ate = diaEm(agora()), ...resto }) => ({ ...resto, ate, de: de ?? `${ate.slice(0, 7)}-01` }))
+  .refine(({ de, ate }) => de <= ate, { message: "A data inicial passou da final.", path: ["de"] })
+  .refine(({ de, ate }) => diasEntre(de, ate) <= 366, { message: "Escolha até um ano por vez.", path: ["de"] }) };
 export const faturas = { query: z.object({ situacao: z.enum(["vencida", "aberta", "paga", "todas"]).default("vencida"), empresa: id.optional(), ...partes() }) };
 export const notaFiscal = { ...porId, body: z.strictObject({ numero: texto(60).min(1, "Digite o número da nota.") }) };
 export const ganhos = { query: z.object({ conta: id, ...partes() }) };
@@ -16,5 +49,5 @@ export const contestacoes = { query: z.object({ tipo: z.enum(["ganho", "fatura"]
 export const decidir = { ...porId, body: z.discriminatedUnion("decisao", [
   z.strictObject({ decisao: z.literal("aceitar"), resposta: motivo, credito: valor }), z.strictObject({ decisao: z.literal("negar"), resposta: motivo }),
 ]) };
-export const bloqueio = { ...porId, body: z.discriminatedUnion("bloquear", [z.strictObject({ bloquear: z.literal(true), motivo }), z.strictObject({ bloquear: z.literal(false), motivo: texto(400).default("") })]) };
+export const bloqueio = { ...porId, body: z.discriminatedUnion("bloquear", [z.strictObject({ bloquear: z.literal(true), motivo }), z.strictObject({ bloquear: z.literal(false), motivo: porque })]) };
 export const problemas = { query: z.object(partes()) };

@@ -4,17 +4,17 @@ import { sequelize } from "../../models/index.js";
 import { reais } from "../../utils/horas.js";
 import { agora } from "../../utils/relogio.js";
 import { diaEm, mesDe } from "../../utils/tempo.js";
-import { DENTRO, FEITA, GANHO, VAGA } from "../../utils/valor-sql.js";
+import { comTaxaSql, DENTRO, FEITA, GANHO, VAGA } from "../../utils/valor-sql.js";
 
 const somar = (alcance, campos, onde, mais = {}) => sequelize.query(`SELECT ${campos} FROM missoes m LEFT JOIN participacoes p ON p.missao_id = m.id AND ${DENTRO}
   WHERE m.empresa_id = :empresaId ${alcance.unidadeId ? "AND m.unidade_id = :unidadeId" : ""} ${onde}`, { replacements: { ...alcance, agora: agora(), ...mais }, type: QueryTypes.SELECT }).then(([l]) => l);
 
 const umaCasa = (n) => Math.round(n * 10) / 10;
 const nota = (n) => (n ? n.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : "–");
-/** done: já trabalhado no mês. booked: reservado e ainda por fazer. alcance: { empresaId, unidadeId }. */
+/** Com a taxa do Ponto União: é o que a empresa paga. done: já trabalhado no mês. booked: reservado e ainda por fazer. alcance: { empresaId, unidadeId }. */
 export async function gastoDoMes(alcance, mes = mesDe(diaEm(agora()))) {
-  const l = await somar(alcance, `coalesce(sum(${GANHO}) FILTER (WHERE ${FEITA}), 0)::bigint AS done,
-    coalesce(sum(${VAGA}) FILTER (WHERE p.situacao IN ('reservada','confirmada','presente') AND m.fim_em >= :agora), 0)::bigint AS booked`,
+  const l = await somar(alcance, `coalesce(sum(${comTaxaSql(GANHO)}) FILTER (WHERE ${FEITA}), 0)::bigint AS done,
+    coalesce(sum(${comTaxaSql(VAGA)}) FILTER (WHERE p.situacao IN ('reservada','confirmada','presente') AND m.fim_em >= :agora), 0)::bigint AS booked`,
   "AND m.cancelada_em IS NULL AND m.dia >= CAST(:mes || '-01' AS date) AND m.dia < CAST(:mes || '-01' AS date) + interval '1 month'", { mes });
   return { done: reais(l.done), booked: reais(l.booked) };
 }
@@ -30,8 +30,8 @@ export async function numerosPorUnidade({ empresaId, unidadeId }, mes = mesDe(di
     LEFT JOIN (SELECT m.unidade_id, count(DISTINCT p.conta_id) AS people, avg(nullif(p.nota_pessoa, 0)) AS rating,
         sum(p.valor_centavos::numeric / m.valor_hora_centavos) FILTER (WHERE p.horas_ok_em IS NOT NULL) AS hours,
         count(*) FILTER (WHERE m.cancelada_em IS NULL AND m.fim_em > :agora) AS taken,
-        sum(${GANHO}) FILTER (WHERE m.cancelada_em IS NULL AND ${FEITA} AND ${NO_MES}) AS done,
-        sum(${VAGA}) FILTER (WHERE m.cancelada_em IS NULL AND p.situacao IN ('reservada','confirmada','presente') AND m.fim_em >= :agora AND ${NO_MES}) AS booked
+        sum(${comTaxaSql(GANHO)}) FILTER (WHERE m.cancelada_em IS NULL AND ${FEITA} AND ${NO_MES}) AS done,
+        sum(${comTaxaSql(VAGA)}) FILTER (WHERE m.cancelada_em IS NULL AND p.situacao IN ('reservada','confirmada','presente') AND m.fim_em >= :agora AND ${NO_MES}) AS booked
       FROM missoes m JOIN participacoes p ON p.missao_id = m.id AND ${DENTRO} WHERE m.empresa_id = :empresaId GROUP BY 1) g ON g.unidade_id = u.id
     WHERE u.empresa_id = :empresaId AND u.removida_em IS NULL ${unidadeId ? "AND u.id = :unidadeId" : ""}`, { replacements: { empresaId, unidadeId, agora: agora(), mes }, type: QueryTypes.SELECT });
   return Object.fromEntries(linhas.map(({ id, done, booked, ...l }) => [id, { ...l, hours: umaCasa(l.hours), rating: nota(l.rating), gastoMes: { done: reais(done), booked: reais(booked) } }]));

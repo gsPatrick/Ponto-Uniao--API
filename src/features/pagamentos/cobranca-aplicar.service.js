@@ -3,6 +3,7 @@ import { Cobranca, Empresa, Fatura, sequelize } from "../../models/index.js";
 import { nomeDoMes } from "../../utils/calendario.js";
 import { agora } from "../../utils/relogio.js";
 import { avisar } from "../avisos/avisar.service.js";
+import { avisarRecargaConfirmada } from "../avisos/avisos-prontos.service.js";
 import { liberarSePagou } from "../faturas/bloqueio.service.js";
 import { FORMA } from "../faturas/faturas.constants.js";
 import { lancar } from "../saldo/saldo-lancar.service.js";
@@ -18,16 +19,20 @@ async function pagarFatura(c, empresa, em, transaction) {
   await avisar({ empresa: empresa.id, unidade: f.unidadeId, permissao: "dinheiro", tipo: "evento", titulo: "Pagamento recebido", texto: `Fatura de ${nomeDoMes(f.competencia).toLowerCase()}.`, chave: `fatura-paga:${f.id}` }, transaction);
   return liberarSePagou(empresa, transaction);
 }
-async function porSaldo(c, empresa, transaction) {
-  await lancar({ unidadeId: c.unidadeId, tipo: "recarga", centavos: c.centavos, por: c.pedidaPorNome, texto: FORMA[c.metodo], chave: `recarga:${c.id}` }, transaction);
-  await avisar({ empresa: empresa.id, unidade: c.unidadeId, permissao: "dinheiro", tipo: "evento", titulo: "Saldo adicionado", texto: "A recarga foi paga e já pode ser usada.", chave: `recarga-paga:${c.id}` }, transaction);
+/** Entra o que chegou de verdade: a equipe pode ter visto outro valor na conta. */
+export async function porSaldo(c, empresa, transaction) {
+  const centavos = c.recebidoCentavos ?? c.centavos;
+  // Ninguém mais entra nesta empresa: a equipe devolve o dinheiro por fora.
+  if (empresa.situacao === "encerrada") return anotarProblema("recarga-de-encerrada", c.id, { empresa: empresa.id, centavos }, transaction);
+  await lancar({ unidadeId: c.unidadeId, tipo: "recarga", centavos, por: c.pedidaPorNome, texto: FORMA[c.metodo], chave: `recarga:${c.id}` }, transaction);
+  await avisarRecargaConfirmada(c, transaction);
 }
 /** Pagamento atrasado, de um código já vencido ou cancelado, ainda é dinheiro que entrou: vale. */
 export async function aplicarCobranca({ id, situacao, centavos, em }) {
   const alvo = await Cobranca.findOne({ where: { idExterno: String(id) }, attributes: ["id", "empresaId"] });
   if (!alvo) { await anotarProblema("sem-dono", id, { tipo: "cobranca", centavos }); return "ignorado"; }
   return sequelize.transaction(async (transaction) => {
-    const empresa = await Empresa.findByPk(alvo.empresaId, { lock: true, transaction });
+    const empresa = await Empresa.findByPk(alvo.empresaId, { lock: transaction.LOCK.NO_KEY_UPDATE, transaction });
     const c = await Cobranca.findByPk(alvo.id, { lock: true, transaction });
     if (c.situacao === "paga") return "repetido";
     if (situacao !== "paga") {

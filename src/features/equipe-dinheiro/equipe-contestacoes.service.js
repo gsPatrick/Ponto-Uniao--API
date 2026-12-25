@@ -43,7 +43,7 @@ export async function decidir(equipe, id, { decisao, resposta, credito }, ip) {
   if (!alvo) throw naoExiste("Não encontramos esta contestação.");
   const ganho = alvo.tipo === "ganho";
   const pix = await sequelize.transaction(async (transaction) => {
-    if (ganho) await travarCarteira(alvo.contaId, transaction); else await Empresa.findByPk(alvo.empresaId, { lock: true, transaction });
+    if (ganho) await travarCarteira(alvo.contaId, transaction); else await Empresa.findByPk(alvo.empresaId, { lock: transaction.LOCK.NO_KEY_UPDATE, transaction });
     const c = await Contestacao.findByPk(id, { lock: true, transaction });
     if (c.situacao !== "analise") throw conflito("ja-respondida", "Esta contestação já foi respondida ou retirada.");
     const aceita = decisao === "aceitar";

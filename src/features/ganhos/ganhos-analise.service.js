@@ -1,11 +1,12 @@
 /** Aba Análise: de onde vem o dinheiro, e as semanas do gráfico. Só o que já foi recebido, somado no banco. */
 import { funcao } from "../../config/funcoes.js";
-import { mesMais, proximoRepasse } from "../../utils/calendario.js";
+import { diasEntre, mesMais } from "../../utils/calendario.js";
 import { reais } from "../../utils/horas.js";
 import { agora } from "../../utils/relogio.js";
 import { diaEm, mesDe, somarDias } from "../../utils/tempo.js";
 import { VALEM } from "./ganhos-base.service.js";
 import { consulta } from "./ganhos-lista.service.js";
+import { proximoPix } from "./repasse-previsto.service.js";
 import { SEMANAS_GRAFICO } from "./ganhos.constants.js";
 
 const DE = `FROM repasses r JOIN ganhos g ON g.repasse_id = r.id JOIN missoes m ON m.id = g.missao_id JOIN empresas e ON e.id = m.empresa_id
@@ -13,20 +14,23 @@ const DE = `FROM repasses r JOIN ganhos g ON g.repasse_id = r.id JOIN missoes m 
 const SOMAS = "count(*) AS n, sum(g.centavos)::bigint AS centavos, sum(g.centavos::numeric / m.valor_hora_centavos)::float AS horas";
 const MES = "to_char(r.dia, 'YYYY-MM')";
 
-/** Semana sem Pix entra vazia: o gráfico nunca fica pela metade. A última é o próximo Pix. */
+/**
+ * Semana sem Pix entra vazia: o gráfico nunca fica pela metade. A última é o próximo Pix.
+ * O dia do repasse pode ter mudado no meio: cada Pix fica no dia dele, e só um vão maior que uma semana é preenchido.
+ */
 export async function semanas(contaId) {
-  const proximo = proximoRepasse(diaEm(agora()));
-  const [pagas, [aberto]] = await Promise.all([
-    consulta("SELECT r.id, r.dia, r.centavos, (SELECT count(*) FROM ganhos g WHERE g.repasse_id = r.id) AS n FROM repasses r WHERE r.conta_id = :contaId AND r.tipo = 'semanal' AND r.situacao IN (:valem) ORDER BY r.dia", { contaId, valem: VALEM }),
-    consulta("SELECT count(*) AS n, coalesce(sum(g.centavos), 0)::bigint AS centavos FROM ganhos g WHERE g.conta_id = :contaId AND g.repasse_id IS NULL AND NOT EXISTS (SELECT 1 FROM retencoes x WHERE x.ganho_id = g.id AND x.situacao IN ('analise','contestado'))", { contaId }),
+  const [pagas, proximo] = await Promise.all([
+    consulta("SELECT r.id, r.dia, r.centavos, (SELECT count(*) FROM ganhos g WHERE g.repasse_id = r.id) AS n FROM repasses r WHERE r.conta_id = :contaId AND r.tipo = 'semanal' AND r.situacao IN (:valem) ORDER BY r.dia DESC", { contaId, valem: VALEM }),
+    proximoPix(contaId),
   ]);
-  const porDia = new Map(pagas.map((p) => [p.dia, p]));
-  const lista = [];
-  for (let dia = somarDias(proximo, -7); lista.length < SEMANAS_GRAFICO - 1 || (pagas.length && dia >= pagas[0].dia); dia = somarDias(dia, -7)) {
-    const p = porDia.get(dia);
-    lista.unshift(p ? { id: p.id, date: dia, total: reais(p.centavos), n: p.n } : { date: dia, total: 0, n: 0, empty: true });
+  const lista = [{ date: proximo.date, total: reais(proximo.centavos), n: proximo.n, next: true }];
+  const vazia = () => lista.unshift({ date: somarDias(lista[0].date, -7), total: 0, n: 0, empty: true });
+  for (const p of pagas) {
+    while (diasEntre(p.dia, lista[0].date) > 10) vazia();
+    lista.unshift({ id: p.id, date: p.dia, total: reais(p.centavos), n: p.n });
   }
-  return [...lista, { date: proximo, total: reais(aberto.centavos), n: aberto.n, next: true }];
+  while (lista.length < SEMANAS_GRAFICO) vazia();
+  return lista;
 }
 export async function analise(contaId, periodo) {
   const mes = mesDe(diaEm(agora()));

@@ -4,14 +4,21 @@ import { Autonomo, Empresa, Historico, Missao, Participacao, Unidade, sequelize 
 import { naoExiste, naoPermitido } from "../../utils/app-error.js";
 import { centavosDe, combinado } from "../../utils/horas.js";
 import { agora } from "../../utils/relogio.js";
+import { custoDe } from "../../utils/taxa.js";
 import { mudou } from "../avisos/avisar.service.js";
 import { creditar } from "../ganhos/ganho-creditar.service.js";
 import { lancar } from "../saldo/saldo-lancar.service.js";
 import { detalheMissao } from "./missao-textos.service.js";
 
 export const FORA = ["saiu", "perdeu"];
-/** Perdeu o lugar por não confirmar. A falta justificada também fica como "perdeu", com `antes: "falta"`, mas não é isso. */
-export const perdeuLugar = (p) => p.situacao === "perdeu" && p.antes !== "falta";
+/** O `antes` da reserva que caiu com a suspensão de uma falta. */
+export const CAIU = "suspensao";
+/** O `antes` da reserva que a equipe cancelou. */
+export const EQUIPE = "equipe";
+/** Saiu sem ser por não confirmar: não conta como nada para a pessoa. */
+export const SEM_CULPA = ["falta", CAIU, EQUIPE];
+/** Perdeu o lugar por não confirmar. Os de SEM_CULPA também ficam como "perdeu", mas não são isso. */
+export const perdeuLugar = (p) => p.situacao === "perdeu" && !SEM_CULPA.includes(p.antes);
 export const naMissao = { situacao: { [Op.notIn]: FORA } };
 export const COM_GENTE = [
   { model: Empresa, as: "empresa" }, { model: Unidade, as: "unidade" },
@@ -47,7 +54,7 @@ export async function fechar(missao, p, minutos, { por, porNome = "", acao, feit
   const centavos = centavosDe(minutos, missao.valorHoraCentavos);
   await mudar(p, { ...campos, situacao: "finalizada", horasOkEm: agora(), valorCentavos: centavos }, { por, acao, feito, detalhe: { minutos, centavos } }, transaction);
   await creditar(p, centavos, transaction);
-  if (missao.pagaAntes) await devolver(missao, centavosDe(combinado(missao, p), missao.valorHoraCentavos) - centavos, "Horas não trabalhadas", { chave: `horas:${p.id}`, por: porNome, participacaoId: p.id }, transaction);
+  if (missao.pagaAntes) await devolver(missao, custoDe(missao, combinado(missao, p)) - custoDe(missao, minutos), "Horas não trabalhadas", { chave: `horas:${p.id}`, por: porNome, participacaoId: p.id }, transaction);
   return p;
 }
 /** Positivo volta para o saldo da unidade; negativo cobra. Só para missão paga antes. */

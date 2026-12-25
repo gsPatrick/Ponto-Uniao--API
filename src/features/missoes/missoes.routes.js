@@ -14,7 +14,7 @@ const comRede = [autenticar("autonomo"), contaAtiva, autonomo, idempotencia];
 const pelaFila = [...comRede, feitoEm];
 
 export default Router()
-  .post("/:id/reserva", comRede, validar(s.porId), catchAsync(c.reservar))
+  .post("/:id/reserva", comRede, validar(s.reservar), catchAsync(c.reservar))
   .delete("/:id/reserva", comRede, validar(s.porId), catchAsync(c.cancelar))
   .post("/:id/codigo", comRede, validar(s.conferir), catchAsync(c.conferirCodigo))
   .post("/:id/presenca", pelaFila, validar(s.porId), catchAsync(c.confirmar))

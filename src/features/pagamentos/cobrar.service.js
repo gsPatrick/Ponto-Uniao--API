@@ -1,14 +1,18 @@
 /** Gera o código para pagar uma fatura ou pôr saldo. Quem diz que foi pago é o banco. */
 import { randomUUID } from "node:crypto";
 import { Op } from "sequelize";
-import { Cobranca, Empresa, Fatura, Unidade, sequelize } from "../../models/index.js";
-import { criarCobranca } from "../../providers/pagamentos/index.js";
+import { Arquivo, Cobranca, Empresa, Fatura, Unidade, sequelize } from "../../models/index.js";
+import { criarCobranca, esperaEquipe } from "../../providers/pagamentos/index.js";
 import { conflito, foraDoAr, naoExiste, naoPermitido } from "../../utils/app-error.js";
 import { reais } from "../../utils/horas.js";
+import { emReais } from "../../utils/moeda.js";
 import { log } from "../../utils/log.js";
 import { agora, daqui } from "../../utils/relogio.js";
 import { diaEm, instante, somarDias } from "../../utils/tempo.js";
-import { BOLETO_DIAS, INFORMADA_DIAS, PIX_HORAS, RECARGA_VENCIDA_DIAS } from "../faturas/faturas.constants.js";
+import { BOLETO_DIAS, INFORMADA_DIAS, PIX_HORAS, RECARGA_NA_TELA_DIAS } from "../faturas/faturas.constants.js";
+import { regrasAgora } from "../regras/regras.service.js";
+import { faseDe, papelDaRecarga } from "../saldo/recarga-fase.js";
+import { regraDaRecarga } from "../saldo/recarga-regra.js";
 
 export const cobrancaTela = (c) => ({
   id: c.id, metodo: c.metodo, codigo: c.codigo, qr: c.metodo === "pix" ? c.codigo : null, valor: reais(c.centavos), venceEm: c.venceEm, situacao: c.situacao,
@@ -36,28 +40,33 @@ async function pedirCodigo(cobranca, descricao) {
 /** Abrir a folha de pagar várias vezes devolve o mesmo código enquanto ele vale. */
 export async function cobrarFatura(gestor, faturaId, metodo) {
   const [cobranca, fatura] = await sequelize.transaction(async (transaction) => {
-    await Empresa.findByPk(gestor.empresaId, { lock: true, transaction });
+    await Empresa.findByPk(gestor.empresaId, { lock: transaction.LOCK.NO_KEY_UPDATE, transaction });
     const f = await Fatura.findOne({ where: { id: faturaId, empresaId: gestor.empresaId, ...(gestor.unidadeId && { unidadeId: gestor.unidadeId }) }, transaction });
     if (!f) throw naoExiste("Não encontramos esta fatura.");
     if (f.situacao === "paga") throw conflito("ja-paga", "Esta fatura já foi paga.");
     const paga = await Cobranca.findOne({ where: { faturaId, situacao: "aberta", informadaEm: { [Op.gt]: daqui({ dias: -INFORMADA_DIAS }) } }, transaction });
     if (paga) throw conflito("pagamento-informado", `${paga.informadaPor} informou que já pagou esta fatura. Espere o banco confirmar.`);
     const viva = await Cobranca.findOne({ where: { faturaId, metodo, situacao: "aberta", centavos: f.totalCentavos, venceEm: { [Op.gt]: agora() } }, transaction });
-    return [viva ?? await nova({ faturaId, metodo, centavos: f.totalCentavos, venceEm: prazo(metodo, f.vencimento) }, gestor, transaction), f];
+    return [viva ?? await nova({ faturaId, metodo, centavos: f.totalCentavos, venceEm: prazo(metodo, f.vencimento), regraVersao: (await regrasAgora(transaction)).versao }, gestor, transaction), f];
   });
   return pedirCodigo(cobranca, fatura.competencia.replace("-", " "));
 }
-export async function cobrarRecarga(gestor, { unit, centavos, metodo }) {
+/** Em modo manual não há código: a empresa paga ao Ponto União e a equipe confere. */
+export async function cobrarRecarga(gestor, { unit, centavos, metodo = "pix" }) {
   if (gestor.unidadeId && gestor.unidadeId !== unit) throw naoExiste("Não encontramos esta unidade.");
   if (!(await Unidade.count({ where: { id: unit, empresaId: gestor.empresaId, removidaEm: null } }))) throw naoExiste("Não encontramos esta unidade.");
   const cobranca = await sequelize.transaction(async (transaction) => {
     const e = await Empresa.findByPk(gestor.empresaId, { lock: transaction.LOCK.NO_KEY_UPDATE, transaction });
     if (e.encerramentoPedidoEm) throw naoPermitido("empresa-encerrando", "A empresa está sendo encerrada, então não dá para pôr saldo.");
-    // Quem volta à folha, ou troca de Pix para boleto e de volta, continua no mesmo código.
+    const regra = await regraDaRecarga(transaction);
+    if (centavos < regra.minimo * 100) throw naoPermitido("valor", `O mínimo é ${emReais(regra.minimo * 100)}.`, { campo: "value" });
+    if (centavos > regra.maximo * 100) throw naoPermitido("valor", `O máximo é ${emReais(regra.maximo * 100)}.`, { campo: "value" });
+    // Quem volta à folha continua no mesmo pedido.
     const viva = await Cobranca.findOne({ where: { unidadeId: unit, faturaId: null, metodo, centavos, pedidaPor: gestor.id, situacao: "aberta", informadaEm: null, venceEm: { [Op.gt]: agora() } }, transaction });
-    return viva ?? await nova({ unidadeId: unit, metodo, centavos, venceEm: prazo(metodo, "") }, gestor, transaction);
+    return viva ?? await nova({ unidadeId: unit, metodo, centavos, venceEm: daqui({ dias: regra.dias }), minimoCentavos: regra.minimo * 100, receber: regra.receber, regraVersao: regra.versao }, gestor, transaction);
   });
-  return pedirCodigo(cobranca, "SALDO");
+  if (!esperaEquipe()) await pedirCodigo(cobranca, "SALDO");
+  return { ...recargaTela(cobranca), comprovante: false };
 }
 async function achar(gestor, id, opcoes) {
   const c = await Cobranca.findOne({ where: { id, empresaId: gestor.empresaId }, include: { model: Fatura, as: "fatura", attributes: ["unidadeId"] }, ...opcoes });
@@ -67,7 +76,7 @@ async function achar(gestor, id, opcoes) {
 export const verCobranca = async (gestor, id) => cobrancaTela(await achar(gestor, id));
 /** "Já paguei" não dá baixa em nada: só avisa os outros gestores enquanto o banco não confirma. O Pix cai na hora e não precisa. */
 export const informar = (gestor, id, sim) => sequelize.transaction(async (transaction) => {
-  await Empresa.findByPk(gestor.empresaId, { lock: true, transaction });
+  await Empresa.findByPk(gestor.empresaId, { lock: transaction.LOCK.NO_KEY_UPDATE, transaction });
   const c = await achar(gestor, id, { transaction });
   if (c.situacao === "paga") throw conflito("ja-paga", "Este pagamento já foi confirmado.");
   if (c.metodo !== "boleto") throw naoPermitido("so-boleto", "O Pix é confirmado na hora. Não precisa avisar.");
@@ -75,10 +84,21 @@ export const informar = (gestor, id, sim) => sequelize.transaction(async (transa
   if (!sim) return cobrancaTela(await c.update({ informadaEm: null, informadaPor: "" }, { transaction }));
   return cobrancaTela(c.informadaEm ? c : await c.update({ informadaEm: agora(), informadaPor: gestor.nome }, { transaction }));
 });
-/** Recargas à espera do banco e as que venceram há pouco, para a pessoa continuar de onde parou. Pix e boleto do mesmo pedido aparecem uma vez. */
+/** A recarga na tela da empresa: a situação, por que foi recusada, quanto chegou e para onde mandar, como valia no pedido. `pix` nulo: a empresa combina com o Ponto União. */
+export function recargaTela(c) {
+  const fase = faseDe(c);
+  return {
+    ...cobrancaTela(c), fase, motivo: c.motivo ?? "", recebido: c.recebidoCentavos ? reais(c.recebidoCentavos) : null, conferidaEm: c.conferidaEm ?? null,
+    minimo: c.minimoCentavos ? reais(c.minimoCentavos) : null, pix: ["aguardando", "conferencia", "vencida", "recusada"].includes(fase) ? c.receber ?? null : null,
+  };
+}
+/** As em andamento, sempre; as resolvidas e as vencidas, por um tempo. O pedido igual e sem pagamento aparece uma vez. */
 export async function recargas(gestor) {
-  const lista = await Cobranca.findAll({ where: { empresaId: gestor.empresaId, faturaId: null, unidadeId: gestor.unidadeId ?? { [Op.ne]: null }, situacao: ["aberta", "vencida"], codigo: { [Op.ne]: "" }, venceEm: { [Op.gt]: daqui({ dias: -RECARGA_VENCIDA_DIAS }) } }, order: [["criadoEm", "DESC"]], limit: 50 });
+  const lista = await Cobranca.findAll({ where: { empresaId: gestor.empresaId, faturaId: null, unidadeId: gestor.unidadeId ?? { [Op.ne]: null }, [Op.or]: [
+    { situacao: "aberta", informadaEm: { [Op.ne]: null } }, { venceEm: { [Op.gt]: daqui({ dias: -RECARGA_NA_TELA_DIAS }) }, ...(!esperaEquipe() && { codigo: { [Op.ne]: "" } }) },
+  ] }, order: [["criadoEm", "DESC"]], limit: 50 });
+  const comArquivo = new Set((await Arquivo.findAll({ where: { papel: lista.map((c) => papelDaRecarga(c.id)), situacao: "pronto" }, attributes: ["papel"] })).map((a) => a.papel));
   const vistos = new Set();
   const repetida = (c) => { const chave = `${c.unidadeId}:${c.centavos}:${c.pedidaPor}`; return vistos.has(chave) || !vistos.add(chave); };
-  return lista.filter((c) => c.informadaEm || !repetida(c)).map(cobrancaTela);
+  return lista.map((c) => ({ c, t: { ...recargaTela(c), comprovante: comArquivo.has(papelDaRecarga(c.id)) } })).filter(({ c, t }) => !["aguardando", "vencida"].includes(t.fase) || !repetida(c)).map(({ t }) => t);
 }

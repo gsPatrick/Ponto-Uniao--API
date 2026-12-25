@@ -10,9 +10,9 @@ import { avisar } from "../avisos/avisar.service.js";
 const RECUPERA = "interval '7 days'"; // [EX]
 const buscar = (sql) => sequelize.query(sql, { replacements: { agora: agora(), hoje: diaEm(agora()) }, type: QueryTypes.SELECT });
 
-/** No dia `ate` a pessoa já pode reservar. Com outra suspensão valendo, ela termina sem dizer que está tudo liberado. */
+/** Com outra suspensão valendo, ela termina sem dizer que está tudo liberado. */
 export async function encerrarSuspensoes() {
-  const lista = await buscar("SELECT id FROM suspensoes WHERE encerrada_em IS NULL AND ate <= :hoje ORDER BY ate");
+  const lista = await buscar("SELECT id FROM suspensoes WHERE encerrada_em IS NULL AND fim_em <= :agora ORDER BY fim_em");
   return cadaUm(lista, ({ id }) => sequelize.transaction(async (transaction) => {
     const s = await Suspensao.findByPk(id, { lock: true, transaction });
     if (s.encerradaEm) return;

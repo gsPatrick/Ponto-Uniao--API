@@ -8,9 +8,10 @@ import * as c from "./faturas.controller.js";
 import { faturaPdf, reciboPdf } from "./faturas-pdf.service.js";
 import * as s from "./faturas.schema.js";
 
-// Empresa bloqueada por dívida continua entrando: é aqui que ela paga.
-const dinheiro = [autenticar("gestor"), contaAtiva, gestor, empresaAtiva, permite("dinheiro")];
-const grava = [...dinheiro, idempotencia];
+// Empresa bloqueada por dívida ou desativada continua entrando: é aqui que ela paga.
+const dinheiro = [autenticar("gestor"), contaAtiva, gestor, permite("dinheiro")];
+const paga = [...dinheiro, idempotencia];
+const grava = [autenticar("gestor"), contaAtiva, gestor, empresaAtiva, permite("dinheiro"), idempotencia];
 
 export default Router()
   .get("/faturas", dinheiro, validar(s.listar), catchAsync(c.listar))
@@ -22,10 +23,10 @@ export default Router()
   .get("/faturas/:id", dinheiro, validar(s.porId), catchAsync(c.ver))
   .get("/faturas/:id/papel", dinheiro, validar(s.porId), catchAsync(c.papel(false)))
   .get("/faturas/:id/recibo", dinheiro, validar(s.porId), catchAsync(c.papel(true)))
-  .post("/faturas/:id/cobranca", grava, validar(s.cobrar), catchAsync(c.cobrar))
+  .post("/faturas/:id/cobranca", paga, validar(s.cobrar), catchAsync(c.cobrar))
   .get("/cobrancas/:id", dinheiro, validar(s.porId), catchAsync(c.cobranca))
-  .put("/cobrancas/:id/informada", grava, validar(s.porId), catchAsync(c.informado(true)))
-  .delete("/cobrancas/:id/informada", grava, validar(s.porId), catchAsync(c.informado(false)))
+  .put("/cobrancas/:id/informada", paga, validar(s.porId), catchAsync(c.informado(true)))
+  .delete("/cobrancas/:id/informada", paga, validar(s.porId), catchAsync(c.informado(false)))
   .get("/contestacoes", dinheiro, validar(s.contestacoes), catchAsync(c.contestacoes))
   .post("/contestacoes", grava, validar(s.contestar), catchAsync(c.contestar))
   .delete("/contestacoes/:id", grava, validar(s.porId), catchAsync(c.retirar));

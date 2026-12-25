@@ -14,7 +14,7 @@ export const umPix = async (req, res) => res.json(await e.umPix(req.conta.id, re
 export const analise = async (req, res) => res.json(await analisar(req.conta.id, req.valido.query.periodo));
 export const informe = async (req, res) => res.json(await e.informe(req.conta.id, req.valido.query.ano));
 export const previa = async (req, res) => res.json(await a.previa(req.autonomo, req.valido.query.missoes));
-export const antecipar = async (req, res) => res.status(201).json(await a.antecipar(req.conta.id, req.valido.body.missoes, req.ip));
+export const antecipar = async (req, res) => res.status(201).json(await a.antecipar(req.conta.id, req.valido.body, req.ip));
 export const contestacoes = async (req, res) => res.json(await c.contestacoes(req.conta.id, req.valido.query));
 export const contestar = async (req, res) => res.status(201).json(await c.contestar(req.conta.id, req.valido.body));
 export const retirar = async (req, res) => { await c.retirar(req.conta.id, req.valido.params.id); res.status(204).end(); };

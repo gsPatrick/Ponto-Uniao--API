@@ -1,3 +1,5 @@
+/** Começo da `chave` do aviso de chave Pix trocada: ele já tem o próprio e-mail. */
+export const CHAVE_PIX = "chave-pix:";
 /**
  * O que cada aviso é. Vem de lib/push/messages.js e lib/push/auto.js do front.
  *   escolha  preferência da pessoa que liga ou desliga; sem ela, o aviso sempre vai (muda o dia da pessoa)
@@ -10,12 +12,15 @@ export const TIPOS = {
     abriu: { urgente: true, caminho: "/missoes", botao: "Ver missão", horas: 2 },
     presenca: { escolha: "lembrete", urgente: true, caminho: "", botao: "Confirmar", horas: 2 },
     lembrete: { escolha: "lembrete", urgente: true, caminho: "", botao: "Ver missão", horas: 2 },
-    cancelada: { urgente: true, caminho: "/missoes", botao: "Ver vagas" },
+    cancelada: { urgente: true, caminho: "/missoes", botao: "Ver missões" },
     maisTempo: { urgente: true, caminho: "", botao: "Responder", horas: 2 },
     responder: { caminho: "/missoes", botao: "Responder" },
     horas: { escolha: "pagamentos", caminho: "/ganhos", botao: "Ver ganhos" },
     pix: { escolha: "pagamentos", caminho: "/ganhos", botao: "Ver ganhos" },
-    perto: { escolha: "perto", caminho: "/missoes", botao: "Ver vaga" },
+    perto: { escolha: "perto", caminho: "/missoes", botao: "Ver missão" },
+    antecipacao: { escolha: "pagamentos", caminho: "/ganhos", botao: "Ver ganhos" },
+    pixVoltou: { urgente: true, caminho: "/ganhos", botao: "Conferir a chave" },
+    suspensao: { urgente: true, caminho: "/pausa", botao: "Ver a suspensão" },
     evento: { urgente: true, caminho: null, botao: "Ver" },
   },
   empresa: {
@@ -24,6 +29,9 @@ export const TIPOS = {
     chegou: { escolha: "chegadas", caminho: "", botao: "Ver equipe" },
     horas: { escolha: "horas", caminho: "/missoes", botao: "Conferir", permissao: "horas" },
     fatura: { escolha: "faturas", caminho: "/faturas", botao: "Ver fatura", permissao: "dinheiro" },
+    limite: { escolha: "faturas", caminho: "/faturas", botao: "Ver gastos", permissao: "dinheiro" },
+    recarga: { caminho: "/faturas?aba=saldo", botao: "Ver saldo", permissao: "dinheiro" },
+    saldoBaixo: { escolha: "faturas", caminho: "/faturas?aba=saldo", botao: "Recarregar", permissao: "dinheiro" },
     evento: { urgente: true, caminho: null, botao: "Ver" },
   },
 };
@@ -40,7 +48,6 @@ export const SO_CELULAR = { autonomo: ["presenca", "lembrete", "perto", "pix"], 
 /** Quando são de uma missão, o sino já mostra a situação dela. Mandar de novo repetiria a linha. */
 export const DA_MISSAO = { autonomo: ["abriu", "cancelada", "horas", "responder"], empresa: ["chegou", "horas"], equipe: [] };
 
-export const PERTO_KM = 30; // [EX] "Sem limite" mostra tudo na lista, mas "perto de você" precisa ser perto
 export const VALIDADE_HORAS = 24; // [EX] aviso velho demais não sai
 export const JUNTOS = 3; // acima disto, um aviso só com a conta
 export const ESPERAS_MIN = [1, 5, 30, 120]; // [EX] entre uma tentativa e outra
@@ -52,11 +59,12 @@ export const TESTE_ESPERA_MS = 5000; // tempo de fechar o aplicativo e ver o avi
 /** Exemplos do botão de teste. */
 export const EXEMPLOS = {
   autonomo: {
-    presenca: ["Confirme sua presença", "Caixa, amanhã, 14h às 18h. Sem isso, o lugar é liberado."], abriu: ["Abriu um lugar", "Caixa, amanhã, 14h às 18h. É de quem reservar primeiro."],
-    horas: ["A loja confirmou suas horas", "Caixa, amanhã, 14h às 18h. Entra no próximo Pix."], pix: ["Seu Pix foi enviado", "Toque para ver o que entrou nele."],
+    presenca: ["Confirme sua presença", "Operador de caixa, amanhã, 14h às 18h. Sem isso, o lugar é liberado."], abriu: ["Abriu um lugar", "Operador de caixa, amanhã, 14h às 18h. É de quem reservar primeiro."],
+    horas: ["A loja confirmou suas horas", "Operador de caixa, amanhã, 14h às 18h. Entra no próximo Pix."], pix: ["Seu Pix foi enviado", "Toque para ver o que entrou nele."],
   },
   empresa: {
-    chegou: ["Caio chegou", "Caixa, Centro."], vagas: ["Ainda falta gente", "Caixa, Centro. amanhã, 14h às 18h."],
-    horas: ["Horas para confirmar", "Caixa, Centro. A missão terminou."], fatura: ["Fatura em aberto", "Toque para ver e pagar."],
+    chegou: ["Caio chegou", "Operador de caixa, Centro."], vagas: ["Ainda falta gente", "Operador de caixa, Centro, amanhã, 14h às 18h."],
+    horas: ["Horas para confirmar", "Operador de caixa, Centro. A missão terminou."], fatura: ["Fatura em aberto", "Toque para ver e pagar."], recarga: ["Saldo adicionado", "A recarga foi confirmada e já pode ser usada."],
+    saldoBaixo: ["Saldo baixo", "Unidade Centro. Recarregue para continuar publicando."],
   },
 };

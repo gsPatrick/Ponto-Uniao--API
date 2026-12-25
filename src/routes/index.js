@@ -44,6 +44,9 @@ import equipePainel from "../features/equipe-painel/equipe-painel.routes.js";
 import equipeMissoes from "../features/equipe-missoes/equipe-missoes.routes.js";
 import equipeDinheiro from "../features/equipe-dinheiro/equipe-dinheiro.routes.js";
 import equipeApoio from "../features/equipe-apoio/equipe-apoio.routes.js";
+import equipePessoas from "../features/equipe-pessoas/equipe-pessoas.routes.js";
+import equipeTurmas from "../features/equipe-turmas/equipe-turmas.routes.js";
+import regras, { minhasRoutes } from "../features/regras/regras.routes.js";
 import { sequelize } from "../config/database.js";
 import { catchAsync } from "../utils/catch-async.js";
 
@@ -98,7 +101,11 @@ export default Router()
   .use("/v1/config", conteudo)
   .use("/v1/app", app)
   .use("/v1", base)
+  .use("/v1/equipe", regras)
+  .use("/v1/regras", minhasRoutes)
   .use("/v1/equipe", equipePainel)
   .use("/v1/equipe", equipeMissoes)
   .use("/v1/equipe", equipeDinheiro)
+  .use("/v1/equipe", equipePessoas)
+  .use("/v1/equipe", equipeTurmas)
   .use("/v1/equipe", equipeApoio);

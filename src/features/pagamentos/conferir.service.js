@@ -1,5 +1,5 @@
 /** A cada cinco minutos: pergunta ao banco o que ficou sem resposta. Um aviso perdido não deixa nada parado. */
-import { consultarCobranca, consultarPix } from "../../providers/pagamentos/index.js";
+import { consultarCobranca, consultarPix, esperaEquipe } from "../../providers/pagamentos/index.js";
 import { Repasse } from "../../models/index.js";
 import { log } from "../../utils/log.js";
 import { agora } from "../../utils/relogio.js";
@@ -20,17 +20,20 @@ async function conferirPix({ id, externo }) {
   if (r.situacao === "desconhecido") return enviar(await Repasse.findByPk(id));
   return aplicarPix({ ...r, id: externo });
 }
-async function conferirCobranca({ externo, vence }) {
+async function conferirCobranca({ externo, vence, espera }) {
   const r = await consultarCobranca(externo);
   if (r.situacao !== "aberta") return aplicarCobranca({ ...r, id: externo });
+  // Recarga que alguém disse ter pago só sai daqui pela mão da equipe.
+  if (espera) return "aberta";
   return new Date(vence).getTime() + BOLETO_FOLGA_DIAS * 864e5 < agora().getTime() ? aplicarCobranca({ id: externo, situacao: "vencida" }) : "aberta";
 }
 export async function conferirPendentes() {
   const placar = { pix: 0, cobrancas: 0, falhas: 0 };
+  if (esperaEquipe()) return placar; // não há banco para perguntar: a equipe conclui no painel
   const cuidar = async (linhas, fn, campo) => {
     for (const l of linhas) try { await fn(l); placar[campo] += 1; } catch (e) { placar.falhas += 1; log.error({ id: l.id, motivo: e.message }, "conferência com o banco falhou"); }
   };
   await cuidar(await pegar({ nome: "repasses", onde: "situacao = 'enviando'", extra: "" }, PIX_MIN), conferirPix, "pix");
-  await cuidar(await pegar({ nome: "cobrancas", onde: "situacao = 'aberta' AND codigo <> ''", extra: ", vence_em AS vence" }, COBRANCA_MIN), conferirCobranca, "cobrancas");
+  await cuidar(await pegar({ nome: "cobrancas", onde: "situacao = 'aberta' AND codigo <> ''", extra: ", vence_em AS vence, fatura_id IS NULL AND informada_em IS NOT NULL AS espera" }, COBRANCA_MIN), conferirCobranca, "cobrancas");
   return placar;
 }

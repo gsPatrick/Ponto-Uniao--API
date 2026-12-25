@@ -1,6 +1,6 @@
 /** Um curso para cada função, porque a loja pode pedir qualquer um na missão, e dois que servem para todas. */
 const TRAININGS = [
-  { id: "caixa", name: "Caixa", points: ["Confira o troco inicial com a loja antes de abrir.", "Chame a gerência em caso de cancelamento ou devolução.", "Nunca deixe o caixa aberto e sozinho."] },
+  { id: "caixa", name: "Operador de caixa", points: ["Confira o troco inicial com a loja antes de abrir.", "Chame a gerência em caso de cancelamento ou devolução.", "Nunca deixe o caixa aberto e sozinho."] },
   { id: "reposicao", name: "Reposição", points: ["Ponha na frente o que vence primeiro.", "Produto vencido, amassado ou aberto sai da prateleira. Entregue para a loja.", "Não deixe caixas nem carrinhos fechando o corredor."] },
   { id: "estoque", name: "Estoque", points: ["Confira a quantidade e a validade antes de guardar.", "Deixe o mais pesado embaixo e não passe da altura que a loja indicar.", "Não use empilhadeira nem equipamento parecido sem ser habilitado para isso."] },
   { id: "padaria", name: "Padaria", points: ["Lave as mãos e use touca antes de entrar.", "Não toque no pão sem luva ou pegador.", "Não use o forno nem o fatiador sem orientação da loja."] },

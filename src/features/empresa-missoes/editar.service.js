@@ -1,11 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { Auditoria } from "../../models/index.js";
+import { Auditoria, Unidade } from "../../models/index.js";
 import { naoPermitido } from "../../utils/app-error.js";
 import { agora } from "../../utils/relogio.js";
+import { exigirEmpresaVerificada } from "../alertas/alertas.service.js";
 import { avisar } from "../avisos/avisar.service.js";
+import { exigirProcuracao } from "../documentos/procuracao.service.js";
 import { avisarQueAbriu } from "../missoes/vaga-aberta.service.js";
 import { resumoMissao } from "../participacao/missao-textos.service.js";
 import { dentro, devolver } from "../participacao/participacao.service.js";
+import { regrasDe } from "../regras/regras.service.js";
 import { comecou, naMissao, porPessoa } from "./agir.service.js";
 
 const antesDeComecar = (missao) => { if (comecou(missao, agora())) throw naoPermitido("ja-comecou", "Esta missão já começou. Agora não dá para mudar."); };
@@ -15,9 +18,16 @@ export const editarMissao = (gestor, id, { seats, notes }, ip) => naMissao(gesto
   antesDeComecar(missao);
   const [antes, gente] = [missao.vagas, dentro(missao).length];
   if (seats !== undefined && seats < gente) throw naoPermitido("vagas", `${gente} ${gente === 1 ? "pessoa já reservou" : "pessoas já reservaram"}. Não dá para ter menos lugares.`, { campo: "seats" });
+  const { VAGAS_MAX } = regrasDe(missao.regraVersao); // as regras são as da publicação, inclusive para os lugares a mais
+  if (seats > antes && seats > VAGAS_MAX) throw naoPermitido("vagas", `Até ${VAGAS_MAX} pessoas por missão.`, { campo: "seats" });
+  if (seats > antes) {
+    await Unidade.findByPk(missao.unidadeId, { attributes: ["id"], lock: true, transaction }); // a mesma fila de publicar, de marcar o alerta e de recusar a procuração
+    await exigirEmpresaVerificada(missao.empresaId, transaction);
+    await exigirProcuracao(gestor, transaction);
+  }
   const diferenca = antes - (seats ?? antes);
   // A trava da missão já impede repetir: no segundo pedido igual, a diferença é zero.
-  await devolver(missao, diferenca * porPessoa(missao), diferenca > 0 ? "Vagas retiradas" : "Vagas a mais", { chave: `vagas:${randomUUID()}`, por: gestor.nome }, transaction);
+  await devolver(missao, diferenca * porPessoa(missao), diferenca > 0 ? "Lugares retirados" : "Lugares a mais", { chave: `vagas:${randomUUID()}`, por: gestor.nome }, transaction);
   await missao.update({ ...(seats !== undefined && { vagas: seats }), ...(notes !== undefined && { notas: notes }) }, { transaction });
   await Auditoria.create({ contaId: gestor.contaId, acao: "missao.editar", alvo: id, detalhe: { de: antes, para: missao.vagas, recado: notes !== undefined }, ip }, { transaction });
   if (diferenca < 0 && gente >= antes) await avisarQueAbriu(missao, transaction);

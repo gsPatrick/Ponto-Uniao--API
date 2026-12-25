@@ -41,7 +41,7 @@ function empresa(d, prontos, conta) {
     ...arquivos(d, prontos, ["contrato", "frente", "verso", ...(d.vinculo === "procurador" ? ["procuracao"] : [])]),
     ["unidade", (d.unidade || "").trim().length > 1, "Escreva o nome da unidade."], ...endereco(d),
     ["gestores", new Set([conta.email, ...emails]).size === emails.length + 1, "Há um e-mail repetido na equipe."],
-    ["emailFatura", d.emailFatura == null || EMAIL.test(d.emailFatura), "Falta algo no e-mail da fatura."],
+    ["emailFatura", d.emailFatura == null || EMAIL.test(d.emailFatura), "Falta algo no e-mail do financeiro."],
   ]);
 }
 export async function conferirCadastro(cadastro, conta, prontos) {

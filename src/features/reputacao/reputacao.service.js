@@ -3,6 +3,7 @@ import { sequelize } from "../../models/index.js";
 import { agora } from "../../utils/relogio.js";
 import { diaEm } from "../../utils/tempo.js";
 import { resumoDasNotas } from "../avaliacoes/avaliacoes-listar.service.js";
+import { naJanelaSql, semChoqueSql } from "../missoes/janela.service.js";
 import { fichaDe } from "../missoes/requisitos.service.js";
 import { contagens } from "./numeros.service.js";
 import { conquistasEspeciais, funcoesLivres, pontuacao } from "./pontuacao.service.js";
@@ -11,7 +12,7 @@ import { EVENTOS } from "./reputacao.constants.js";
 const consultar = (sql, bind) => sequelize.query(sql, { bind, type: QueryTypes.SELECT });
 /** Vagas que esta pessoa vê, somadas por função e por conquista pedida. */
 export const vagasAbertas = (contaId) => consultar(`SELECT m.funcao, m.exige->>'seal' AS seal, count(*)::int AS n FROM missoes m JOIN empresas e ON e.id = m.empresa_id
-  WHERE m.cancelada_em IS NULL AND m.inicio_em > $agora AND e.situacao <> 'desativada'
+  WHERE m.cancelada_em IS NULL AND m.inicio_em > $agora AND e.situacao <> 'desativada' AND ${naJanelaSql("$agora")} AND ${semChoqueSql("$contaId")}
     AND m.vagas > (SELECT count(*) FROM participacoes p WHERE p.missao_id = m.id AND p.situacao NOT IN ('saiu', 'perdeu'))
     AND NOT EXISTS (SELECT 1 FROM participacoes p WHERE p.missao_id = m.id AND p.conta_id = $contaId AND p.situacao NOT IN ('saiu', 'perdeu'))
     AND NOT EXISTS (SELECT 1 FROM relacoes r WHERE r.conta_id = $contaId AND r.empresa_id = m.empresa_id AND r.tipo IN ('bloqueado', 'escondida'))

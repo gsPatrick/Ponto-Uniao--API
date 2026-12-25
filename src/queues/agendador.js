@@ -19,8 +19,11 @@ export function criarAgendador(tarefas) {
     abrindo ??= conectar().then((c) => { conexao = c; c.once("end", () => { if (conexao === c) conexao = null; }); return c; }).finally(() => { abrindo = null; });
     return abrindo;
   }
-  const travar = async (c, nome) => (await c.query("SELECT pg_try_advisory_lock(hashtext('ponto-tarefa'), hashtext($1)) AS minha", [nome])).rows[0].minha;
-  const soltar = (c, nome) => c.query("SELECT pg_advisory_unlock(hashtext('ponto-tarefa'), hashtext($1))", [nome]).catch(() => {});
+  /** Os grupos andam juntos e a conexão da trava é uma só: cada pergunta espera a anterior. O `pg` 9 não aceita duas ao mesmo tempo. */
+  let vez = Promise.resolve();
+  const perguntar = (c, ...sql) => { const minha = vez.then(() => c.query(...sql)); vez = minha.catch(() => {}); return minha; };
+  const travar = async (c, nome) => (await perguntar(c, "SELECT pg_try_advisory_lock(hashtext('ponto-tarefa'), hashtext($1)) AS minha", [nome])).rows[0].minha;
+  const soltar = (c, nome) => perguntar(c, "SELECT pg_advisory_unlock(hashtext('ponto-tarefa'), hashtext($1))", [nome]).catch(() => {});
 
   async function fazer(t) {
     let erro = "";

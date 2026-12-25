@@ -4,6 +4,8 @@ import { code, id, texto } from "../../utils/campos.js";
 import { MOTIVOS_ACERTO, MOTIVOS_NEGADA, NOTA_QUE_PEDE_MOTIVO } from "./missoes.constants.js";
 
 export const porId = { params: z.object({ id }) };
+/** A versão das regras que a pessoa viu na tela. Sem ela, vale a de agora. */
+export const reservar = { ...porId, body: z.strictObject({ ruleVersion: z.number().int().min(1).optional() }).optional() };
 const hora = z.string("Confira os horários.").regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Confira os horários.");
 const posicao = z.strictObject({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180), precisao: z.number().min(0).max(1e6).optional() }).optional();
 

@@ -1,9 +1,9 @@
 /** Avisos com hora marcada: confirmar a presença, a missão chegando e a vaga ainda aberta. */
 import { QueryTypes } from "sequelize";
-import { CONFIRMA_ATE_H, CONFIRMA_DE_H } from "../../config/regras.js";
 import { funcao } from "../../config/funcoes.js";
 import { sequelize } from "../../models/index.js";
 import { cadaUm } from "../../utils/cada-um.js";
+import { regraSql } from "../../utils/regra-sql.js";
 import { agora } from "../../utils/relogio.js";
 import { avisar } from "../avisos/avisar.service.js";
 import { resumoMissao } from "../participacao/missao-textos.service.js";
@@ -15,9 +15,11 @@ const horas = (n) => `:agora::timestamptz + ${n} * interval '1 hour'`;
 const buscar = (sql, chave) => sequelize.query(`${sql} AND NOT EXISTS (SELECT 1 FROM eventos e WHERE e.chave = ${chave}) ORDER BY m.inicio_em LIMIT 5000`, { replacements: { agora: agora() }, type: QueryTypes.SELECT });
 const emCada = (itens, montar) => cadaUm(itens, (x) => sequelize.transaction((t) => avisar({ missao: x.id, ...montar(x) }, t)));
 
+// A janela é a da reserva: trocar a regra não muda a hora de quem já reservou.
+const PRAZO = (regra) => `${regraSql(regra, "p.regra_versao")} * interval '1 hour'`;
 export async function pedirPresenca() {
   const lista = await buscar(`SELECT ${MISSAO}, p.id AS participacao, p.conta_id AS conta FROM participacoes p JOIN missoes m ON m.id = p.missao_id
-    WHERE p.situacao = 'reservada' AND m.cancelada_em IS NULL AND m.inicio_em <= ${horas(CONFIRMA_DE_H)} AND m.inicio_em >= ${horas(CONFIRMA_ATE_H)}`, "'presenca:' || p.id");
+    WHERE p.situacao = 'reservada' AND m.cancelada_em IS NULL AND m.inicio_em > :agora AND m.inicio_em <= :agora::timestamptz + ${PRAZO("CONFIRMA_DE_H")} AND m.inicio_em >= :agora::timestamptz + ${PRAZO("CONFIRMA_ATE_H")}`, "'presenca:' || p.id");
   return emCada(lista, (x) => ({ conta: x.conta, tipo: "presenca", titulo: "Confirme sua presença", texto: resumoMissao(x, "Sem isso, o lugar é liberado."), chave: `presenca:${x.participacao}` }));
 }
 

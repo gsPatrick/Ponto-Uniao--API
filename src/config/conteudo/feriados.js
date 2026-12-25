@@ -25,9 +25,11 @@ export function feriadoDe(dia) {
   return achado ? { name: achado[1], optional: !!achado[2] } : null;
 }
 const doAno = (ano) => [...new Set([...Object.keys(FIXOS).map((d) => `${ano}-${d}`), ...MOVEIS.map(([n]) => somarDias(pascoa(ano), n))])].sort().map((date) => ({ date, ...feriadoDe(date) }));
+/** A equipe pode trocar os adicionais oferecidos: vale o maior da lista que não passe da sugestão. Igual a lib/holidays.js. */
+const cabe = (n) => Math.max(0, ...ADICIONAIS.filter((a) => a <= n));
 /** [EX] As sugestões são exemplo nosso, até o cliente definir. */
 export const feriados = (ano) => ({
   dias: [ano, ano + 1].flatMap(doAno),
   madrugada: { from: 22, to: 5 },
-  adicional: { noite: ADICIONAIS[2], domingo: ADICIONAIS[2], facultativo: ADICIONAIS[2], feriado: ADICIONAIS[4] },
+  adicional: { noite: cabe(20), domingo: cabe(20), facultativo: cabe(20), feriado: cabe(50) },
 });

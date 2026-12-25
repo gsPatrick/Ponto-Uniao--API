@@ -1,6 +1,7 @@
 import { Conta, Gestor, Relacao, Unidade } from "../../models/index.js";
 import { verCnpj } from "../../utils/documentos.js";
 import { reais } from "../../utils/horas.js";
+import { modoDe } from "../../utils/modo.js";
 import { verTelefone } from "../../utils/telefone.js";
 import { camposDaFoto } from "../fotos/foto-endereco.service.js";
 
@@ -9,10 +10,10 @@ export const verUnidade = (u) => ({ id: u.id, nome: u.nome, cep: u.cep.replace(/
 export const verGestor = (g) => ({ id: g.id, nome: g.nome, email: g.conta?.email ?? g.email, papel: g.papel, unidade: g.unidadeId ?? "", convite: !g.aceitoEm, ...(!g.aceitoEm && { conviteVenceEm: g.conviteVenceEm }) });
 export const verDados = (e) => ({
   nome: e.nome, razao: e.razao, cnpj: verCnpj(e.cnpj), telefone: verTelefone(e.telefone), email: e.email, segmento: e.segmento, sobre: e.sobre,
-  desde: e.desde, procuracao: e.procuracao, conta: e.situacao, contaMotivo: e.motivo, encerramentoPedidoEm: e.encerramentoPedidoEm,
+  desde: e.desde, procuracao: e.procuracao, conta: e.situacao, contaMotivo: e.motivo, contaOrigem: e.situacao === "bloqueada" ? e.bloqueioOrigem ?? "equipe" : "", encerramentoPedidoEm: e.encerramentoPedidoEm,
 });
-export const verCobranca = (e) => ({ emailFatura: e.emailFatura, pagamento: e.pagamento, pedido: e.pedido, limite: String(reais(e.limiteCentavos)), separar: e.separar, autoHoras: e.autoHoras, modo: e.modo });
-export const comConta = { model: Conta, as: "conta", attributes: ["id", "email", "situacao", "excluidaEm"] };
+export const verCobranca = (e) => ({ emailFatura: e.emailFatura, pagamento: e.pagamento, pedido: e.pedido, limite: String(reais(e.limiteCentavos)), separar: e.separar, autoHoras: e.autoHoras, modo: modoDe(e) });
+export const comConta = { model: Conta, as: "conta", attributes: ["id", "email", "situacao", "excluidaEm", "exclusaoPedidaEm"] };
 
 /**
  * O que `settings` e `company` leem sobre a empresa, para quem está usando.

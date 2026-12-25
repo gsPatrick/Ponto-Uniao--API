@@ -20,7 +20,7 @@ export async function numeros({ de, ate }) {
       FROM participacoes p JOIN missoes m ON m.id = p.missao_id WHERE ${PERIODO} AND m.cancelada_em IS NULL`),
     consultar(`SELECT (SELECT count(*) FROM contas c JOIN autonomos a ON a.conta_id = c.id WHERE c.situacao = 'ativa' AND c.excluida_em IS NULL)::int AS autonomos,
         (SELECT count(*) FROM contas c JOIN autonomos a ON a.conta_id = c.id WHERE c.excluida_em IS NULL AND ${LOCAL("a.criado_em")} BETWEEN :de AND :ate)::int AS autonomos_novos,
-        (SELECT count(DISTINCT conta_id) FROM suspensoes WHERE encerrada_em IS NULL AND ate >= :hoje)::int AS suspensos,
+        (SELECT count(DISTINCT conta_id) FROM suspensoes WHERE encerrada_em IS NULL AND fim_em > :agora)::int AS suspensos,
         (SELECT count(*) FROM empresas WHERE situacao = 'ativa')::int AS empresas, (SELECT count(*) FROM empresas WHERE situacao = 'bloqueada')::int AS bloqueadas,
         (SELECT count(*) FROM empresas WHERE ${LOCAL("criado_em")} BETWEEN :de AND :ate)::int AS empresas_novas`),
     consultar(`SELECT count(*) FILTER (WHERE dia = :hoje)::int AS missoes, count(*) FILTER (WHERE inicio_em <= :agora AND fim_em > :agora)::int AS acontecendo,

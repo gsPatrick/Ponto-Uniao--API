@@ -7,6 +7,7 @@ import { fusoDoEstado } from "../../utils/fuso.js";
 import { agora } from "../../utils/relogio.js";
 import { posicionar } from "../consultas/posicao.service.js";
 import { enviarConvite, novoConvite } from "../convites/convites-criar.service.js";
+import { regrasAgora } from "../regras/regras.service.js";
 
 const linha = (d) => `${d.rua}, ${d.numero}${d.complemento ? `, ${d.complemento}` : ""}, ${d.bairro}, ${d.cidade}, ${d.uf}`;
 const diaDe = (data) => data.toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
@@ -22,17 +23,18 @@ async function criarAutonomo(conta, d, transaction) {
   return [];
 }
 async function criarEmpresa(conta, d, cnpj, transaction) {
+  const { valores } = await regrasAgora(transaction);
   const empresa = await Empresa.create({
     nome: d.nome, razao: d.razao || d.nome, cnpj, telefone: d.telefone, email: conta.email, segmento: d.segmento, sobre: "",
-    desde: diaDe(agora()), procuracao: d.vinculo === "procurador", emailFatura: d.emailFatura || conta.email, pagamento: d.pagamento || "boleto",
+    desde: diaDe(agora()), procuracao: d.vinculo === "procurador", emailFatura: d.emailFatura || conta.email, modo: valores.FATURA_LIGADA ? "fatura" : "saldo", pagamento: valores.FATURA_LIGADA ? d.pagamento || "boleto" : "pix",
     pedido: d.pedido || "", limiteCentavos: Number(d.limite || 0) * 100,
   }, { transaction });
   await Unidade.create({ empresaId: empresa.id, nome: d.unidade, cep: digitos(d.cep || ""), endereco: linha(d), chegada: d.chegada || "", fuso: fusoDoEstado(d.uf) }, { transaction });
-  await Gestor.create({ empresaId: empresa.id, contaId: conta.id, nome: d.respNome, email: conta.email, papel: "dono", aceitoEm: agora() }, { transaction });
+  await Gestor.create({ empresaId: empresa.id, contaId: conta.id, nome: d.respNome, email: conta.email, papel: "dono", vinculo: d.vinculo === "procurador" ? "procurador" : "socio", aceitoEm: agora() }, { transaction });
   await conta.update({ celular: digitos(d.respCelular), cpfCifrado: cifrarTexto(digitos(d.respCpf)) }, { transaction });
   const convites = [];
   for (const g of d.gestores || []) {
-    const { token, campos } = novoConvite();
+    const { token, campos } = novoConvite(valores);
     const gestor = await Gestor.create({ empresaId: empresa.id, nome: g.nome, email: g.email, papel: g.papel, ...campos }, { transaction });
     convites.push({ gestor, token, empresa });
   }

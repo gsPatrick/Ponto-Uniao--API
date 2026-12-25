@@ -1,4 +1,4 @@
-/** O que o sino da empresa mostra a partir das missões e faturas. Igual a companyNotices(), em lib/company.js do front. */
+/** O que o sino da empresa mostra a partir das missões e do dinheiro. Igual a companyNotices(), em lib/company.js do front. */
 import { QueryTypes } from "sequelize";
 import { funcao } from "../../config/funcoes.js";
 import { pode } from "../../middlewares/perfil.js";
@@ -34,7 +34,7 @@ async function dinheiro(gestor) {
   ]);
   const total = gasto ? Math.round((gasto.done + gasto.booked) * 100) : 0, passou = total > limiteCentavos;
   return [
-    ...(limiteCentavos > 0 && total > limiteCentavos * PERTO_DO_LIMITE ? [{ id: `l${mes}${limiteCentavos / 100}${passou}`, kind: "fatura", title: passou ? "Limite do mês passou" : "Perto do limite do mês", text: `${emReais(total)} de ${emReais(limiteCentavos)}, com as reservas.` }] : []),
+    ...(limiteCentavos > 0 && total > limiteCentavos * PERTO_DO_LIMITE ? [{ id: `l${mes}${limiteCentavos / 100}${passou}`, kind: "limite", title: passou ? "Limite do mês passou" : "Perto do limite do mês", text: `${emReais(total)} de ${emReais(limiteCentavos)}, com as reservas.` }] : []),
     ...(fatura ? [{ id: fatura.id, kind: "fatura", title: "Fatura em aberto", text: `${nomeDoMes(fatura.competencia)}, ${emReais(fatura.total_centavos)}.` }] : []),
   ];
 }

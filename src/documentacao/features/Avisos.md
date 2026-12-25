@@ -28,6 +28,23 @@ Várias cópias da API podem entregar juntas. Se uma cair entre mandar e anotar,
 
 Pendência tem id próprio (`presenca-…`, `horas-…`) e some quando a situação se resolve.
 
+## Textos prontos (`avisos-prontos.service.js`)
+
+Quem faz a ação chama na mesma transação. A chave impede repetir.
+
+| Função | Diz |
+|---|---|
+| `avisarPixFeito(repasse, t)` | Pix enviado; no antecipado, "Sua antecipação foi paga" |
+| `avisarPixDevolvido(repasse, vez, t)` | O Pix voltou, confira a chave |
+| `avisarRecargaConfirmada(cobranca, t)` / `avisarRecargaRecusada(cobranca, motivo, t)` | O resultado da recarga, só para quem cuida do dinheiro |
+| `avisarSuspensao({ conta, por, ate, missao, chave }, t)` | `por`: `falta` ou `sem-confirmar`. Sempre com o dia e a hora em que acaba |
+
+O autônomo nunca lê sobre a taxa da empresa. Aviso de fatura só existe se existir fatura: com a regra em saldo, nenhuma nova é fechada, e a dívida antiga continua avisando.
+
+## Regra trocada no painel
+
+O pedido de presença (tarefa e sino) usa a janela da versão gravada na reserva, e a tarefa junta com `regras_versoes` na mesma consulta. O próximo Pix usa a data gravada no ganho. Só o saldo baixo segue a regra de agora: fala do saldo de agora.
+
 ## Quem recebe
 
 - **Empresa:** pelo papel e pela unidade. Gestor de uma unidade só vê os da dela.

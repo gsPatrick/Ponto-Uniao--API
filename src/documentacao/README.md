@@ -6,6 +6,7 @@ Comece por aqui.
 |---|---|
 | [ONBOARDING.md](ONBOARDING.md) | Rodar no seu computador, migrar o banco, criar a primeira conta |
 | [ENV_REFERENCE.md](ENV_REFERENCE.md) | Cada variável de ambiente |
+| [Travas.md](Travas.md) | A ordem das travas do banco, para duas ações não se prenderem |
 | [Registo_Migracoes.md](Registo_Migracoes.md) | O que cada migração mudou |
 | [features/Acesso.md](features/Acesso.md) | Criar conta, código, entrar, senha, sair, CEP e CNPJ |
 | [features/Conta.md](features/Conta.md) | Preferências, aparelhos, duas etapas, contato |

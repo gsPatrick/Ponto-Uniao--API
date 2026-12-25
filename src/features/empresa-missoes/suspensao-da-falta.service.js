@@ -1,0 +1,36 @@
+/** Quanto tempo cada falta suspende, e a conta refeita quando uma falta anterior deixa de existir. */
+import { Op, QueryTypes } from "sequelize";
+import { Participacao, Suspensao, sequelize } from "../../models/index.js";
+import { agora } from "../../utils/relogio.js";
+import { diaEm } from "../../utils/tempo.js";
+import { regrasDe } from "../regras/regras.service.js";
+import { suspenderPor } from "../suspensao/suspender.service.js";
+
+/** Faltas, falta desfeita e reservas que caem da mesma pessoa entram em fila. Sempre depois da trava da missão. */
+export const travarFaltas = (contaId, transaction) => sequelize.query("SELECT pg_advisory_xact_lock(hashtext(:chave))", { replacements: { chave: `falta:${contaId}` }, type: QueryTypes.SELECT, transaction });
+
+/** Conta esta falta e as marcadas antes dela na janela, em qualquer empresa. A regra é a da reserva: a que a pessoa aceitou. */
+async function horasDaFalta(p, em, transaction) {
+  const { FALTAS_JANELA_DIAS, SUSPENSAO_DIAS } = regrasDe(p.regraVersao);
+  const [{ faltas }] = await sequelize.query(`SELECT count(*)::int AS faltas FROM participacoes p JOIN missoes m ON m.id = p.missao_id
+    WHERE p.conta_id = :conta AND p.situacao = 'falta' AND (p.id = :esta OR (m.inicio_em > :desde AND coalesce(p.falta_em, m.fim_em) <= :marcada))`,
+  { replacements: { conta: p.contaId, desde: new Date(em.getTime() - FALTAS_JANELA_DIAS * 864e5), esta: p.id, marcada: p.faltaEm }, type: QueryTypes.SELECT, transaction });
+  return SUSPENSAO_DIAS[Math.min(faltas, SUSPENSAO_DIAS.length) - 1] * 24;
+}
+/** A suspensão corre da hora da falta. */
+export const suspenderFalta = async (missao, p, em, transaction) => suspenderPor(missao, p, { motivo: "falta", horas: await horasDaFalta(p, em, transaction), inicioEm: em }, transaction);
+
+/** A segunda falta vira a primeira quando a anterior é desfeita: a suspensão dela encurta. Nunca aumenta. Devolve quantas mudaram. */
+export async function refazerSuspensoes(contaId, transaction) {
+  const abertas = await Suspensao.findAll({ where: { contaId, motivo: "falta", encerradaEm: null, participacaoId: { [Op.ne]: null } }, lock: true, transaction });
+  let mudaram = 0;
+  for (const s of abertas) {
+    const p = await Participacao.findByPk(s.participacaoId, { transaction });
+    if (p.situacao !== "falta" || !p.faltaEm) continue;
+    const fimEm = new Date(s.inicioEm.getTime() + await horasDaFalta(p, s.inicioEm, transaction) * 36e5);
+    if (fimEm >= s.fimEm) continue;
+    await s.update({ fimEm, ate: diaEm(fimEm), ...(fimEm <= agora() && { encerradaEm: agora(), encerradaMotivo: "desfeita" }) }, { transaction });
+    mudaram += 1;
+  }
+  return mudaram;
+}

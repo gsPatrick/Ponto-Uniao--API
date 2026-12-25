@@ -1,7 +1,8 @@
-/** Planilha de Encerradas: uma linha por pessoa que trabalhou. As mesmas 18 colunas de sheet.js, no front. */
+/** Planilha de Encerradas: uma linha por pessoa que trabalhou. As mesmas 20 colunas de sheet.js, no front. */
 import { funcao } from "../../config/funcoes.js";
 import { centavosDe, minutosTrabalhados } from "../../utils/horas.js";
 import { Valor, planilha } from "../../utils/planilha.js";
+import { comTaxa, taxaDe } from "../../utils/taxa.js";
 import { horaTexto, instante, momentoEm } from "../../utils/tempo.js";
 import { cursosPedidos } from "../missoes/requisitos.service.js";
 import { horario } from "../participacao/missao-textos.service.js";
@@ -24,6 +25,7 @@ const COLUNAS = [
   ["Horas contadas", (m, p) => new Valor((minutosDe(m, p) * 100) / 60)], ["Valor por hora", (m) => new Valor(m.valorHoraCentavos)], ["Adicional", (m) => `${m.adicional}%`], ["Valor", (m, p) => new Valor(centavos(m, p))],
   ["Horas confirmadas", (m, p) => simNao(p.horasOkEm)], ["Liberado pela loja", (m, p) => simNao(p.pelaLoja)],
   ["Requisitos", (m, p, nomeCurso) => requisitos(m, nomeCurso)], ["Benefícios", (m) => m.oferece.map((id) => NOME_OFERECE[id]).join(", ")], ["Publicada por", (m) => m.publicadaPorNome], ["Publicada em", (m) => momentoEm(m.criadoEm, m.fuso).replace("T", " ")],
+  ["Taxa do Ponto União", (m, p) => new Valor(taxaDe(centavos(m, p), m.taxaPct))], ["Total", (m, p) => new Valor(comTaxa(centavos(m, p), m.taxaPct))],
 ];
 export async function planilhaDeMissoes(gestor, filtros) {
   const ids = await idsDaAba(gestor, "encerradas", filtros);

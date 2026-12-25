@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FATURA_LIGADA } from "../../config/regras.js";
 import { email, id, texto } from "../../utils/campos.js";
 import { digitos } from "../../utils/documentos.js";
 import { ehFixoOuCelular } from "../../utils/telefone.js";
@@ -17,7 +18,7 @@ export const dados = { body: parcial({
 }) };
 export const cobranca = { body: parcial({
   emailFatura: email, pagamento: z.enum(["boleto", "pix"], "Escolha boleto ou Pix."), pedido: texto(30).refine((v) => !v || v.length >= 2, CURTO),
-  limite: z.string("Limite inválido.").regex(/^\d{1,9}$/, "Limite inválido."), separar: z.boolean(), autoHoras: z.enum(["nunca", "24", "48", "72"], "Escolha um dos prazos."), modo: z.enum(["fatura", "saldo"], "Escolha fatura ou saldo."),
+  limite: z.string("Limite inválido.").regex(/^\d{1,9}$/, "Limite inválido."), separar: z.boolean(), autoHoras: z.enum(["nunca", "24", "48", "72"], "Escolha um dos prazos."), modo: z.enum(["fatura", "saldo"], "Escolha fatura ou saldo.").refine((v) => FATURA_LIGADA || v === "saldo", "A fatura mensal está desligada."),
 }) };
 
 const params = z.object({ id });

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ADICIONAIS, EXTRA_MAX_H, HORAS_MAX, HORAS_MIN, NOTAS_MINIMAS, OFERECE, VAGAS_MAX } from "../../config/regras.js";
+import { ADICIONAIS, HORAS_MAX, HORAS_MIN, NOTAS_MINIMAS, OFERECE, VAGAS_MAX } from "../../config/regras.js";
 import { ativas } from "../../config/funcoes.js";
 import { funcaoId, id, texto } from "../../utils/campos.js";
 import { CONQUISTAS, NOTA_BAIXA, NOTAS_LETRAS } from "./empresa-missoes.constants.js";
@@ -23,8 +23,8 @@ export const exigencias = { rating: notaMinima.default(0), trainings: umaVez(z.s
 // Valor, autor, endereço e código não entram: o que a tela mandar a mais é ignorado, e o servidor usa os dele.
 const missao = z.object({ ...forma, unit: z.uuid("Escolha a unidade."), notes: texto(NOTAS_LETRAS).default(""), needs: z.object(exigencias).nullish().transform((v) => v ?? null) });
 const dias = z.array(dia).max(100, "São dias demais de uma vez.").refine((v) => new Set(v).size === v.length, "Há um dia repetido.");
-// `total` é só o que a tela mostrou: serve para não cobrar um valor que a pessoa não viu.
-export const publicar = { body: missao.extend({ days: dias.min(1, "Escolha pelo menos um dia."), total: z.number().min(0).optional() }) };
+// `total` e `ruleVersion` são só o que a tela mostrou: servem para não cobrar um valor que a pessoa não viu.
+export const publicar = { body: missao.extend({ days: dias.min(1, "Escolha pelo menos um dia."), total: z.number().min(0).optional(), ruleVersion: z.number().int().min(1).max(2e9).optional() }) };
 export const previa = { body: missao.extend({ days: dias.default([]) }) };
 
 const params = z.object({ id });
@@ -36,14 +36,15 @@ export const listar = { query: z.object({
 }) };
 export const diasComMissao = { query: z.object({ unidade: id.optional() }) };
 export const baixar = { query: z.object(filtros) };
-export const editar = { params, body: z.strictObject({ seats: vagas.optional(), notes: texto(NOTAS_LETRAS).optional() }).refine((b) => b.seats !== undefined || b.notes !== undefined, "Não há nada para mudar.") };
+// O limite de lugares e o de hora extra são os da missão, e o service confere: a regra de hoje não vale para ela.
+export const editar = { params, body: z.strictObject({ seats: z.number("Diga quantas pessoas.").int().min(1, "Pelo menos uma pessoa.").max(200).optional(), notes: texto(NOTAS_LETRAS).optional() }).refine((b) => b.seats !== undefined || b.notes !== undefined, "Não há nada para mudar.") };
 
 const hora = z.string("Escolha o horário.").regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Escolha o horário.");
 export const porPessoa = { params: z.object({ id, pessoa: id }) };
 export const confirmarVarias = { params, body: z.strictObject({ pessoas: umaVez(id, 200).refine((v) => v.length > 0, "Escolha pelo menos uma pessoa.") }) };
 export const informar = { ...porPessoa, body: z.strictObject({ from: hora, to: hora }) };
 export const propor = { ...porPessoa, body: z.strictObject({ from: hora.optional(), to: hora, text: texto(300).default("") }) };
-export const extra = { ...porPessoa, body: z.strictObject({ hours: meia(() => 0.5, () => EXTRA_MAX_H, () => `Dá para pedir até ${EXTRA_MAX_H} horas a mais.`) }) };
+export const extra = { ...porPessoa, body: z.strictObject({ hours: meia(() => 0.5, () => 24, () => "Peça pelo menos meia hora.") }) };
 export const responder = { ...porPessoa, body: z.strictObject({ ok: z.boolean() }) };
 export const avaliar = { ...porPessoa, body: z.strictObject({ stars: z.number("Escolha de 1 a 5 estrelas para enviar.").int().min(1, "Escolha de 1 a 5 estrelas para enviar.").max(5, "Escolha de 1 a 5 estrelas para enviar."), text: texto(300).default("") })
   .refine((b) => b.stars > NOTA_BAIXA || b.text.length >= 5, { message: `Com ${NOTA_BAIXA} estrelas ou menos, conte o motivo.`, path: ["text"] }) };

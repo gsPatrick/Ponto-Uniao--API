@@ -11,8 +11,8 @@ import { tipoDe } from "./avisos-regras.service.js";
 
 /** O desenho no alto do e-mail. O que não está aqui usa `alerta`, que serve para notícia boa e ruim. */
 const CENA = {
-  autonomo: { abriu: "convite", perto: "convite", lembrete: "encaixe", horas: "encaixe", cancelada: "saiu", responder: "ajuste", maisTempo: "ajuste", pix: "passa" },
-  empresa: { vagas: "convite", desistiu: "saiu", chegou: "encaixe", horas: "fatura", fatura: "fatura" },
+  autonomo: { abriu: "convite", perto: "convite", lembrete: "encaixe", horas: "encaixe", cancelada: "saiu", responder: "ajuste", maisTempo: "ajuste", pix: "passa", antecipacao: "passa", pixVoltou: "ajuste", suspensao: "ajuste" },
+  empresa: { vagas: "convite", desistiu: "saiu", chegou: "encaixe", horas: "fatura", fatura: "fatura", limite: "fatura", recarga: "passa", saldoBaixo: "ajuste" },
 };
 const FASE = {
   perto: ["fatura", "Vence em", "Pague até o vencimento para continuar publicando normalmente."],

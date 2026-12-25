@@ -4,7 +4,7 @@ import { ATRASOS } from "../regras.js";
 const iguais = (lista) => lista.map((m) => [m, m]);
 export const MOTIVOS = {
   acertoDeHoras: [["esqueci", "Esqueci"], ["codigo", "O código não funcionou"], ["responsavel", "Não achei o responsável"], ["celular", "Fiquei sem celular ou internet"], ["outro", "Outro motivo"]],
-  entradaNegada: [["cheio", "Disseram que a vaga já foi ocupada"], ["cadastro", "Não acharam meu nome"], ["funcao", "Queriam outra função"], ["roupa", "Roupa ou documento"], ["outro", "Outro motivo"]],
+  entradaNegada: [["cheio", "Disseram que o lugar já foi ocupado"], ["cadastro", "Não acharam meu nome"], ["funcao", "Queriam outra função"], ["roupa", "Roupa ou documento"], ["outro", "Outro motivo"]],
   falta: [["saude", "Problema de saúde"], ["transporte", "Transporte"], ["familia", "Emergência na família"], ["loja", "A loja me dispensou"], ["erro", "Eu fui trabalhar"], ["outro", "Outro motivo"]],
   ganho: iguais(["Horas a menos", "Valor por hora errado", "Missão que falta", "Outro motivo"]),
   fatura: iguais(["Horas a mais", "A pessoa não veio", "Valor errado", "Cobrada duas vezes", "Outro"]),

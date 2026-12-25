@@ -5,7 +5,7 @@ export const ASSUNTOS = {
     problema: ["Horas erradas", "Falta de segurança", "Fui maltratado", "A loja cancelou"],
   },
   empresa: {
-    suporte: ["Fatura", "Cadastro", "Aplicativo", "Outro assunto"],
+    suporte: ["Pagamento", "Cadastro", "Aplicativo", "Outro assunto"],
     problema: ["Ninguém reservou", "A pessoa não veio", "Horas erradas", "Conduta ou segurança"],
   },
 };

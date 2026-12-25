@@ -2,6 +2,7 @@
 import { QueryTypes } from "sequelize";
 import { Evento, sequelize } from "../../models/index.js";
 import { agora } from "../../utils/relogio.js";
+import { semAnaliseSql } from "./em-analise.service.js";
 import { mudou } from "../avisos/avisar.service.js";
 import { resumoMissao } from "../participacao/missao-textos.service.js";
 
@@ -19,7 +20,8 @@ export async function avisarQueAbriu(missao, transaction, { menos = null } = {})
     WHERE l.missao_id = $missao AND l.tipo = 'avise' AND l.conta_id IS DISTINCT FROM $menos::uuid
       AND (SELECT count(*) FROM participacoes p WHERE p.missao_id = $missao AND p.situacao NOT IN ('saiu','perdeu')) < (SELECT vagas FROM missoes WHERE id = $missao)
       AND NOT EXISTS (SELECT 1 FROM participacoes p WHERE p.missao_id = $missao AND p.conta_id = l.conta_id AND p.situacao NOT IN ('saiu','perdeu'))
-      AND NOT EXISTS (SELECT 1 FROM relacoes r WHERE r.empresa_id = $empresa AND r.conta_id = l.conta_id AND r.tipo IN ('bloqueado','escondida'))`,
+      AND NOT EXISTS (SELECT 1 FROM relacoes r WHERE r.empresa_id = $empresa AND r.conta_id = l.conta_id AND r.tipo IN ('bloqueado','escondida'))
+      AND ${semAnaliseSql("l.conta_id")}`,
   { bind: { missao: missao.id, empresa: missao.empresaId, menos }, type: QueryTypes.SELECT, transaction });
   if (!esperam.length) return;
   const texto = resumoMissao(missao, "O lugar é de quem reservar primeiro.");

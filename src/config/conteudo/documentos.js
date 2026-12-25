@@ -15,4 +15,10 @@ export const DOCUMENTOS = {
 /** Um documento fora da lista também pode ser pedido: o nome escrito no pedido vale como título. */
 export const documentoDe = (area, id) => DOCUMENTOS[area].find((d) => d.id === id)
   || { id, name: id, hint: "Com tudo legível.", text: "Com tudo legível.", tipo: id, icon: "doc", do: [] };
+/**
+ * Recusado por erro de envio, o aprovado de antes volta a valer? É aqui que se diz quais não voltam.
+ * A procuração pode ter vencido ou sido revogada: só um envio novo e aprovado vale.
+ */
+const NAO_VOLTAM = ["procuracao"];
+export const voltaAValer = (id) => !NAO_VOLTAM.includes(id);
 export const ESTADOS_DOCUMENTO = { ok: "Aprovado", analise: "Em análise", falta: "Opcional, ainda não enviado" };

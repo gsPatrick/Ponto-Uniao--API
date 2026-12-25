@@ -10,7 +10,7 @@ const acao = (fn, campo) => async (req, res) => {
   const { body } = req.valido;
   res.json(await fn(req, req.valido.params.id, campo ? body[campo] : body));
 };
-export const reservar = async (req, res) => res.status(201).json(await reserva.reservar(req, req.valido.params.id));
+export const reservar = async (req, res) => res.status(201).json(await reserva.reservar(req, req.valido.params.id, req.valido.body));
 export const cancelar = acao(reserva.cancelar);
 export const confirmar = acao(reserva.confirmarPresenca);
 export const conferirCodigo = acao(codigo.conferirCodigo);

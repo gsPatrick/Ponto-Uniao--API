@@ -4,12 +4,13 @@ import { Conta, Sessao, Suspensao } from "../../models/index.js";
 import { aparelhoDe } from "../../utils/aparelho.js";
 import { resumo, segredo } from "../../utils/cripto.js";
 import { proibido } from "../../utils/app-error.js";
+import { enviouSobAlerta } from "../alertas/alertas.service.js";
 import { diaMes } from "../../utils/calendario.js";
 import { agora, daqui } from "../../utils/relogio.js";
 
 /** Pediu para excluir enquanto estava suspensa: só chega aqui quem acertou a senha, então pode ver a data. */
 async function inativada(conta) {
-  const s = conta.situacao === "ativa" && await Suspensao.findOne({ where: { contaId: conta.id, encerradaEm: null }, order: [["ate", "DESC"]] });
+  const s = conta.situacao === "ativa" && !(await enviouSobAlerta(conta.id)) && await Suspensao.findOne({ where: { contaId: conta.id, encerradaEm: null }, order: [["ate", "DESC"]] });
   return proibido(s ? `Sua conta está suspensa até ${diaMes(s.ate)} e foi inativada a seu pedido. Depois dessa data, apagamos os seus dados.` : "Sua conta foi inativada a seu pedido e está em análise. Fale com o suporte.", "conta-suspensa");
 }
 /** O banco guarda só o resumo do token: quem ler o banco não entra na conta de ninguém. */

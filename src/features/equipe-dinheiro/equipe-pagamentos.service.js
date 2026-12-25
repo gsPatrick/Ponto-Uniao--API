@@ -7,18 +7,18 @@ import { reais } from "../../utils/horas.js";
 import { emPartes } from "../../utils/paginar.js";
 import { esconderChave } from "../../utils/pix.js";
 import { agora } from "../../utils/relogio.js";
+import { taxaDe } from "../../utils/taxa.js";
 import { diaEm } from "../../utils/tempo.js";
+import { textoLiberada } from "../alertas/alertas.service.js";
 import { avisar } from "../avisos/avisar.service.js";
+import { textoBloqueio } from "../faturas/bloqueio-texto.service.js";
 import { situacaoDe } from "../faturas/faturas-lista.service.js";
 import { consulta, ehCredito, pixTela } from "../ganhos/ganhos-lista.service.js";
+import { alertaDoPix } from "../pagamentos/chave-alerta.service.js";
 import { chaveDe, enviar, livresDe, travarCarteira } from "../pagamentos/pix.service.js";
 import { PROBLEMA } from "../pagamentos/problemas.service.js";
+import { regrasDe } from "../regras/regras.service.js";
 
-export async function repasses({ situacao, limite, cursor }) {
-  const { rows, count } = await Repasse.findAndCountAll({ where: { situacao }, order: [["criadoEm", situacao === "pago" ? "DESC" : "ASC"], ["id", "ASC"]], limit: limite, offset: cursor });
-  const nomes = rows.length ? new Map((await consulta("SELECT conta_id AS id, nome FROM autonomos WHERE conta_id IN (:ids)", { ids: rows.map((r) => r.contaId) })).map((a) => [a.id, a.nome])) : new Map();
-  return emPartes(rows.map((r) => { const { items, ...p } = pixTela(r, []); return { ...p, conta: r.contaId, nome: nomes.get(r.contaId) }; }), count, { limite, cursor });
-}
 /** Tenta de novo um Pix que o banco recusou, com a chave de agora e um id novo. Só com os ganhos que ainda estão livres. */
 export async function reenviar(equipe, id, ip) {
   const alvo = await Repasse.findByPk(id, { attributes: ["contaId"] });
@@ -28,23 +28,26 @@ export async function reenviar(equipe, id, ip) {
     const r = await Repasse.findByPk(id, { lock: true, transaction });
     if (r.situacao !== "falhou") throw conflito("situacao", "Só dá para reenviar um Pix que falhou.");
     if (!autonomo.pixCifrado) throw naoPermitido("sem-chave", "A pessoa está sem chave Pix.");
-    let { centavos } = r;
+    let { centavos, taxaCentavos: taxa } = r;
     if (!ehCredito(r.idExterno)) {
       const livres = await livresDe(r, transaction);
       const presos = livres.length ? new Set((await consulta("SELECT ganho_id AS id FROM retencoes WHERE ganho_id IN (:ids) AND situacao IN ('analise','contestado')", { ids: livres.map((g) => g.id) }, transaction)).map((x) => x.id)) : new Set();
       const vao = livres.filter((g) => !presos.has(g.id));
-      centavos = vao.reduce((t, g) => t + g.centavos, 0) - r.taxaCentavos;
+      const total = vao.reduce((t, g) => t + g.centavos, 0);
+      // Com menos ganhos, a taxa é refeita sobre o que vai, com a porcentagem do pedido. A de hoje nunca entra.
+      if (total !== r.centavos + taxa) taxa = r.tipo === "antecipado" ? taxaDe(total, regrasDe(r.regraVersao).TAXA_ANTECIPACAO_PCT) : 0;
+      centavos = total - taxa;
       if (centavos <= 0) throw naoPermitido("sem-ganhos", "Os valores deste Pix já saíram em outro ou estão retidos.");
       await Ganho.update({ repasseId: id }, { where: { id: vao.map((g) => g.id) }, transaction });
     }
     const [, inicio, vez] = r.idExterno.match(/^(.*-)(\d+)$/);
-    await r.update({ situacao: "enviando", motivo: "", centavos, chaveMascarada: esconderChave(chaveDe(autonomo)), idExterno: `${inicio}${Number(vez) + 1}` }, { transaction });
-    await Auditoria.create({ contaId: equipe.id, acao: "pix.reenviar", alvo: id, detalhe: { idExterno: r.idExterno, centavos }, ip, em: agora() }, { transaction });
+    await r.update({ situacao: "enviando", motivo: "", centavos, taxaCentavos: taxa, chaveMascarada: esconderChave(chaveDe(autonomo)), idExterno: `${inicio}${Number(vez) + 1}` }, { transaction });
+    await Auditoria.create({ contaId: equipe.id, acao: "pix.reenviar", alvo: id, detalhe: { idExterno: r.idExterno, centavos, taxa }, ip, em: agora() }, { transaction });
     return r;
   });
   await enviar(repasse);
   const { items, ...p } = pixTela(await repasse.reload(), []);
-  return p;
+  return { ...p, alerta: await alertaDoPix(id) };
 }
 export async function faturas({ situacao, empresa, limite, cursor }) {
   const hoje = diaEm(agora());
@@ -61,15 +64,19 @@ export async function notaFiscal(equipe, id, numero, ip) {
   });
   return { id, notaFiscal: numero };
 }
+/** A equipe pode bloquear por cima do bloqueio por dívida: aí pagar a fatura não solta mais. */
 export async function bloqueio(equipe, id, { bloquear, motivo }, ip) {
   return sequelize.transaction(async (transaction) => {
-    const e = await Empresa.findByPk(id, { lock: true, transaction });
+    const e = await Empresa.findByPk(id, { lock: transaction.LOCK.NO_KEY_UPDATE, transaction });
     if (!e) throw naoExiste("Não encontramos esta empresa.");
-    if (e.situacao !== (bloquear ? "ativa" : "bloqueada")) throw conflito("situacao", bloquear ? "Só dá para bloquear uma empresa ativa." : "Esta empresa não está bloqueada.");
-    await e.update({ situacao: bloquear ? "bloqueada" : "ativa", motivo: bloquear ? motivo : "" }, { transaction });
-    await Auditoria.create({ contaId: equipe.id, acao: bloquear ? "empresa.bloquear" : "empresa.liberar", alvo: id, detalhe: { motivo }, ip, em: agora() }, { transaction });
-    await avisar({ empresa: id, permissao: "publicar", tipo: "evento", titulo: bloquear ? "Publicar está bloqueado" : "Conta liberada", texto: bloquear ? "Veja o motivo em Faturas." : "Você já pode publicar." }, transaction);
-    return { id, situacao: e.situacao, motivo: e.motivo };
+    const bloqueada = e.situacao === "bloqueada", antes = bloqueada ? e.bloqueioOrigem ?? "equipe" : null;
+    if (!bloquear && !bloqueada) throw conflito("situacao", "Esta empresa não está bloqueada.");
+    if (bloquear && antes === "equipe") throw conflito("situacao", "Esta empresa já está bloqueada pela equipe.");
+    if (bloquear && !bloqueada && e.situacao !== "ativa") throw conflito("situacao", "Só dá para bloquear uma empresa ativa.");
+    await e.update({ situacao: bloquear ? "bloqueada" : "ativa", motivo: bloquear ? motivo : "", bloqueioOrigem: bloquear ? "equipe" : null }, { transaction });
+    await Auditoria.create({ contaId: equipe.id, acao: bloquear ? "empresa.bloquear" : "empresa.liberar", alvo: id, detalhe: { motivo, ...(antes && { antes }) }, ip, em: agora() }, { transaction });
+    await avisar({ empresa: id, permissao: "publicar", tipo: "evento", titulo: bloquear ? "Publicar está bloqueado" : "Conta liberada", texto: bloquear ? (await textoBloqueio(e, transaction)).texto : await textoLiberada(id, transaction) }, transaction);
+    return { id, situacao: e.situacao, motivo: e.motivo, origem: e.bloqueioOrigem };
   });
 }
 /** O que o banco mandou e não deu baixa: valor diferente, pago em dobro, sem dono. */

@@ -21,7 +21,7 @@ Papéis: autônomo `frente`, `verso`, `selfie`; empresa `contrato`, `frente`, `v
 
 ## Arquivos (`/api/v1/arquivos/:id/conteudo`)
 
-`PUT` com o conteúdo bruto, até 10 MB; `GET` para ver. JPEG, PNG, WebP ou PDF, conferidos pelo conteúdo. A foto é refeita, sem localização. Tudo é cifrado no disco, e só o dono e a equipe abrem; a abertura pela equipe fica na auditoria.
+`PUT` com o conteúdo bruto, até 10 MB; `GET` para ver. JPEG, PNG, WebP ou PDF, conferidos pelo conteúdo. A foto é refeita, sem localização. Anexo do suporte tem limite de 5 MB e não abre por aqui. Tudo é cifrado antes de ser guardado, na pasta ou no R2, e só o dono e a equipe abrem; a abertura pela equipe fica na auditoria.
 
 **Ainda não há antivírus** para PDF.
 
@@ -44,5 +44,7 @@ Papéis: autônomo `frente`, `verso`, `selfie`; empresa `contrato`, `frente`, `v
 `corrigir` aceita arquivos e etapas: `dados`, `endereco`, `recebimento` (autônomo); `empresa`, `responsavel`, `unidade`, `cobranca` (empresa). `motivos` é opcional, um texto por item. A pessoa recebe os dois em `GET /cadastro`, junto com `enviadoEm`.
 
 Aceita `Idempotency-Key`. A pessoa recebe a resposta por e-mail.
+
+Empresa aprovada começa com `modo: "saldo"` (paga antes, por Pix). Só com `FATURA_LIGADA` ela começa em `fatura`.
 
 Erros: `cadastro-incompleto` (422, com `campo`) · `cadastro-fechado`, `cadastro-pendente`, `ja-decidido` (422) · `arquivo` (400) · `convite-usado` (409) · `convite-vencido`, `convite-cancelado` (410).

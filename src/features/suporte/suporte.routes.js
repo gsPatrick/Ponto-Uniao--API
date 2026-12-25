@@ -11,4 +11,7 @@ export default Router()
   .post("/pedidos", pessoa, idempotencia, validar(s.criar), catchAsync(c.criar))
   .post("/pedidos/:id/mensagens", pessoa, idempotencia, validar(s.responder), catchAsync(c.responder))
   .patch("/pedidos/:id", pessoa, idempotencia, validar(s.mudar), catchAsync(c.mudar))
-  .delete("/pedidos/:id", pessoa, idempotencia, validar(s.porId), catchAsync(c.apagar));
+  .delete("/pedidos/:id", pessoa, idempotencia, validar(s.porId), catchAsync(c.apagar))
+  .post("/anexos", pessoa, validar(s.prepararAnexo), catchAsync(c.prepararAnexo))
+  .get("/anexos/:id", pessoa, validar(s.abrirAnexo), catchAsync(c.abrirAnexo))
+  .delete("/anexos/:id", pessoa, validar(s.porId), catchAsync(c.tirarAnexo));

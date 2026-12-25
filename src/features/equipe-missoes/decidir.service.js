@@ -8,6 +8,7 @@ import { avisar } from "../avisos/avisar.service.js";
 import { registrarFalta } from "../empresa-missoes/falta.service.js";
 import { minutosInformados } from "../empresa-missoes/horas.service.js";
 import { acertarNegada } from "../empresa-missoes/presenca.service.js";
+import { refazerSuspensoes, travarFaltas } from "../empresa-missoes/suspensao-da-falta.service.js";
 import { resumoMissao } from "../participacao/missao-textos.service.js";
 import { comMissao, fechar, mudar } from "../participacao/participacao.service.js";
 
@@ -52,14 +53,15 @@ export const decidirNegada = (equipe, id, d, ip) => decidir(equipe, id, `negada.
   }
   await p.update({ negada: { ...p.negada, ...negada } }, { transaction });
   // Se a loja desfizer depois, a pessoa volta a "confirmada", e não ao caso já decidido.
-  await registrarFalta(missao, p, { ...quem, quem: "O Ponto União", antes: "confirmada" }, transaction);
+  await registrarFalta(missao, p, { ...quem, antes: "confirmada" }, transaction);
   await contar(missao, p, `falta:${p.id}`, { pessoa: "A entrada negada foi revisada", loja: `A falta de ${nome(p)} foi registrada`, motivo: d.motivo }, transaction);
 });
-/** Aceita: a falta e a suspensão somem. Negada: a suspensão continua, e a pessoa pode explicar de novo. */
+/** Aceita: a falta e a suspensão somem, e a da falta seguinte encurta. Negada: a suspensão continua, e a pessoa pode explicar de novo. */
 export async function decidirJustificativa(equipe, id, d, ip) {
   const alvo = await Suspensao.findByPk(id, { attributes: ["participacaoId"] });
   if (!alvo?.participacaoId) throw naoExiste("Não encontramos este caso.");
   const r = await decidir(equipe, alvo.participacaoId, `suspensao.${d.decisao}`, d, ip, async (missao, p, transaction) => {
+    await travarFaltas(p.contaId, transaction);
     const s = await Suspensao.findByPk(id, { lock: true, transaction });
     if (s.encerradaEm || !s.justificativa) throw JA();
     const { justificativa } = s;
@@ -74,8 +76,9 @@ export async function decidirJustificativa(equipe, id, d, ip) {
     await s.update({ encerradaEm: agora(), encerradaMotivo: "justificada" }, { transaction });
     // "saiu" contaria como cancelamento da pessoa na reputação. "perdeu" não conta como nada.
     const h = p.situacao === "falta" && await mudar(p, { situacao: "perdeu", antes: "falta" }, { por: equipe.id, acao: "falta.justificada", detalhe: { motivo: d.motivo } }, transaction);
+    const encurtadas = await refazerSuspensoes(p.contaId, transaction);
     await contar(missao, p, h ? h.id : `suspensao:${id}`, { pessoa: "Sua justificativa foi aceita", loja: `A falta de ${nome(p)} foi justificada`, motivo: d.motivo }, transaction);
-    return { suspensao: id, justificativa };
+    return { suspensao: id, justificativa, encurtadas };
   });
   return { ...r, id };
 }

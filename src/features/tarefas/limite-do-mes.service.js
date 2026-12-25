@@ -18,6 +18,6 @@ export async function avisarLimites() {
     const total = Math.round((done + booked) * 100);
     if (total <= limite * PERTO) return;
     const passou = total > limite;
-    await sequelize.transaction((t) => avisar({ empresa: id, permissao: "dinheiro", tipo: "fatura", titulo: passou ? "Limite do mês passou" : "Perto do limite do mês", texto: "Toque para ver os gastos, com as reservas.", chave: `limite:${id}:${mes}:${limite}:${passou ? "passou" : "perto"}` }, t));
+    await sequelize.transaction((t) => avisar({ empresa: id, permissao: "dinheiro", tipo: "limite", titulo: passou ? "Limite do mês passou" : "Perto do limite do mês", texto: "Toque para ver os gastos, com as reservas.", chave: `limite:${id}:${mes}:${limite}:${passou ? "passou" : "perto"}` }, t));
   });
 }

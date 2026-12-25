@@ -4,6 +4,7 @@
  */
 import { Cobranca, Fatura, FaturaItem } from "../../models/index.js";
 import { naoPermitido } from "../../utils/app-error.js";
+import { pagaAntes } from "../../utils/modo.js";
 import { agora } from "../../utils/relogio.js";
 import { lancar } from "../saldo/saldo-lancar.service.js";
 import { liberarSePagou } from "./bloqueio.service.js";
@@ -21,7 +22,7 @@ export async function creditar(empresa, contestacao, { missao, unidade, detalhe 
   const c = { id: contestacao.id, missao, centavos: contestacao.creditoCentavos };
   const f = await Fatura.findByPk(contestacao.faturaId, { lock: true, transaction });
   if (f.situacao === "paga") {
-    if (empresa.modo === "saldo") await lancar({ unidadeId: unidade, tipo: "estorno", centavos: c.centavos, texto: "Contestação aceita", detalhe, missaoId: missao, chave: `contestacao:${c.id}` }, transaction);
+    if (pagaAntes(empresa)) await lancar({ unidadeId: unidade, tipo: "estorno", centavos: c.centavos, texto: "Contestação aceita", detalhe, missaoId: missao, chave: `contestacao:${c.id}` }, transaction);
     return;
   }
   if (c.centavos > f.totalCentavos) throw naoPermitido("credito-alto", "O crédito é maior que o valor da fatura.", { campo: "credito" });

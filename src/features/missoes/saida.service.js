@@ -5,7 +5,7 @@ import { exigir, mudar } from "../participacao/participacao.service.js";
 import { SOZINHO, abertoSozinho, horasDoRelato, novoAcerto } from "./acerto.service.js";
 import { codigoCerto } from "./codigo.service.js";
 import { agir, avisarLoja, daFila, daqui, fimDe } from "./minha-parte.service.js";
-import { SAIDA_DEPOIS_MIN } from "./missoes.constants.js";
+import { regrasDe } from "../regras/regras.service.js";
 import { ondeEstava } from "./onde-estava.service.js";
 
 /** A entrada que veio da fila foi para análise: a saída, que vem logo atrás, completa o mesmo acerto. */
@@ -22,7 +22,7 @@ export async function sair(quem, id, { code, posicao }) {
   return agir(quem, id, async (m, p, transaction) => {
     if (p.saidaEm && ["finalizada", "analise"].includes(p.situacao)) return; // já registrada
     const entrou = p.entradaEm ?? m.inicioEm;
-    const limite = daqui(fimDe(m, p), SAIDA_DEPOIS_MIN);
+    const limite = daqui(fimDe(m, p), regrasDe(m.regraVersao).SAIDA_ATE_MIN);
     const naJanela = (t) => t >= entrou && t <= limite;
     // Hora que não cabe na missão não serve: vale o fim combinado, ou agora se ela ainda não acabou.
     const informada = feito.foraDoPrazo ? feito.informado : feito.em;

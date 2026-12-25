@@ -25,7 +25,20 @@ Quem tenta outro cadastro com o CPF recebe 409 `conta-suspensa`, sem data nem mo
 
 1. Missão ou horas em aberto impedem o pedido (422 `empresa-com-pendencia`).
 2. Com o pedido feito, ninguém publica nem põe saldo (`empresa-encerrando`), e a última fatura fecha na hora.
-3. A tarefa `encerramentos` termina quando não há fatura, saldo, crédito nem contestação.
-4. Bloqueada ou desativada, a empresa espera, e o CNPJ continua preso.
+3. A tarefa `encerramentos` termina quando não há fatura, saldo, crédito, contestação nem recarga já paga à espera da conferência. O pedido cancela as outras recargas em aberto; a que alguém informou como paga continua valendo até a equipe responder. Se o dinheiro chegar depois de encerrada, vira o problema `recarga-de-encerrada`, para a equipe devolver.
+4. Bloqueada, desativada ou em verificação, a empresa espera, e o CNPJ continua preso.
 
 Somem os acessos de todos os gestores, os dados pessoais deles, a logo, os modelos, os favoritos e os contatos. Ficam missões, horas, faturas, razão social, CNPJ, contrato e procuração. O CNPJ fica livre para um cadastro novo.
+
+## Turmas e alertas
+
+Excluir ou só inativar a conta libera na hora os lugares nas turmas que ainda não começaram. Inativada, o e-mail diz quais. Excluir apaga também inscrições e alertas junto com os dados.
+
+Quem enviou um arquivo com alerta aberto ou confirmado, autônomo ou gestor, pede a exclusão e a conta só fica inativada:
+
+- RG, selfie e documentos ficam, trave ou não a regra a conta. O pedido feito antes do alerta também espera: `terminarExclusoes` confere de novo com a conta travada, e `esvaziarConta` se recusa a apagar.
+- Quando a equipe limpa o alerta, a exclusão termina sozinha. Confirmado, continua guardado.
+- A resposta e o e-mail são neutros. Antes de pedir, a pessoa baixa a cópia dos dados; depois, pede ao suporte.
+- **Depende do advogado:** por quanto tempo guardar depois de confirmado. Até lá, só a equipe solta. No código, `enviouSobAlerta`, em `alertas.service.js`.
+
+O encerramento da empresa espera do mesmo jeito, também com a regra desligada e com o pedido feito antes do alerta.

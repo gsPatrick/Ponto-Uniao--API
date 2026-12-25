@@ -1,6 +1,6 @@
 /** A equipe troca a lista pelo painel (conteúdo `funcoes`). As 15 funções de saída, iguais a lib/missions.js do front. `centavos` é o valor da hora sem adicional. */
 export const FUNCOES = [
-  { id: "caixa", nome: "Caixa", centavos: 2000 }, { id: "reposicao", nome: "Reposição", centavos: 1800 },
+  { id: "caixa", nome: "Operador de caixa", centavos: 2000 }, { id: "reposicao", nome: "Reposição", centavos: 1800 },
   { id: "estoque", nome: "Estoque", centavos: 1800 }, { id: "padaria", nome: "Padaria", centavos: 1900, curso: true },
   { id: "hortifruti", nome: "Hortifrúti", centavos: 1800 }, { id: "pedidos", nome: "Pedidos online", centavos: 1800 },
   { id: "limpeza", nome: "Limpeza", centavos: 1700 }, { id: "acougue", nome: "Açougue", centavos: 2100, curso: true },

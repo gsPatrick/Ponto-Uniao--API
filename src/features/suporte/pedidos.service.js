@@ -2,18 +2,27 @@
 import { Op } from "sequelize";
 import { PRAZO_LGPD_DIAS } from "../../config/conteudo/ajuda.js";
 import { contar } from "../../middlewares/limite.js";
-import { Mensagem, Pedido, sequelize } from "../../models/index.js";
+import { Anexo, Arquivo, Mensagem, Pedido, sequelize } from "../../models/index.js";
 import { naoExiste, naoPermitido } from "../../utils/app-error.js";
 import { agora } from "../../utils/relogio.js";
 import { diaEm, momentoEm, somarDias } from "../../utils/tempo.js";
 import { mudou } from "../avisos/avisar.service.js";
+import { prenderAnexos, verAnexo } from "./anexos.service.js";
 import { contasDe, responde } from "./quem.service.js";
 import { DO_SUPORTE, PEDIDOS_POR_DIA, POR_HORA } from "./suporte.constants.js";
 
-export const CONVERSA = { model: Mensagem, as: "mensagens", separate: true, order: [["criadoEm", "ASC"], ["id", "ASC"]] };
-export const verPedido = (p) => ({
+export const CONVERSA = [
+  { model: Mensagem, as: "mensagens", separate: true, order: [["criadoEm", "ASC"], ["id", "ASC"]] },
+  { model: Anexo, as: "anexos", separate: true, order: [["ordem", "ASC"], ["arquivoId", "ASC"]], include: { model: Arquivo, as: "arquivo", required: true, attributes: ["mime", "tamanho"] } },
+];
+/** Só aparece quando há anexo: `tipo` diz à tela que a mensagem tem mais do que texto. */
+const comAnexos = (p, mensagem, daEquipe) => {
+  const meus = (p.anexos ?? []).filter((x) => x.mensagemId === (mensagem?.id ?? null));
+  return meus.length ? { ...(mensagem && { tipo: mensagem.tipo }), anexos: meus.map((x) => verAnexo(x, daEquipe)) } : {};
+};
+export const verPedido = (p, { daEquipe = false } = {}) => ({
   id: p.id, tipo: p.tipo, assunto: p.assunto, texto: p.texto, onde: p.onde, data: diaEm(p.criadoEm), situacao: p.situacao,
-  conversa: (p.mensagens ?? []).map((m) => ({ de: m.de, texto: m.texto, em: momentoEm(m.criadoEm), auto: m.automatica })),
+  conversa: (p.mensagens ?? []).map((m) => ({ de: m.de, texto: m.texto, em: momentoEm(m.criadoEm), auto: m.automatica, ...comAnexos(p, m, daEquipe) })), ...comAnexos(p, null, daEquipe),
   ...(p.grupo === "lgpd" && { prazo: somarDias(diaEm(p.criadoEm), PRAZO_LGPD_DIAS) }),
   ...(Object.keys(p.dados ?? {}).length && { dados: p.dados }),
 });
@@ -40,11 +49,17 @@ export const mexer = (q, id, fn) => sequelize.transaction(async (transaction) =>
 export const marcar = (p, situacao, transaction) => { p.situacao = situacao; p.changed("situacao", true); return p.save({ transaction }); };
 export const reler = async (id) => verPedido(await Pedido.findByPk(id, { include: CONVERSA }));
 
-export async function responder(q, id, texto) {
+/** Mensagem e anexos na mesma transação. */
+export async function escrever(p, { contaId, de, texto, anexos = [] }, transaction) {
+  const m = await Mensagem.create({ pedidoId: p.id, de, contaId, texto, tipo: anexos.length ? "anexos" : "texto" }, { transaction });
+  await prenderAnexos(contaId, anexos, { pedidoId: p.id, mensagemId: m.id }, transaction);
+  return m;
+}
+export async function responder(q, id, { texto, anexos }) {
   await contar(`mensagens:${q.conta.id}`, POR_HORA, 3600, "Você mandou muitas mensagens. Espere um pouco.");
   await mexer(q, id, async (p, transaction) => {
     if (p.situacao === "encerrado") throw naoPermitido("encerrado", "Este pedido foi encerrado. Se o problema voltou, é só reabrir.");
-    await Mensagem.create({ pedidoId: p.id, de: "voce", contaId: q.conta.id, texto }, { transaction });
+    await escrever(p, { contaId: q.conta.id, de: "voce", texto, anexos }, transaction);
     await marcar(p, "enviado", transaction);
   });
   return reler(id);

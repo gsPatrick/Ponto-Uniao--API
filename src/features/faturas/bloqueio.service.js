@@ -1,37 +1,40 @@
 /** Fatura vencida: avisa, bloqueia quem passou do prazo e libera quem pagou. Bloqueada, a empresa só não publica. */
-import { FATURA_BLOQUEIA_DIAS } from "../../config/regras.js";
 import { Empresa, sequelize } from "../../models/index.js";
 import { nomeDoMes } from "../../utils/calendario.js";
 import { log } from "../../utils/log.js";
+import { regraSql } from "../../utils/regra-sql.js";
 import { agora } from "../../utils/relogio.js";
 import { diaEm, somarDias } from "../../utils/tempo.js";
+import { textoLiberada } from "../alertas/alertas.service.js";
 import { avisar } from "../avisos/avisar.service.js";
 import { consulta } from "./faturas-lista.service.js";
-import { AVISA_ANTES_DIAS, LIBERADA_DIAS } from "./faturas.constants.js";
+import { AVISA_ANTES_DIAS, LIBERADA_DIAS, MOTIVO_DIVIDA } from "./faturas.constants.js";
 
-export const MOTIVO_DIVIDA = "Há fatura vencida sem pagamento.";
-const VENCIDA = "SELECT id FROM faturas f WHERE f.empresa_id = :id AND f.situacao = 'aberta' AND f.vencimento < :limite ORDER BY f.vencimento LIMIT 1";
+const primeira = (vencida) => `SELECT id FROM faturas f WHERE f.empresa_id = :id AND f.situacao = 'aberta' AND ${vencida} ORDER BY f.vencimento LIMIT 1`;
+/** Passou dos dias de atraso que valiam quando a fatura fechou. */
+const BLOQUEIA = `f.vencimento < CAST(:hoje AS date) - ${regraSql("FATURA_BLOQUEIA_DIAS", "f.regra_versao")}::int`;
 
-/** Chamar com a empresa travada. Pagou a última vencida, volta a publicar. */
+export const temVencida = async (id, transaction) => (await consulta(primeira("f.vencimento < :hoje"), { id, hoje: diaEm(agora()) }, transaction)).length > 0;
+/** Chamar com a empresa travada. Pagou a última vencida, volta a publicar. O que a equipe bloqueou, só a equipe libera. */
 export async function liberarSePagou(empresa, transaction) {
-  if (empresa.situacao !== "bloqueada" || (await consulta(VENCIDA, { id: empresa.id, limite: diaEm(agora()) }, transaction)).length) return false;
-  await empresa.update({ situacao: "ativa", motivo: "" }, { transaction });
-  await avisar({ empresa: empresa.id, permissao: "publicar", tipo: "evento", titulo: "Conta liberada", texto: "Você já pode publicar." }, transaction);
+  if (empresa.situacao !== "bloqueada" || empresa.bloqueioOrigem !== "divida" || await temVencida(empresa.id, transaction)) return false;
+  await empresa.update({ situacao: "ativa", motivo: "", bloqueioOrigem: null }, { transaction });
+  await avisar({ empresa: empresa.id, permissao: "publicar", tipo: "evento", titulo: "Conta liberada", texto: await textoLiberada(empresa.id, transaction) }, transaction);
   return true;
 }
 export async function bloquearAtrasadas() {
-  const valores = { limite: somarDias(diaEm(agora()), -FATURA_BLOQUEIA_DIAS), liberada: new Date(agora() - LIBERADA_DIAS * 864e5) };
-  const alvos = await consulta(`SELECT DISTINCT e.id FROM empresas e JOIN faturas f ON f.empresa_id = e.id AND f.situacao = 'aberta' AND f.vencimento < :limite WHERE e.situacao = 'ativa'
+  const valores = { hoje: diaEm(agora()), liberada: new Date(agora() - LIBERADA_DIAS * 864e5) };
+  const alvos = await consulta(`SELECT DISTINCT e.id FROM empresas e JOIN faturas f ON f.empresa_id = e.id AND f.situacao = 'aberta' AND ${BLOQUEIA} WHERE e.situacao = 'ativa'
     AND NOT EXISTS (SELECT 1 FROM auditoria a WHERE a.alvo = e.id::text AND a.acao = 'empresa.liberar' AND a.em > :liberada)`, valores);
   let bloqueadas = 0;
   for (const { id } of alvos) {
     try {
       await sequelize.transaction(async (transaction) => {
         // Trava antes de olhar: o pagamento pode estar chegando neste instante.
-        const empresa = await Empresa.findByPk(id, { lock: true, transaction });
-        const [divida] = await consulta(VENCIDA, { id, limite: valores.limite }, transaction);
+        const empresa = await Empresa.findByPk(id, { lock: transaction.LOCK.NO_KEY_UPDATE, transaction });
+        const [divida] = await consulta(primeira(BLOQUEIA), { id, hoje: valores.hoje }, transaction);
         if (empresa.situacao !== "ativa" || !divida) return;
-        await empresa.update({ situacao: "bloqueada", motivo: MOTIVO_DIVIDA }, { transaction });
+        await empresa.update({ situacao: "bloqueada", motivo: MOTIVO_DIVIDA, bloqueioOrigem: "divida" }, { transaction });
         await avisar({ empresa: id, permissao: "dinheiro", tipo: "fatura", titulo: "Publicar está bloqueado", texto: "Há fatura vencida. Pague para voltar a publicar.", chave: `bloqueio:${divida.id}:${diaEm(agora())}` }, transaction);
         bloqueadas += 1;
       });

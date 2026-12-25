@@ -12,6 +12,8 @@ import * as s from "./empresa-conta.schema.js";
 const loja = [autenticar("gestor"), contaAtiva, gestor, empresaAtiva];
 const conta = [...loja, permite("conta"), idempotencia];
 const pessoas = [...loja, permite("pessoas"), idempotencia];
+/** Sair é direito de qualquer papel, até com a empresa desativada. Tirar outra pessoa é do Responsável. */
+const sairOuTirar = (req, res, next) => (req.params.id === req.gestor.id ? next() : empresaAtiva(req, res, (e) => (e ? next(e) : permite("pessoas")(req, res, next))));
 const convite = limite("convidar", 60, 3600, "Muitos convites seguidos. Espere um pouco.");
 
 export default Router()
@@ -25,7 +27,7 @@ export default Router()
   .post("/gestores", pessoas, convite, validar(s.convidar), catchAsync(c.convidar))
   .patch("/gestores/:id", pessoas, validar(s.editarGestor), catchAsync(c.editarGestor))
   // Sem chave de repetição: ela guardaria um resumo do corpo, e a senha está nele. Repetir responde 404.
-  .delete("/gestores/:id", loja, permite("pessoas"), validar(s.removerGestor), catchAsync(c.removerGestor))
+  .delete("/gestores/:id", autenticar("gestor"), contaAtiva, gestor, sairOuTirar, validar(s.removerGestor), catchAsync(c.removerGestor))
   .post("/gestores/:id/convite", pessoas, convite, validar(s.porId), catchAsync(c.reenviar))
   .get("/avaliacoes", loja, validar(listarDaEmpresa), catchAsync(c.avaliacoes))
   .get("/gastos.csv", loja, permite("dinheiro"), validar(s.gastos), catchAsync(c.gastos));

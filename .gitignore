@@ -5,3 +5,7 @@ armazenamento/
 *.log
 .DS_Store
 previa-emails/
+
+.env.*
+
+!.env.example

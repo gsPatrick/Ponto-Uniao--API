@@ -10,11 +10,12 @@
 | Tarefa | Quando | O que faz |
 |---|---|---|
 | `avisos-distribuir`, `avisos-entregar` | 5 s | Ver [Avisos](Avisos.md) |
-| `sem-confirmacao` | 1 min | Menos de 2 h para começar e não confirmou: perde o lugar, sem falta |
-| `pedir-presenca` | 1 min | Pede a confirmação a partir de 12 h antes |
+| `reservas-suspensas` | 1 min | Quem levou falta perde as reservas que ainda não começaram. Avisa a pessoa, a loja e quem espera |
+| `sem-confirmacao` | 1 min | Passou o prazo da reserva e não confirmou: perde o lugar e fica suspenso as horas da regra, sem contar falta |
+| `pedir-presenca` | 1 min | Pede a confirmação quando o prazo da reserva abre |
 | `lembretes` | 1 min | 1, 3 ou 12 h antes, como a pessoa escolheu |
 | `vagas-em-aberto` | 1 min | Menos de 24 h e falta gente: avisa a loja |
-| `fim-da-missao` | 1 min | 30 min depois do fim, avisa quem ficou sem check-in ou check-out, e a loja |
+| `fim-da-missao` | 1 min | `SAIDA_ATE_MIN` (30) depois do fim, na versão da missão, avisa quem ficou sem check-in ou check-out, e a loja |
 | `sobras` | 1 min | Missão paga antes: o lugar vazio volta para o saldo |
 | `horas-sozinhas` | 5 min | Confirma as horas no prazo que a empresa escolheu |
 | `conferir-pagamentos` | 5 min | Pergunta ao banco o que ficou sem resposta |
@@ -25,8 +26,9 @@
 | `exclusoes` | 10 min | Apaga a conta de quem pediu para sair suspenso, quando a suspensão termina |
 | `encerramentos` | 10 min | Encerra a empresa que pediu, quando não resta nada em aberto |
 | `posicoes` | 10 min | Completa a posição de quem tem CEP e ainda não tem distância |
-| `vagas-perto` | 10 min | Vaga nova até 30 km [EX], no máximo um aviso por dia [EX] |
+| `vagas-perto` | 10 min | Vaga nova até `PERTO_KM` (30) [EX], no máximo um aviso por dia [EX] |
 | `limite-do-mes` | 1 h | 80% do limite, e quando passa |
+| `saldo-baixo` | 10 min | Unidade com menos de `SALDO_BAIXO` reais [EX]: um aviso por recarga |
 | `convites`, `documentos` | todo dia, 9h | O que venceu ou vence amanhã |
 | `limpeza` | todo dia, 3h | Ver abaixo |
 
@@ -40,9 +42,24 @@ Horários de Brasília. `vagas-perto` depende da posição da loja e da pessoa.
 | Chaves de repetição | 7 dias |
 | Aparelho de sessão encerrada | na limpeza seguinte |
 | Arquivo pedido que não chegou, ou trocado | 1 dia |
+| Anexo que não entrou em nenhuma mensagem | 1 dia |
+| Conteúdo que já saiu do banco e ainda está no armazenamento | na limpeza seguinte, até conseguir |
 | Rascunho de cadastro parado, com os documentos | 180 dias [EX] |
+| Entrega de aviso já fechada (enviada, dispensada ou que falhou) | 30 dias [EX], como o e-mail |
+| Aviso de passagem (`perto`, `abriu`, `presenca`, `lembrete`, `vagas`, `chegou`) de missão que acabou | 90 dias [EX]: 60 no sino e 30 de folga |
+| Envio interrompido (`.novo`) na pasta local | 1 dia sem mudar |
 
-Arquivo em uso nunca sai. Contas, sessões e avisos antigos também ficam, até o prazo ser decidido.
+Entregas e avisos saem em lotes de 500. Arquivo em uso nunca sai.
+
+### O que fica, e por quê
+
+| Fica | Motivo | Recomendação |
+|---|---|---|
+| `auditoria` | Prova do que foi feito. **Nunca se apaga** até o advogado dizer o prazo | Esperar o prazo |
+| `sessoes` encerradas ou sem uso | Têm IP e data: são registro de acesso. A política promete pelo menos 6 meses, e o prazo máximo não foi decidido | Apagar depois de 6 meses, menos as de conta com alerta aberto |
+| Os outros `eventos` | A `chave` impede a tarefa de avisar outra vez, e alguns contam uma decisão sobre a conta | Depois do prazo, apagar o texto e guardar a chave |
+| `avisos_lidos` | Diz o que já foi lido no sino | Apagar junto com o aviso, quando os outros `eventos` tiverem prazo |
+| Contas | Dependem do prazo da LGPD | Esperar o prazo |
 
 ## Nova tarefa
 

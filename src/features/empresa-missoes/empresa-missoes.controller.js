@@ -1,6 +1,7 @@
 import { enviarPlanilha } from "../../utils/planilha.js";
 import { cancelarMissao, editarMissao } from "./editar.service.js";
-import { desfazerFalta, marcarFalta } from "./falta.service.js";
+import { desfazerFalta } from "./desfazer-falta.service.js";
+import { marcarFalta } from "./falta.service.js";
 import { comFotos } from "./fotos-equipe.service.js";
 import * as horas from "./horas.service.js";
 import { diasComMissao, listarMissoes, verCodigo, verMissao } from "./lista-empresa.service.js";
@@ -27,7 +28,7 @@ export const informar = (req, res) => responder(res, horas.informarHoras(req.ges
 export const propor = (req, res) => responder(res, horas.proporHoras(req.gestor, req.valido.params, req.valido.body, req.feito));
 export const aceitar = (req, res) => responder(res, horas.aceitarHorario(req.gestor, req.valido.params, req.feito));
 export const faltou = (req, res) => responder(res, marcarFalta(req.gestor, req.valido.params, req.feito));
-export const naoFaltou = (req, res) => responder(res, desfazerFalta(req.gestor, req.valido.params, req.feito));
+export const naoFaltou = (req, res) => responder(res, desfazerFalta(req.gestor, req.valido.params, req.feito, req.ip));
 export const entrada = (req, res) => responder(res, presenca.liberarEntrada(req.gestor, req.valido.params, req.feito));
 export const saida = (req, res) => responder(res, presenca.registrarSaida(req.gestor, req.valido.params, req.feito));
 export const extra = (req, res) => responder(res, presenca.pedirExtra(req.gestor, req.valido.params, req.valido.body.hours, req.feito));

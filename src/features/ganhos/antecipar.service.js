@@ -1,15 +1,16 @@
 /** Receber antes. A pessoa manda as missões; o valor é sempre o nosso. */
-import { TAXA_ANTECIPACAO_CENTAVOS } from "../../config/regras.js";
 import { Auditoria, Repasse, sequelize } from "../../models/index.js";
 import { AppError, conflito, naoExiste, naoPermitido } from "../../utils/app-error.js";
-import { proximoRepasse } from "../../utils/calendario.js";
 import { reais } from "../../utils/horas.js";
 import { esconderChave } from "../../utils/pix.js";
 import { agora } from "../../utils/relogio.js";
-import { diaEm } from "../../utils/tempo.js";
+import { diaEm, momentoEm } from "../../utils/tempo.js";
 import { DENTRO } from "../../utils/valor-sql.js";
+import { cotar } from "../pagamentos/antecipacao-conta.service.js";
 import { abrirPix, chaveDe, enviar, travarCarteira } from "../pagamentos/pix.service.js";
+import { regrasAgora } from "../regras/regras.service.js";
 import { comItens, consulta, emAberto, ganhoTela } from "./ganhos-lista.service.js";
+import { proximoPix } from "./repasse-previsto.service.js";
 
 /** Diz por que cada missão pedida não pode ser antecipada. Sem lista, vale tudo o que pode. */
 async function escolher(contaId, missoes, transaction) {
@@ -25,25 +26,28 @@ async function escolher(contaId, missoes, transaction) {
   if (casos.some((c) => !c.ganho)) throw naoPermitido("nao-confirmada", "A loja ainda não confirmou as horas de uma destas missões.");
   throw naoPermitido("retida", "Um destes valores está em análise e não pode ser antecipado.");
 }
-const conta = (ganhos) => {
-  const total = ganhos.reduce((t, g) => t + g.centavos, 0);
-  const taxa = total ? TAXA_ANTECIPACAO_CENTAVOS : 0;
-  return { total, taxa, liquido: total - taxa };
-};
+/** O que a pessoa vê antes de confirmar: o que escolheu, quanto custa, quanto cai e até quando. */
+const cotaTela = (c) => ({ total: reais(c.total), pct: c.pct, fee: reais(c.taxa), net: reais(Math.max(0, c.liquido)), ate: momentoEm(c.previstoEm) });
 export async function previa(autonomo, missoes) {
-  const ganhos = await escolher(autonomo.contaId, missoes);
-  const { total, taxa, liquido } = conta(ganhos);
-  return { items: ganhos.map(ganhoTela), total: reais(total), fee: reais(taxa), net: reais(Math.max(0, liquido)), pix: esconderChave(chaveDe(autonomo)), next: proximoRepasse(diaEm(agora())) };
+  const [ganhos, { valores }, { date: next }] = await Promise.all([escolher(autonomo.contaId, missoes), regrasAgora(), proximoPix(autonomo.contaId)]);
+  return { items: ganhos.map(ganhoTela), ...cotaTela(cotar(ganhos, valores, agora())), pix: esconderChave(chaveDe(autonomo)), next };
 }
-export async function antecipar(contaId, missoes, ip) {
+/**
+ * visto: { fee, ate }, o que estava na tela quando a pessoa confirmou. Se a taxa ou o prazo já é outro, nada acontece:
+ * ela recebe os valores novos e confirma de novo.
+ */
+export async function antecipar(contaId, { missoes, visto }, ip) {
   const repasse = await sequelize.transaction(async (transaction) => {
     const autonomo = await travarCarteira(contaId, transaction);
     if (!autonomo.pixCifrado) throw naoPermitido("sem-chave", "Cadastre a sua chave Pix antes de antecipar.");
     const ganhos = await escolher(contaId, missoes, transaction);
-    if (conta(ganhos).liquido <= 0) throw naoPermitido("sem-valor", "O valor escolhido não cobre a taxa.");
-    const hoje = diaEm(agora());
-    const novo = await abrirPix({ autonomo, ganhos, tipo: "antecipado", dia: hoje, semana: proximoRepasse(hoje) }, transaction);
-    await Auditoria.create({ contaId, acao: "pix.antecipar", alvo: novo.id, detalhe: { missoes, centavos: novo.centavos }, ip, em: agora() }, { transaction });
+    const { versao, valores } = await regrasAgora(transaction);
+    const cota = cotar(ganhos, valores, agora()), tela = cotaTela(cota);
+    if (visto && (visto.fee !== tela.fee || visto.ate !== tela.ate)) throw conflito("regra-mudou", "A taxa ou o prazo mudou. Confira os valores novos e confirme de novo.", { novos: tela });
+    if (cota.liquido <= 0) throw naoPermitido("sem-valor", "O valor escolhido não cobre a taxa.");
+    const { date: semana } = await proximoPix(contaId, transaction);
+    const novo = await abrirPix({ autonomo, ganhos, cota, regraVersao: versao, tipo: "antecipado", dia: diaEm(agora()), semana }, transaction);
+    await Auditoria.create({ contaId, acao: "pix.antecipar", alvo: novo.id, detalhe: { missoes, centavos: novo.centavos, taxa: cota.taxa, pct: cota.pct, regraVersao: versao }, ip, em: agora() }, { transaction });
     return novo;
   });
   if ((await enviar(repasse)) === "falhou") throw new AppError(502, "pix-falhou", "O Pix não saiu e o valor voltou para os seus ganhos. Confira a sua chave Pix.");

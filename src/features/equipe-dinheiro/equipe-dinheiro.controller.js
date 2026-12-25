@@ -1,11 +1,31 @@
+import { enviarPlanilha } from "../../utils/planilha.js";
+import { marcarPixDevolvido, marcarPixFeito } from "../pagamentos/pix-manual.service.js";
+import * as recarga from "../saldo/recarga-conferir.service.js";
+import { adicionarSaldo as adicionar, corrigirSaldo as corrigir } from "../saldo/saldo-equipe.service.js";
+import { caixa, ganho } from "./equipe-caixa.service.js";
 import * as c from "./equipe-contestacoes.service.js";
+import { movimentosDaEmpresa } from "./equipe-movimentos.service.js";
 import * as p from "./equipe-pagamentos.service.js";
+import * as x from "./equipe-repasses.service.js";
 import * as r from "./equipe-retidos.service.js";
 
 const lista = (fn) => async (req, res) => res.json(await fn(req.valido.query));
 const acao = (fn) => async (req, res) => res.json(await fn(req.conta, req.valido.params.id, req.valido.body, req.ip));
 
-export const repasses = lista(p.repasses);
+export const verCaixa = async (req, res) => res.json(await caixa());
+export const verGanho = lista(ganho);
+export const movimentos = async (req, res) => res.json(await movimentosDaEmpresa(req.valido.params.id, req.valido.query));
+export const repasses = lista(x.listar);
+export const semana = async (req, res) => res.json(await x.semana());
+export const verRepasse = async (req, res) => res.json(await x.ver(req.valido.params.id));
+export const mostrarChave = async (req, res) => res.set("Cache-Control", "no-store").json(await x.mostrarChave(req.conta, req.valido.params.id, req.ip));
+export const repassesCsv = async (req, res) => enviarPlanilha(res, "ponto-uniao-repasses.csv", await x.csv(req.conta, req.valido.query, req.ip));
+export const feito = async (req, res) => res.json(await marcarPixFeito(req.conta, req.valido.params.id, req.ip, req.valido.body.conferido));
+export async function feitos(req, res) {
+  const { ids, conferidos } = req.valido.body, vistos = new Map(conferidos.map((c) => [c.id, c.conferido]));
+  res.json(await x.emLote(ids, (id) => marcarPixFeito(req.conta, id, req.ip, vistos.get(id))));
+}
+export const devolvido = acao((conta, id, corpo, ip) => marcarPixDevolvido(conta, id, corpo.motivo, ip));
 export const reenviar = async (req, res) => res.json(await p.reenviar(req.conta, req.valido.params.id, req.ip));
 export const faturas = lista(p.faturas);
 export const notaFiscal = acao((conta, id, corpo, ip) => p.notaFiscal(conta, id, corpo.numero, ip));
@@ -18,3 +38,13 @@ export const liberar = async (req, res) => res.json(await r.resolver(req.conta, 
 export const descontar = acao(r.resolver);
 export const contestacoes = lista(c.listar);
 export const decidir = acao(c.decidir);
+export const recargas = lista(recarga.listarRecargas);
+export const confirmarRecarga = acao(recarga.confirmarRecarga);
+export const recusarRecarga = acao(recarga.recusarRecarga);
+export async function comprovanteDaRecarga(req, res) {
+  const { mime, conteudo } = await recarga.abrirComprovante(req.conta, req.valido.params.id, req.ip);
+  res.set({ "Content-Type": mime, "Content-Disposition": "inline", "Cache-Control": "private, no-store", "Content-Security-Policy": "sandbox; default-src 'none'" }).send(conteudo);
+}
+const repeticao = (req) => req.get("idempotency-key");
+export const adicionarSaldo = async (req, res) => res.status(201).json(await adicionar(req.conta, { unidadeId: req.valido.params.unidade, ...req.valido.body }, repeticao(req), req.ip));
+export const corrigirSaldo = async (req, res) => res.status(201).json(await corrigir(req.conta, req.valido.params.id, req.valido.body, repeticao(req), req.ip));

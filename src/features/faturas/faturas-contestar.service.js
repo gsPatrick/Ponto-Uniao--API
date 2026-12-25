@@ -20,7 +20,7 @@ export async function contestacoes(gestor, { limite = 100, cursor = 0, bill = nu
 }
 export async function contestar(gestor, contaId, { bill, item, motivo, texto }) {
   const id = await sequelize.transaction(async (transaction) => {
-    await Empresa.findByPk(gestor.empresaId, { lock: true, transaction });
+    await Empresa.findByPk(gestor.empresaId, { lock: transaction.LOCK.NO_KEY_UPDATE, transaction });
     const f = await acharFatura(gestor, bill, { transaction });
     const alvo = (await itensDe([f.id], transaction)).get(f.id).find((i) => i.id === item);
     if (!alvo || !(await FaturaItem.count({ where: { id: item, faturaId: f.id }, transaction }))) throw naoExiste("Não encontramos esta missão na fatura.");

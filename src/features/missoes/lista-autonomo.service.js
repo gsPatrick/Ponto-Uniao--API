@@ -4,7 +4,7 @@ import { Missao, Participacao } from "../../models/index.js";
 import { kmEntre } from "../../utils/distancia.js";
 import { agora } from "../../utils/relogio.js";
 import { paraAutonomo } from "../participacao/missao-formato.service.js";
-import { COM_GENTE, FORA } from "../participacao/participacao.service.js";
+import { COM_GENTE, FORA, SEM_CULPA } from "../participacao/participacao.service.js";
 import { fichaDe } from "./requisitos.service.js";
 import { buscarVagas } from "./vagas-busca.service.js";
 
@@ -42,7 +42,7 @@ export async function listarMarcadas(quem, tipo, { limite, cursor }) {
   const { porDia, ...resto } = await pagina(quem, { ...PADRAO, estado: "todas", ordem: "cedo", lista: tipo }, { limite, cursor });
   return resto;
 }
-/** "Mais vagas nesta loja", no detalhe. */
+/** "Mais missões nesta loja", no detalhe. */
 export const maisNaLoja = async (quem, missao, limite = 3) =>
   (await pagina(quem, { ...PADRAO, estado: "abertas", ordem: "cedo", unidade: missao.unidadeId, menos: missao.id }, { limite, contar: false })).itens;
 
@@ -56,7 +56,7 @@ async function minhas(conta) {
       { situacao: "finalizada", horasOkEm: null },
       { situacao: "barrada", [Op.and]: literal("\"Participacao\".negada->>'stage' <> 'certa'") },
       { situacao: { [Op.notIn]: FORA }, "$missao.inicio_em$": { [Op.gte]: desde } },
-      { situacao: "perdeu", antes: { [Op.or]: [null, { [Op.ne]: "falta" }] }, "$missao.fim_em$": { [Op.gt]: agora() }, "$missao.cancelada_em$": null },
+      { situacao: "perdeu", antes: { [Op.or]: [null, { [Op.notIn]: SEM_CULPA }] }, "$missao.fim_em$": { [Op.gt]: agora() }, "$missao.cancelada_em$": null },
     ] },
     order: [[{ model: Missao, as: "missao" }, "inicioEm", "ASC"]],
   });

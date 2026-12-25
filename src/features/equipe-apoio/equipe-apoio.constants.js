@@ -5,6 +5,7 @@ import { SUBJECTS } from "../../config/conteudo/dicas.js";
 import { FUNCOES, FUNCOES_PADRAO } from "../../config/funcoes.js";
 import { VERSAO_LEGAL } from "../../config/regras.js";
 import { texto } from "../../utils/campos.js";
+import { semChaveErrada } from "./chaves-do-texto.js";
 import { REGRAS } from "./equipe-regras.constants.js";
 
 export const ASSUNTOS_DA_DICA = SUBJECTS.map(([id]) => id).filter((id) => id !== "todas");
@@ -34,7 +35,8 @@ export const POR_CHAVE = {
     versao: z.string().regex(/^\d{1,3}\.\d{1,3}$/, "Versão no formato 1.0.").refine((v) => maior(v, VERSAO_LEGAL), { error: () => `Use uma versão maior que a ${VERSAO_LEGAL}.` }),
     data: frase(40), mudancas: z.strictObject({ autonomo: pares, empresa: pares }), textos: z.strictObject({ termos: documento, privacidade: documento, "conta-propria": documento }),
     // Em JSON, lista dentro de lista também começa com [[, mas é seguida de aspas.
-  }).refine((l) => !/\[\[(?!["[])/.test(JSON.stringify(l)), "Ainda há partes entre [[ e ]] para preencher."),
+  }).refine((l) => !/\[\[(?!["[])/.test(JSON.stringify(l)), "Ainda há partes entre [[ e ]] para preencher.")
+    .superRefine(semChaveErrada((l) => [[l.textos], [l.mudancas.autonomo], [l.mudancas.empresa, "empresa"]])),
   // A reserva procura o curso pelo id: sem um deles, a missão que pede o curso ficaria travada.
   cursos: semRepetir({ name: frase(60), minutes: z.number().int().min(1).max(120), points: z.array(frase(300)).min(1).max(12) }, 60)
     .refine((l) => [...TRAININGS, ...FUNCOES.filter((f) => f.curso)].every((t) => l.some((x) => x.id === t.id)), "Não dá para tirar um curso que já existe. Mude o texto dele."),
@@ -43,7 +45,7 @@ export const POR_CHAVE = {
   versiculos: semRepetir({ ref: frase(60), text: frase(400) }, 400),
   assuntos: z.strictObject({ autonomo: area, empresa: area }),
   novidades: z.strictObject({ versao: z.string().regex(/^\d+\.\d+\.\d+$/, "Versão no formato 1.2.3."), autonomo: novidades, empresa: novidades }),
-  duvidas: z.strictObject({ trabalhar: perguntas, empresa: perguntas }),
+  duvidas: z.strictObject({ trabalhar: perguntas, empresa: perguntas }).superRefine(semChaveErrada((d) => [[d.trabalhar], [d.empresa, "empresa"]])),
   emergencia: semRepetir({ name: frase(30), text: frase(80), number: z.string().regex(/^\d{3,11}$/, "Só os números do telefone.") }, 8),
   whatsapp: z.strictObject({ number: z.string().regex(/^(\d{10,13})?$/, "Só números, com DDD."), sample: frase(20) }),
   seguro: z.strictObject({ valendo: z.boolean(), aviso: texto(200), cobre: linhas, naoCobre: linhas, passos: linhas, passoEmpresa: frase(200), dados: z.array(z.tuple([frase(40), frase(160)])).min(1).max(8), nota: texto(300) }),

@@ -1,11 +1,14 @@
 export { sequelize } from "../config/database.js";
 import { Aceite } from "./Aceite.js";
+import { Alerta } from "./Alerta.js";
+import { Anexo } from "./Anexo.js";
 import { Arquivo } from "./Arquivo.js";
 import { Auditoria } from "./Auditoria.js";
 import { Autonomo } from "./Autonomo.js";
 import { AvisoLido } from "./AvisoLido.js";
 import { Cadastro } from "./Cadastro.js";
 import { Camiseta } from "./Camiseta.js";
+import { Carteira } from "./Carteira.js";
 import { ChaveAcesso } from "./ChaveAcesso.js";
 import { Cobranca } from "./Cobranca.js";
 import { Codigo } from "./Codigo.js";
@@ -36,11 +39,14 @@ import { NotaApp } from "./NotaApp.js";
 import { Participacao } from "./Participacao.js";
 import { Pedido } from "./Pedido.js";
 import { Reacao } from "./Reacao.js";
+import { RegraVersao } from "./RegraVersao.js";
 import { Relacao } from "./Relacao.js";
 import { Repasse } from "./Repasse.js";
 import { Retencao } from "./Retencao.js";
 import { Sessao } from "./Sessao.js";
 import { Suspensao } from "./Suspensao.js";
+import { Turma } from "./Turma.js";
+import { TurmaInscricao } from "./TurmaInscricao.js";
 import { Unidade } from "./Unidade.js";
 
 const daConta = { foreignKey: "contaId", as: "conta" };
@@ -67,10 +73,12 @@ liga(Ganho, Participacao, "participacaoId", "participacao"); Participacao.hasOne
 liga(Ganho, Missao, "missaoId", "missao"); liga(Ganho, Repasse, "repasseId", "repasse", "ganhos"); liga(Retencao, Ganho, "ganhoId", "ganho", "retencoes");
 liga(Contestacao, Ganho, "ganhoId", "ganho"); liga(Contestacao, Fatura, "faturaId", "fatura"); liga(Contestacao, Participacao, "participacaoId", "participacao");
 liga(Entrega, Evento, "eventoId", "evento", "entregas"); liga(Mensagem, Pedido, "pedidoId", "pedido", "mensagens"); liga(Pedido, Conta, "contaId", "conta");
-liga(Documento, Conta, "contaId", "conta"); liga(Documento, Arquivo, "arquivoId", "arquivo");
+liga(Anexo, Arquivo, "arquivoId", "arquivo"); liga(Anexo, Pedido, "pedidoId", "pedido", "anexos");
+liga(Carteira, Arquivo, "arquivoId", "arquivo"); liga(Documento, Conta, "contaId", "conta"); liga(Documento, Arquivo, "arquivoId", "arquivo");
+liga(TurmaInscricao, Turma, "turmaId", "turma", "inscricoes");
 
 export {
-  Aceite, Arquivo, Auditoria, Autonomo, AvisoLido, Cadastro, Camiseta, ChaveAcesso, Cobranca, Codigo, Conta, Contestacao, Conteudo, CursoFeito, Desafio, Dica, Documento,
+  Aceite, Alerta, Anexo, Arquivo, Auditoria, Autonomo, AvisoLido, Cadastro, Camiseta, Carteira, ChaveAcesso, Cobranca, Codigo, Conta, Contestacao, Conteudo, CursoFeito, Desafio, Dica, Documento,
   Email, Empresa, Entrega, Evento, Fatura, FaturaItem, Ganho, Gasto, Gestor, Historico, Inscricao, ListaPessoa, Mensagem, Missao, Modelo, Movimento, NotaApp,
-  Participacao, Pedido, Reacao, Relacao, Repasse, Retencao, Sessao, Suspensao, Unidade,
+  Participacao, Pedido, Reacao, RegraVersao, Relacao, Repasse, Retencao, Sessao, Suspensao, Turma, TurmaInscricao, Unidade,
 };

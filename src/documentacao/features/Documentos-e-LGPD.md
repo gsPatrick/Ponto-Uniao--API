@@ -16,15 +16,36 @@ Documento: `falta → analise → ok`. Recusar volta para `falta`, com motivo e 
 
 Autônomo: `identidade`, `selfie`, `endereco`, `alimentos`. Empresa: `contrato-social`, `responsavel`, `procuracao`, só com o Responsável; o Financeiro vê só a cobrança.
 
+### Trocar um documento aprovado
+
+- Volta para `analise` e para de valer na hora. Reserva já feita não cai.
+- O aprovado fica guardado em `documentos.anteriores` até a equipe aprovar outro. A fila da equipe traz `anteriores: [{ id, papel, tipo, endereco }]` para comparar.
+- Aprovado o novo, o anterior sai do banco e do disco. As fotos do cadastro ficam.
+- Recusado por erro de envio (`ilegivel`, `arquivo-errado`, `incompleto`), o anterior volta a valer com as datas dele, e o motivo vai em `settings.recusados`.
+- Recusado por suspeita (`suspeita`, `adulterado`), não volta. A `nota` da equipe é obrigatória, e a pessoa lê um texto neutro.
+- No autônomo, a suspeita abre um alerta (`features/alertas`), que trava reservas novas pela regra `FRAUDE_BLOQUEIA_CONTA`. Até a equipe limpar, o documento não aceita outro envio (`fale-com-suporte`), e `docPedido.suporte` avisa a tela.
+- Limpar o alerta devolve o aprovado de antes, ou, com `aceitar`, faz valer o arquivo novo.
+- Na empresa, o mesmo alerta trava publicações novas da empresa inteira, pela regra `FRAUDE_BLOQUEIA_EMPRESA`. Veja `Missoes-Empresa.md`.
+- A procuração não volta por erro de envio nem ao limpar o alerta: pode ter vencido ou sido revogada. Quais documentos voltam está só em `voltaAValer`, em `config/conteudo/documentos.js`.
+- Sem procuração valendo, o procurador não publica. Veja `Missoes-Empresa.md`.
+- Arquivo com alerta aberto ou confirmado não sai com a exclusão da conta. Veja `Encerramento.md`.
+- Hoje a procuração não libera nada: `empresas.procuracao` só diz se houve uma no cadastro. Sem ela valendo, o documento fica `falta` e é pedido de novo, e o acesso do gestor não muda.
+- Se foi a equipe que pediu outro, o anterior já não valia e não volta, seja qual for o motivo.
+- Trocar de novo antes da resposta compara sempre com o último aprovado.
+
+`documentoValendo({ conta, gestor }, tipo, transaction)`, em `documentos.service.js`, diz se o documento vale agora. Use em ação nova, dentro da transação dela.
+
 **Equipe:** `GET /equipe/documentos?situacao=analise|pedidos`, `POST /equipe/contas/:id/documentos` e `POST /equipe/documentos/:id/decisao`.
 
 ```json
-{ "decisao": "recusar", "motivo": "A imagem não está legível.", "ate": "2027-01-10" }
+{ "decisao": "recusar", "arquivo": "id do que foi aberto", "recusa": "ilegivel", "motivo": "Falta ver o número da casa.", "ate": "2027-01-10" }
 ```
+
+`arquivo` é opcional, mas a tela deve mandar: se a pessoa trocou o arquivo enquanto a equipe olhava, responde 409 `arquivo-trocado` em vez de aprovar o que ninguém viu.
 
 ## Termos (`/api/v1/termos`)
 
-`GET /` diz `falta`, `aceite`, `aceites` e o que mudou. `POST /aceite` com `{ versao }`: só a versão atual. Na empresa, o Responsável aceita por todos. A base da área traz `settings.termos` `{ versao, data, mudancas }`: a tela compara com `aceite` sem outra chamada.
+`mudancas` traz só o que veio depois da versão aceita: quem aceitou a `0.2` e viu uma regra mudar lê só a regra. `GET /` diz `falta`, `aceite`, `aceites` e o que mudou. `POST /aceite` com `{ versao }`: só a versão atual. Na empresa, o Responsável aceita por todos. A base da área traz `settings.termos` `{ versao, data, mudancas }`: a tela compara com `aceite` sem outra chamada.
 
 ## LGPD (`/api/v1/lgpd`)
 
@@ -34,7 +55,7 @@ Autônomo: `identidade`, `selfie`, `endereco`, `alimentos`. Empresa: `contrato-s
 | `GET` e `POST /pedidos` | `{ tipo, texto }`. Prazo de resposta: 15 dias, em `prazo` (também na base) |
 | `DELETE /pedidos/:id` | Retira |
 
-A cópia não leva código da loja, nome de outra pessoa nem recado da missão. O Responsável leva a empresa; os outros gestores, o próprio cadastro, as unidades que cuidam e, com acesso ao dinheiro, a cobrança.
+A cópia não leva código da loja, nome de outra pessoa nem recado da missão. O Responsável leva a empresa; os outros gestores, o próprio cadastro, as unidades que cuidam e, com acesso ao dinheiro, a cobrança. Os anexos do suporte entram com nome, tamanho e endereço para baixar; excluir a conta do autônomo apaga os anexos, e os da empresa saem quando ela encerra.
 
 ## Excluir (`POST /api/v1/conta/excluir`)
 

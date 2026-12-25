@@ -8,8 +8,10 @@ import { catchAsync } from "../../utils/catch-async.js";
 import * as c from "./ganhos.controller.js";
 import * as s from "./ganhos.schema.js";
 
-const eu = [autenticar("autonomo"), contaAtiva, autonomo];
-const grava = [...eu, idempotencia];
+// Ler vale também para a conta desativada: ela ainda tem dinheiro a receber. Mudar algo, não.
+const eu = [autenticar("autonomo"), autonomo];
+const ativo = [autenticar("autonomo"), contaAtiva, autonomo];
+const grava = [...ativo, idempotencia];
 
 export default Router()
   .get("/ganhos", eu, catchAsync(c.ver))
@@ -18,7 +20,7 @@ export default Router()
   .get("/ganhos/analise", eu, validar(s.analise), catchAsync(c.analise))
   .get("/ganhos/informe", eu, validar(s.informe), catchAsync(c.informe))
   .get("/ganhos/pix/:id", eu, validar(s.porId), catchAsync(c.umPix))
-  .get("/antecipacoes/previa", eu, validar(s.previa), catchAsync(c.previa))
+  .get("/antecipacoes/previa", ativo, validar(s.previa), catchAsync(c.previa))
   .post("/antecipacoes", grava, validar(s.antecipar), catchAsync(c.antecipar))
   .get("/contestacoes", eu, validar(s.contestacoes), catchAsync(c.contestacoes))
   .post("/contestacoes", grava, validar(s.contestar), catchAsync(c.contestar))
@@ -30,4 +32,4 @@ export default Router()
   .delete("/gastos/:id", grava, validar(s.porId), catchAsync(c.apagarGasto))
   .get("/pix", eu, c.verChave)
   // Sem Idempotency-Key: o corpo leva a senha, e o resumo dele ficaria guardado. Repetir a mesma chave não muda nada.
-  .put("/pix", eu, validar(s.chave), catchAsync(c.trocarChave));
+  .put("/pix", ativo, validar(s.chave), catchAsync(c.trocarChave));

@@ -4,6 +4,7 @@ import { FUNCOES } from "../../config/funcoes.js";
 import { sequelize } from "../../models/index.js";
 import { agora } from "../../utils/relogio.js";
 import { kmSql, retangulo } from "../../utils/distancia.js";
+import { naJanelaSql, semChoqueSql } from "./janela.service.js";
 import { ehId, ehNumero, fazerCursor, lerCursor } from "../../utils/cursor-chaves.js";
 
 const LONGE = 1e9; // sem posição vai para o fim da ordem por distância
@@ -42,7 +43,8 @@ function filtrar(f, cursos, bind) {
 
 /**
  * f: { estado, ordem, dia, distancia, minimo, funcoes, dias, periodos, liberadas, bloqueados, busca, unidade, menos, lista }
- * lista: "salva" ou "avise" traz só as que a pessoa marcou. Devolve { linhas: [{ id, km }], proximo, total, porDia }.
+ * lista: "salva" ou "avise" traz só as que a pessoa marcou, mesmo as que ainda não abriram ou que batem com outra reserva: a tela diz por quê.
+ * Devolve { linhas: [{ id, km }], proximo, total, porDia }.
  */
 export async function buscarVagas({ contaId, posicao, cursos = [] }, f, { limite, cursor, contar = true }) {
   const chaves = lerCursor(cursor, f.ordem, [ehNumero, ehNumero, ehNumero, ehId]);
@@ -57,6 +59,7 @@ export async function buscarVagas({ contaId, posicao, cursos = [] }, f, { limite
   if (f.unidade) { bind.unidade = f.unidade; visivel.push("AND m.unidade_id = $unidade"); }
   if (f.menos) { bind.menos = f.menos; visivel.push("AND m.id <> $menos"); }
   if (f.lista) { bind.lista = f.lista; visivel.push("AND EXISTS (SELECT 1 FROM listas_pessoa l WHERE l.missao_id = m.id AND l.conta_id = $contaId AND l.tipo = $lista)"); }
+  else visivel.push(`AND ${naJanelaSql("$agora")} AND ${semChoqueSql("$contaId")}`);
   const onde = filtrar(f, cursos, bind);
   const base = `WITH vagas AS (
       SELECT m.id, m.dia, m.inicio_em, m.inicio_min, m.funcao, m.exige, (m.valor_hora_centavos * m.duracao_min / 60.0)::float8 AS valor,

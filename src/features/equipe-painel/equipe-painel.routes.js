@@ -9,4 +9,6 @@ const equipe = [autenticar("equipe"), contaAtiva];
 
 export default Router()
   .get("/painel", equipe, validar(s.ver), catchAsync(c.ver))
+  .get("/recusas", equipe, catchAsync(c.verRecusas))
+  .get("/auditoria", equipe, validar(s.registro), catchAsync(c.verRegistro))
   .get("/filas", equipe, catchAsync(c.verFilas));

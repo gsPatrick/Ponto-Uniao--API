@@ -49,6 +49,6 @@ export async function verCaso(equipe, id, ip) {
   return {
     id, mission, person: { id: p.contaId, name: autonomo?.nome ?? "" },
     historico: historico.map((h) => ({ de: h.de, para: h.para, acao: h.acao, por: lado(h.por), nome: gestores.get(h.por) ?? "", detalhe: h.detalhe, em: h.em, informadoEm: h.informadoEm })),
-    suspensoes: suspensoes.map((s) => ({ id: s.id, on: s.desde, until: s.ate, appeal: s.justificativa, encerradaEm: s.encerradaEm, encerradaMotivo: s.encerradaMotivo })),
+    suspensoes: suspensoes.map((s) => ({ id: s.id, on: s.desde, until: s.ate, endsAt: s.fimEm, kind: s.motivo, appeal: s.justificativa, encerradaEm: s.encerradaEm, encerradaMotivo: s.encerradaMotivo })),
   };
 }

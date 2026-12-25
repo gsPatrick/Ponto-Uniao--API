@@ -5,14 +5,14 @@ import { naoExiste } from "../../utils/app-error.js";
 import { agora } from "../../utils/relogio.js";
 import { bloqueado } from "../missoes/reserva.service.js";
 
-const consultar = (sql, bind, transaction) => sequelize.query(sql, { bind, type: QueryTypes.SELECT, transaction });
+const consultar = (sql, bind) => sequelize.query(sql, { bind, type: QueryTypes.SELECT });
 
 /** Os campos `salvas`, `aviseMe` e `lojasBloqueadas` de `settings`. `lojasEscondidas` traz o id, para voltar a ver. */
-export async function listasDe(contaId, transaction) {
+export async function listasDe(contaId) {
   const [marcas, lojas] = await Promise.all([
     consultar(`SELECT l.missao_id AS id, l.tipo FROM listas_pessoa l JOIN missoes m ON m.id = l.missao_id
-      WHERE l.conta_id = $contaId AND m.inicio_em > $agora AND m.cancelada_em IS NULL ORDER BY l.criado_em, l.missao_id`, { contaId, agora: agora() }, transaction),
-    consultar("SELECT e.id, e.nome FROM relacoes r JOIN empresas e ON e.id = r.empresa_id WHERE r.conta_id = $contaId AND r.tipo = 'escondida' ORDER BY e.nome, e.id", { contaId }, transaction),
+      WHERE l.conta_id = $contaId AND m.inicio_em > $agora AND m.cancelada_em IS NULL ORDER BY l.criado_em, l.missao_id`, { contaId, agora: agora() }),
+    consultar("SELECT e.id, e.nome FROM relacoes r JOIN empresas e ON e.id = r.empresa_id WHERE r.conta_id = $contaId AND r.tipo = 'escondida' ORDER BY e.nome, e.id", { contaId }),
   ]);
   const ids = (tipo) => marcas.filter((x) => x.tipo === tipo).map((x) => x.id);
   return { salvas: ids("salva"), aviseMe: ids("avise"), lojasBloqueadas: lojas.map((l) => l.nome), lojasEscondidas: lojas };

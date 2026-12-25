@@ -2,9 +2,16 @@
 import { Op, QueryTypes } from "sequelize";
 import { Missao, sequelize } from "../../models/index.js";
 import { reais } from "../../utils/horas.js";
+import { EMPRESA_EM_VERIFICACAO, empresaEmVerificacao } from "../alertas/alertas.service.js";
+import { faltaProcuracao } from "../documentos/procuracao.service.js";
+import { textoBloqueio } from "../faturas/bloqueio-texto.service.js";
+import { pagaAntes } from "../../utils/modo.js";
 import { agora } from "../../utils/relogio.js";
+import { passaDasSeguidas } from "../../utils/seguidas.js";
 import { diaEm, mesDe } from "../../utils/tempo.js";
 import { oQueFalta } from "../missoes/requisitos.service.js";
+import { CONTAM_SEGUIDAS } from "../missoes/seguidas-unidade.service.js";
+import { regrasAgora } from "../regras/regras.service.js";
 import { saldoDe } from "../saldo/saldo-lancar.service.js";
 import { conferirCursos } from "./cursos-pedidos.service.js";
 import { acharUnidade, erroDosDias, montar } from "./montar.service.js";
@@ -26,24 +33,41 @@ async function igual(unidade, roleId, dias) {
   const m = await Missao.findOne({ where: { unidadeId: unidade.id, funcao: roleId, canceladaEm: null, [Op.or]: dias.map((d) => ({ inicioEm: { [Op.lt]: d.fimEm }, fimEm: { [Op.gt]: d.inicioEm } })) }, order: [["inicioEm", "ASC"]] });
   return m && { id: m.id, date: m.dia, start: m.inicioMin / 60, hours: m.duracaoMin / 60 };
 }
+/** Quem está no limite de missões seguidas nesta unidade (ou nesta empresa, se a regra for essa), e não pode reservar em nenhum dos dias. Nunca olha o que a pessoa faz em outra empresa. */
+async function noLimite(gente, unidade, { dias, inicioMin, duracaoMin }, valores) {
+  const { SEGUIDAS_MAX, SEGUIDAS_PAUSA_DIAS, SEGUIDAS_ESCOPO } = valores, naEmpresa = SEGUIDAS_ESCOPO === "empresa";
+  if (!SEGUIDAS_MAX || !gente.length || !dias.length) return new Set(); // 0 desliga o limite
+  const alcance = (SEGUIDAS_MAX + 1) * (SEGUIDAS_PAUSA_DIAS + 2);
+  const linhas = await sequelize.query(`SELECT p.conta_id, m.dia::text AS dia, m.inicio_min AS "inicioMin", m.duracao_min AS "duracaoMin" FROM participacoes p JOIN missoes m ON m.id = p.missao_id
+    WHERE ${naEmpresa ? "m.empresa_id" : "m.unidade_id"} = $onde AND m.cancelada_em IS NULL AND p.conta_id = ANY($gente::uuid[]) AND p.situacao = ANY($contam::text[]) AND m.dia BETWEEN $de::date - $alcance::int AND $ate::date + $alcance::int`,
+  { bind: { onde: naEmpresa ? unidade.empresaId : unidade.id, gente: gente.map((g) => g.conta_id), contam: CONTAM_SEGUIDAS, de: dias.map((d) => d.dia).sort()[0], ate: dias.map((d) => d.dia).sort().at(-1), alcance }, type: QueryTypes.SELECT });
+  const porPessoa = Map.groupBy(linhas, (l) => l.conta_id);
+  const cheia = (feitas) => dias.every(({ dia }) => passaDasSeguidas(feitas, { dia, inicioMin, duracaoMin }, { max: SEGUIDAS_MAX, pausaDias: SEGUIDAS_PAUSA_DIAS }));
+  return new Set([...porPessoa].filter(([, feitas]) => cheia(feitas)).map(([id]) => id));
+}
 export async function verPrevia(gestor, empresa, dados) {
   await conferirCursos(dados.needs?.trainings);
   const unidade = await acharUnidade(gestor, dados.unit);
-  const pronta = montar(dados, unidade);
+  const { versao, valores } = await regrasAgora();
+  const pronta = montar(dados, unidade, valores);
   const mes = mesDe(diaEm(agora(), unidade.fuso));
-  const [twin, gente, gasto, saldo] = await Promise.all([
-    igual(unidade, dados.roleId, pronta.dias), conhecidas(empresa.id), gastoDoMes({ empresaId: empresa.id }, mes), empresa.modo === "saldo" ? saldoDe(unidade.id) : null,
+  const [twin, gente, gasto, saldo, emVerificacao, procuracao] = await Promise.all([
+    igual(unidade, dados.roleId, pronta.dias), conhecidas(empresa.id), gastoDoMes({ empresaId: empresa.id }, mes), pagaAntes(empresa, valores) ? saldoDe(unidade.id) : null, empresaEmVerificacao(empresa.id), faltaProcuracao(gestor),
   ]);
-  const noMes = pronta.porPessoa * dados.seats * pronta.dias.filter((d) => mesDe(d.dia) === mes).length;
+  const noMes = pronta.custoPorPessoa * dados.seats * pronta.dias.filter((d) => mesDe(d.dia) === mes).length;
   const limite = reais(empresa.limiteCentavos);
   const over = limite && noMes ? Math.max(0, Math.round((gasto.done + gasto.booked + reais(noMes) - limite) * 100) / 100) : 0;
-  const pede = { funcao: dados.roleId, exige: pronta.needs };
+  const atendem = gente.filter((f) => oQueFalta({ funcao: dados.roleId, exige: pronta.needs }, f).pronto);
+  const parados = await noLimite(atendem, unidade, pronta, valores);
   return {
-    rate: reais(pronta.valorHoraCentavos), value: reais(pronta.porPessoa), total: reais(pronta.total), needs: pronta.needs,
+    ruleVersion: versao, bookAhead: valores.RESERVA_DIAS,
+    rate: reais(pronta.valorHoraCentavos), value: reais(pronta.porPessoa), people: reais(pronta.pessoas), taxa: pronta.taxaPct, fee: reais(pronta.taxa), total: reais(pronta.total), needs: pronta.needs,
     wallet: saldo === null ? null : reais(saldo), left: saldo === null ? null : reais(saldo - pronta.total),
-    limit: limite, over, twin, known: gente.length, fits: gente.filter((f) => oQueFalta(pede, f).pronto).length,
+    limit: limite, over, twin, known: gente.length, fits: atendem.length - parados.size, resting: parados.size,
     errors: {
-      ...(empresa.situacao === "bloqueada" && { conta: "A conta está bloqueada. Para voltar a publicar, pague as faturas vencidas." }),
+      ...(procuracao && { conta: procuracao.texto }),
+      ...(emVerificacao && { conta: EMPRESA_EM_VERIFICACAO }), // o bloqueio e o encerramento, logo abaixo, falam mais alto
+      ...(empresa.situacao === "bloqueada" && { conta: (await textoBloqueio(empresa)).texto }),
       ...(empresa.encerramentoPedidoEm && { conta: "A empresa está sendo encerrada. Para voltar a publicar, desista do encerramento em Conta." }),
       ...(erroDosDias(pronta, unidade) && { horario: erroDosDias(pronta, unidade) }),
       ...(saldo !== null && pronta.total > saldo && { saldo: "O saldo desta unidade não cobre a missão." }),

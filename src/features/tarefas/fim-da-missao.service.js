@@ -2,16 +2,18 @@
 import { QueryTypes } from "sequelize";
 import { sequelize } from "../../models/index.js";
 import { cadaUm } from "../../utils/cada-um.js";
-import { centavosDe, minutosTrabalhados } from "../../utils/horas.js";
+import { minutosTrabalhados } from "../../utils/horas.js";
+import { regraSql } from "../../utils/regra-sql.js";
 import { agora } from "../../utils/relogio.js";
+import { custoDe } from "../../utils/taxa.js";
 import { avisar } from "../avisos/avisar.service.js";
 import { resumoMissao } from "../participacao/missao-textos.service.js";
 import { comMissao, dentro, devolver, fechar } from "../participacao/participacao.service.js";
 
-const FOLGA_MIN = 30; // igual ao GRACE do front: ainda dá para fazer o check-out
 const RECUPERA_DIAS = 7; // [EX] a API ficou desligada: avisa o que ainda dá para resolver
 const buscar = (sql) => sequelize.query(sql, { replacements: { agora: agora() }, type: QueryTypes.SELECT });
-const FIM = "m.fim_em + (CASE WHEN p.extra_estado = 'aceita' THEN p.extra_min ELSE 0 END + " + FOLGA_MIN + ") * interval '1 minute'";
+// Até quando o check-out ainda vale, pela regra da missão.
+const FIM = `m.fim_em + (CASE WHEN p.extra_estado = 'aceita' THEN p.extra_min ELSE 0 END + ${regraSql("SAIDA_ATE_MIN", "m.regra_versao")}) * interval '1 minute'`;
 const plural = (n) => `${n} ${n === 1 ? "pessoa" : "pessoas"}`;
 
 /** Falta o check-in ou o check-out: a pessoa informa os horários, e a loja confere. A situação só muda quando alguém responde. */
@@ -37,7 +39,7 @@ export async function devolverSobras() {
   return cadaUm(missoes, ({ id }) => comMissao(id, async (m, transaction) => {
     if (m.sobraEm || m.canceladaEm) return;
     const vazios = m.vagas - dentro(m).length;
-    if (vazios > 0) await devolver(m, vazios * centavosDe(m.duracaoMin, m.valorHoraCentavos), "Vagas não ocupadas", { chave: `sobra:${m.id}` }, transaction);
+    if (vazios > 0) await devolver(m, vazios * custoDe(m, m.duracaoMin), "Lugares não ocupados", { chave: `sobra:${m.id}` }, transaction);
     await m.update({ sobraEm: agora() }, { transaction });
   }));
 }

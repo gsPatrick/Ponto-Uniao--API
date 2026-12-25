@@ -17,7 +17,7 @@ export const autonomo = catchAsync(async (req, res, next) => {
   if (!req.autonomo) throw PENDENTE();
   next();
 });
-/** Empresa desativada só lê a própria situação; a bloqueada por dívida continua, menos para publicar. */
+/** Empresa desativada lê a própria situação e o dinheiro, e paga o que deve; a bloqueada por dívida continua, menos para publicar. */
 export const gestor = catchAsync(async (req, res, next) => {
   req.gestor = await Gestor.findOne({ where: { contaId: req.conta.id, removidoEm: null }, include: { model: Empresa, as: "empresa" } });
   if (!req.gestor) throw PENDENTE();

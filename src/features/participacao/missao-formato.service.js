@@ -1,8 +1,10 @@
 /** A missão no formato exato que as telas leem (mapa, seções 4.2, 4.3 e 15). */
+import { regrasDe } from "../../config/regras-versoes.js";
 import { decifrarTexto } from "../../utils/cripto.js";
 import { reais } from "../../utils/horas.js";
-import { horaDecimal, momentoEm } from "../../utils/tempo.js";
+import { horaDecimal, momentoEm, somarDias } from "../../utils/tempo.js";
 import { NOME } from "../conta-encerrar/apagar-dados.service.js";
+import { regrasDaMissao, regrasDaReserva } from "./regras-da-reserva.service.js";
 import { FORA, perdeuLugar } from "./participacao.service.js";
 
 /** Quem excluiu a conta fica nas missões sem nome nem foto. `gone` diz à tela que não há mais o que fazer com ela. */
@@ -24,23 +26,32 @@ const comum = (m) => ({
   rate: reais(m.valorHoraCentavos), bonus: m.adicional, notes: m.notas, address: m.endereco, needs: m.exige, perks: m.oferece, canceled: !!m.canceladaEm,
   startsAt: m.inicioEm.toISOString(), // prazos: dia e hora são do lugar, e o celular pode estar em outro fuso
 });
+/** O dia em que as pessoas passam a ver e reservar, pela regra da publicação. */
+const abre = (m) => somarDias(m.dia, -regrasDe(m.regraVersao).RESERVA_DIAS);
+/** As regras da missão que a tela da loja precisa mostrar: horas e minutos, como em lib/rules.js. */
+function regrasDaLoja(m) {
+  const r = regrasDe(m.regraVersao);
+  return { CHECKIN_FROM: r.ENTRADA_ANTES_MIN / 60, CHECKOUT_UNTIL: r.SAIDA_ATE_MIN / 60, TOLERANCE: r.TOLERANCIA_MIN / 60, EXTRA_MAX: r.EXTRA_MAX_H, SEATS_MAX: r.VAGAS_MAX };
+}
 const ocupam = (m) => m.participacoes.filter((p) => !FORA.includes(p.situacao));
 
-/** Para o autônomo: nunca vai código, nome de quem reservou nem quem publicou. */
+/** Para o autônomo: nunca vai código, nome de quem reservou, quem publicou nem a taxa que a empresa paga. */
 export function paraAutonomo(m, contaId, { km = null } = {}) {
   const gente = ocupam(m);
-  const perdeu = !gente.some((p) => p.contaId === contaId) && m.participacoes.some((p) => p.contaId === contaId && perdeuLugar(p));
+  const perdida = !gente.some((p) => p.contaId === contaId) && m.participacoes.findLast((p) => p.contaId === contaId && perdeuLugar(p));
   return {
-    ...comum(m), company: "outra", companyId: m.empresaId, unit: m.unidade.nome, unitId: m.unidadeId, km,
-    people: gente.map((p, i) => (p.contaId === contaId ? pessoa(m, p, "voce", p.autonomo.nome) : { id: `x${i}`, name: "", status: "reservada", hoursOk: false, rating: 0 })),
-    lost: perdeu ? ["voce"] : [],
+    ...comum(m), company: "outra", companyId: m.empresaId, unit: m.unidade.nome, unitId: m.unidadeId, km, opensOn: abre(m), rules: regrasDaMissao(regrasDe(m.regraVersao)),
+    people: gente.map((p, i) => (p.contaId === contaId ? { ...pessoa(m, p, "voce", p.autonomo.nome), ruleVersion: p.regraVersao, rules: regrasDaReserva(regrasDe(p.regraVersao)) } : { id: `x${i}`, name: "", status: "reservada", hoursOk: false, rating: 0 })),
+    lost: perdida ? ["voce"] : [], ...(perdida && { lostRules: regrasDaReserva(regrasDe(perdida.regraVersao)) }),
   };
 }
-/** Para a loja: a equipe inteira, e o código da entrada. */
+/** Até quando a loja desfaz esta falta, pela regra da reserva. Depois, só a equipe. */
+export const desfazerAte = (p) => (p.situacao === "falta" && p.faltaEm ? new Date(p.faltaEm.getTime() + regrasDe(p.regraVersao).FALTA_DESFAZER_H * 36e5) : null);
+/** Para a loja: a equipe inteira, o código da entrada, a taxa do Ponto União e o dia em que a missão abre para as pessoas. */
 export function paraEmpresa(m) {
   return {
     ...comum(m), company: "modelo", unit: m.unidadeId, unitId: m.unidadeId, km: 0, code: decifrarTexto(m.codigoCifrado),
-    people: ocupam(m).map((p) => pessoa(m, p, p.contaId, p.autonomo.nome)), lost: m.participacoes.filter(perdeuLugar).map((p) => p.contaId),
-    by: m.publicadaPorNome, at: momentoEm(m.criadoEm, m.fuso), batch: m.lote, prepaid: m.pagaAntes, settled: !!(m.sobraEm || m.canceladaEm),
+    people: ocupam(m).map((p) => ({ ...pessoa(m, p, p.contaId, p.autonomo.nome), ...(p.situacao === "falta" && { undoUntil: desfazerAte(p)?.toISOString() ?? null }) })), lost: m.participacoes.filter(perdeuLugar).map((p) => p.contaId),
+    by: m.publicadaPorNome, at: momentoEm(m.criadoEm, m.fuso), batch: m.lote, prepaid: m.pagaAntes, taxa: m.taxaPct ?? 0, ruleVersion: m.regraVersao, rules: regrasDaLoja(m), opensOn: abre(m), settled: !!(m.sobraEm || m.canceladaEm),
   };
 }

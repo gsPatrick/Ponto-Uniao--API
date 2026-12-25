@@ -7,7 +7,14 @@ import { validar } from "../../middlewares/validar.js";
 import { catchAsync } from "../../utils/catch-async.js";
 import * as c from "./cursos.controller.js";
 import * as s from "./cursos.schema.js";
+import { porTurma } from "../turmas/turmas.schema.js";
 
+const eu = [autenticar("autonomo"), contaAtiva, autonomo];
 export default Router()
   .get("/", autenticar(), contaAtiva, catchAsync(c.listar))
-  .post("/:id/concluir", autenticar("autonomo"), contaAtiva, autonomo, idempotencia, feitoEm, validar(s.porCurso), catchAsync(c.concluir));
+  .get("/carteira", eu, catchAsync(c.carteira))
+  .post("/carteira", eu, idempotencia, catchAsync(c.prepararEnvioDaCarteira))
+  .post("/carteira/confirmar", eu, idempotencia, validar(s.carteira), catchAsync(c.enviarCarteira))
+  .post("/turmas/:id/inscricao", eu, idempotencia, validar(porTurma), catchAsync(c.inscrever))
+  .delete("/turmas/:id/inscricao", eu, idempotencia, validar(porTurma), catchAsync(c.desistir))
+  .post("/:id/concluir", eu, idempotencia, feitoEm, validar(s.porCurso), catchAsync(c.concluir));

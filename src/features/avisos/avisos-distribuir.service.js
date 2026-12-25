@@ -3,7 +3,7 @@ import { Op } from "sequelize";
 import { Conta, Entrega, Evento, Gestor, Missao, Unidade, sequelize } from "../../models/index.js";
 import { agora } from "../../utils/relogio.js";
 import { FUSO } from "../../utils/tempo.js";
-import { AREA } from "./avisos.constants.js";
+import { AREA, CHAVE_PIX } from "./avisos.constants.js";
 import { comPadroes, gestorVe, quandoSai, querReceber, velho } from "./avisos-regras.service.js";
 
 const LOTE = 200;
@@ -17,7 +17,8 @@ function entregasDe(evento, conta, fuso) {
   if (area === "equipe" || !querReceber(area, evento.tipo, prefs) || velho(area, evento)) return [];
   const proximaEm = quandoSai(area, evento.tipo, prefs, agora(), fuso);
   // O Pix com comprovante já manda o próprio e-mail (features/pagamentos): dois iguais seriam engano.
-  const jaVai = (canal) => canal === "email" && area === "autonomo" && evento.tipo === "pix" && prefs.comprovante;
+  // A troca da chave Pix também: o e-mail dela sai sempre, mesmo com os avisos por e-mail desligados.
+  const jaVai = (canal) => canal === "email" && area === "autonomo" && ((["pix", "antecipacao"].includes(evento.tipo) && prefs.comprovante) || !!evento.chave?.startsWith(CHAVE_PIX));
   return CANAIS.filter(([canal, escolha]) => prefs[escolha] && !jaVai(canal)).map(([canal]) => ({
     eventoId: evento.id, contaId: conta.id, canal, proximaEm, tentativas: 0,
     ...(canal === "whats" ? { situacao: "dispensada", erro: "Sem fornecedor de WhatsApp." } : { situacao: "esperando", erro: "" }),
