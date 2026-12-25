@@ -1,0 +1,46 @@
+# Acesso
+
+Endereços a partir de `/api/v1`. A sessão vai em cookie `HttpOnly`, um por área (`ponto_autonomo`, `ponto_empresa`, `ponto_equipe`), e também aceita `Authorization: Bearer`. Com as duas áreas abertas, a tela manda `X-Area: autonomo` ou `X-Area: empresa`.
+
+| Rota | Corpo | Resposta |
+|---|---|---|
+| `POST /acesso/cpf` | `cpf` | `{ livre: true }` |
+| `POST /acesso/cnpj` | `cnpj` | dados da Receita, sem sócios |
+| `POST /acesso/cadastro` | `tipo`, `nome?`, `email`, `senha`, `cpf` ou `cnpj`, `aceite` | `201 { reenviarEm }` |
+| `POST /acesso/codigo` | `email`, `uso`, `tipo?` | `{ reenviarEm }` |
+| `POST /acesso/codigo/conferir` | `email`, `uso`, `code`, `tipo?` | conta, ou `{ permissao }` se `uso` for `senha` |
+| `POST /acesso/entrar` | `email`, `senha`, `tipo?` | conta, `{ confirmarEmail }`, `{ duasEtapas }` ou `{ escolher: ["autonomo", "empresa"] }` |
+| `POST /acesso/senha` | `permissao`, `senha` | `204` |
+| `POST /acesso/sair` | | `204` |
+| `GET /acesso/eu` | | conta |
+| `GET /cep/:cep` · `GET /cnpj/:cnpj` | | endereço ou empresa |
+
+`uso` é `cadastro`, `senha` ou `duasEtapas`.
+
+```json
+{ "tipo": "autonomo", "email": "ana@exemplo.com", "situacao": "ativa", "motivo": "", "conta": "ativa", "contaMotivo": "", "nome": "", "destino": "cadastro", "cadastro": "dados" }
+```
+
+- `conta` e `contaMotivo` valem para a tela: na empresa, é a situação dela (`ativa`, `bloqueada` ou `desativada`). `situacao` é só a da pessoa.
+- `escolher`: o mesmo e-mail e a mesma senha abrem as duas contas. Repita o pedido com `tipo`.
+
+## Validação (Zod)
+
+- `senha`: 8 a 200 caracteres. `code`: seis números. `aceite`: a versão atual dos termos.
+- CPF e CNPJ conferem os dígitos; o CNPJ aceita o formato novo, com letras.
+- Campo que não existe no schema é recusado.
+
+## Regras
+
+- CPF, CNPJ e e-mail só ficam presos à conta **depois** do código. Se dois tentarem, vale quem confirmar primeiro.
+- O código de cadastro e o de duas etapas só valem no navegador que os pediu.
+- Código vale 10 minutos e cinco tentativas. Reenviar espera 30 segundos.
+- Senha nova encerra todas as sessões. Sessão vence com 90 dias sem uso.
+- Conta desativada e empresa bloqueada entram: é por dentro que pagam ou pedem revisão. Para um cadastro novo, o CPF ou CNPJ responde `cpf-ocupado` ou `cnpj-ocupado`.
+- `conta-suspensa`: pediu para sair enquanto estava suspensa ou desativada. Não entra (403) nem cadastra de novo (409).
+- `sem-empresa`: gestor que foi removido. A conta existe, mas não há área para abrir.
+- Esqueci a senha responde igual, exista ou não a conta.
+
+## Erros comuns
+
+`cpf-ocupado`, `cnpj-ocupado`, `email-ocupado` (409) · `codigo-incorreto` (400) · `codigo-venceu`, `permissao-venceu` (410) · `senha-incorreta` (401) · `conta-suspensa` (403 ao entrar, 409 ao cadastrar) · `sem-empresa` (403) · `empresa-inativa` (422) · 429 com `Retry-After`.

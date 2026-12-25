@@ -1,0 +1,43 @@
+/** Onde fica cada CEP, para dizer a distância até a missão. Cada CEP é perguntado uma vez e fica guardado. */
+import { QueryTypes } from "sequelize";
+import { sequelize } from "../../models/index.js";
+import { consultarPosicao } from "../../providers/posicao-cep/index.js";
+import { cadaUm } from "../../utils/cada-um.js";
+import { log } from "../../utils/log.js";
+import { agora, daqui } from "../../utils/relogio.js";
+
+const TENTA_DE_NOVO_DIAS = 30; // CEP novo pode demorar a aparecer no serviço
+const POR_VEZ = 100;
+const rodar = (sql, replacements, type = QueryTypes.UPDATE) => sequelize.query(sql, { replacements, type });
+
+async function posicaoDoCep(cep) {
+  const [antes] = await rodar("SELECT latitude, longitude, em FROM posicoes_cep WHERE cep = :cep", { cep }, QueryTypes.SELECT);
+  if (antes && (antes.latitude !== null || antes.em > daqui({ dias: -TENTA_DE_NOVO_DIAS }))) return antes;
+  const p = (await consultarPosicao(cep)) ?? { latitude: null, longitude: null };
+  await rodar("INSERT INTO posicoes_cep (cep, latitude, longitude, em) VALUES (:cep, :latitude, :longitude, :em) ON CONFLICT (cep) DO UPDATE SET latitude = excluded.latitude, longitude = excluded.longitude, em = excluded.em", { cep, ...p, em: agora() }, QueryTypes.INSERT);
+  return p;
+}
+/** Leva a posição do CEP a quem ainda não tem: pessoas, unidades e as missões por começar dessas unidades. */
+async function aplicar(cep) {
+  const { latitude, longitude } = await posicaoDoCep(cep);
+  if (latitude === null) return;
+  await rodar("UPDATE autonomos SET latitude = :latitude, longitude = :longitude WHERE cep = :cep AND latitude IS NULL", { cep, latitude, longitude });
+  await rodar("UPDATE unidades SET latitude = :latitude, longitude = :longitude WHERE regexp_replace(cep, '\\D', '', 'g') = :cep AND latitude IS NULL", { cep, latitude, longitude });
+  await levarAsMissoes();
+}
+const levarAsMissoes = () => rodar(`UPDATE missoes m SET latitude = u.latitude, longitude = u.longitude FROM unidades u
+  WHERE u.id = m.unidade_id AND m.latitude IS NULL AND u.latitude IS NOT NULL AND m.endereco = u.endereco AND m.fim_em > :agora`, { agora: agora() });
+
+/** Chamar depois de gravar. Serviço fora do ar não atrapalha ninguém: a tarefa tenta de novo. */
+export const posicionar = (cep) => (/^\d{8}$/.test(cep || "") ? aplicar(cep).catch((e) => log.warn({ motivo: e.message }, "posição do CEP falhou")) : undefined);
+
+export async function posicionarPendentes() {
+  const lista = await rodar(`SELECT DISTINCT x.cep FROM (
+      SELECT cep FROM autonomos WHERE latitude IS NULL AND cep <> ''
+      UNION SELECT regexp_replace(cep, '\\D', '', 'g') FROM unidades WHERE latitude IS NULL AND removida_em IS NULL AND cep <> '') x
+    LEFT JOIN posicoes_cep p ON p.cep = x.cep
+    WHERE x.cep ~ '^[0-9]{8}$' AND (p.cep IS NULL OR p.latitude IS NOT NULL OR p.em <= :limite) LIMIT ${POR_VEZ}`, { limite: daqui({ dias: -TENTA_DE_NOVO_DIAS }) }, QueryTypes.SELECT);
+  const feitos = await cadaUm(lista, ({ cep }) => aplicar(cep), { juntos: 2 });
+  await levarAsMissoes();
+  return feitos;
+}

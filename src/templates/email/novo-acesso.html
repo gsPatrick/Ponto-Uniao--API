@@ -1,0 +1,15 @@
+<!--
+assunto: Novo acesso à sua conta
+previa: Confira se foi você.
+cena: alerta
+cor: claro
+motivo: Você recebeu este e-mail porque ele cuida da segurança da sua conta.
+-->
+<h1>Novo acesso à sua conta</h1>
+<p>Alguém entrou na sua conta do Ponto União. Se foi você, está tudo certo.</p>
+{{#quando}}<linhas>
+{{#aparelho}}<linha nome="Aparelho">{{aparelho}}</linha>{{/aparelho}}
+<linha nome="Quando">{{quando}}</linha>
+</linhas>{{/quando}}
+<nota>Não foi você? Troque a senha e saia dos outros aparelhos.</nota>
+{{#seguranca}}<botao href="{{seguranca}}">Ver minha segurança</botao>{{/seguranca}}

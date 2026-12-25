@@ -1,0 +1,31 @@
+import { decidirNota as decidirAvaliacao } from "../avaliacoes/decidir-nota.service.js";
+import * as camisetas from "./equipe-camisetas.service.js";
+import * as contas from "./equipe-contas.service.js";
+import * as conteudos from "./equipe-conteudo.service.js";
+import * as dicas from "./equipe-dicas.service.js";
+import * as documentos from "./equipe-documentos.service.js";
+import { listarNotas } from "./equipe-notas.service.js";
+import * as pedidos from "./equipe-pedidos.service.js";
+
+const lista = (fn) => async (req, res) => res.json(await fn(req.valido.query));
+const acao = (fn) => async (req, res) => res.json(await fn(req.conta, req.valido.params.id, req.valido.body, req.ip));
+
+export const listarPedidos = lista(pedidos.listarPedidos);
+export const abrirPedido = async (req, res) => res.json(await pedidos.abrirPedidoDaEquipe(req.conta, req.valido.params.id, req.ip));
+export const responderPedido = acao(pedidos.responderPedido);
+export const mudarPedido = acao(pedidos.mudarPedido);
+export const listarDocumentos = lista(documentos.listarDocumentos);
+export const pedirDocumento = acao(documentos.pedirDocumento);
+export const decidirDocumento = acao(documentos.decidirDocumento);
+export const listarCamisetas = lista(camisetas.listarCamisetas);
+export const mudarCamiseta = acao(camisetas.mudarCamiseta);
+export const listarDicas = lista(dicas.listarDicas);
+export const decidirDica = acao(dicas.decidirDica);
+export const listarContas = lista(contas.listarContas);
+export const mudarConta = async (req, res) => res.json(await contas.mudarConta(req.conta, req.valido.params.area, req.valido.params.id, req.valido.body, req.ip));
+export const decidirRevisao = acao(contas.decidirRevisao);
+export const listarAvaliacoes = lista(listarNotas);
+export const decidirNota = acao(decidirAvaliacao);
+export const listarConteudos = async (req, res) => res.json(await conteudos.listarConteudos());
+export const trocarConteudo = async (req, res) => res.json(await conteudos.trocarConteudo(req.conta, req.valido.params.chave, req.valido.body.valor, req.ip));
+export const voltarConteudo = async (req, res) => res.json(await conteudos.voltarConteudo(req.conta, req.valido.params.chave, req.ip));

@@ -1,0 +1,9 @@
+import { DataTypes as T } from "sequelize";
+import { sequelize } from "../config/database.js";
+
+export const Autonomo = sequelize.define("Autonomo", {
+  contaId: { type: T.UUID, primaryKey: true },
+  nome: T.TEXT, apelido: T.TEXT, bio: T.TEXT, experiencias: { type: T.JSONB, defaultValue: [] }, transporte: T.TEXT,
+  cep: { type: T.TEXT, defaultValue: "" }, endereco: T.TEXT, latitude: T.DOUBLE, longitude: T.DOUBLE,
+  contatoNome: T.TEXT, contatoTelefone: T.TEXT, pixTipo: T.TEXT, pixCifrado: T.BLOB,
+}, { tableName: "autonomos" });

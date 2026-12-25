@@ -1,0 +1,17 @@
+<!--
+assunto: {{titulo}}
+previa: Fatura de {{mes}}, {{empresa}}.
+cena: {{cenaFase}}
+cor: laranja
+motivo: Você recebeu este e-mail porque cuida do pagamento de {{empresa}}.
+avisos: sim
+-->
+<h1>{{titulo}}</h1>
+<p>{{texto}}</p>
+<linhas>
+<linha nome="Fatura">{{mes}}</linha>
+{{#total}}<linha nome="Valor">{{total}}</linha>{{/total}}
+<linha nome="{{vencida}}">{{vencimento}}</linha>
+</linhas>
+<botao href="{{site}}/empresa/faturas">Ver e pagar</botao>
+<p class="menor">Já pagou? O boleto pode levar alguns dias úteis para aparecer.</p>

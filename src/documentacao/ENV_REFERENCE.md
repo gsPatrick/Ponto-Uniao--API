@@ -1,0 +1,32 @@
+# Variáveis de ambiente
+
+A API confere todas ao subir (`src/config/env.js`) e não sobe se algo estiver errado.
+
+| Variável | Obrigatória | Padrão | Exemplo | Para quê |
+|---|---|---|---|---|
+| `NODE_ENV` | não | `development` | `production` | Ambiente. Em produção, os cookies só vão por https |
+| `PORT` | não | `3333` | `3333` | Porta |
+| `APP_API_PREFIX` | não | `/api` | `/api` | Começo de todos os endereços |
+| `DATABASE_URL` | **sim** | | `postgres://usuario:senha@servidor:5432/banco` | Banco |
+| `DATABASE_SSL` | não | `nao` | `sim` | Conexão cifrada com o banco |
+| `DATABASE_POOL` | não | `10` | `10` | Conexões ao mesmo tempo |
+| `WEB_ORIGENS` | **sim, na prática** | vazio | `https://site.exemplo.com` | Sites que podem chamar a API, separados por vírgula. O primeiro entra no link do convite |
+| `PROXIES` | não | `0` | `1` | Proxies confiáveis na frente. Errado, o limite de tentativas conta o endereço errado |
+| `CHAVE_DADOS` | **sim** | | 32 bytes em base64 | Cifra CPF, chave Pix e arquivos. Trocar torna o antigo ilegível |
+| `CHAVE_BUSCA` | **sim** | | 32 bytes em base64 | Procura CPF sem abrir. Trocar solta os CPFs já usados |
+| `CHAVES_DOMINIO` | **em produção** | `localhost` | `site.exemplo.com` | Domínio do Face ID e da digital. Trocar depois invalida todas as chaves |
+| `CHAVES_ORIGENS` | não | `WEB_ORIGENS` | `https://site.exemplo.com` | De onde as chaves podem ser usadas, separados por vírgula. Aplicativo Android nativo entra como `android:apk-key-hash:...` |
+| `EMAIL_MODO` | não | `registro` | `smtp` | `registro` escreve no terminal; `smtp` manda de verdade. Produção exige `smtp` |
+| `EMAIL_REMETENTE` | não | exemplo | `Ponto União <nao-responda@exemplo.com>` | Quem assina. Com `smtp`, precisa ser do seu domínio |
+| `EMAIL_RESPOSTA` | não | vazio | `ajuda@exemplo.com` | Para onde vai quem responder |
+| `SMTP_HOST` | com `smtp` | vazio | `smtp.exemplo.com` | Servidor de envio |
+| `SMTP_PORTA` | não | `587` | `465` | 587 sobe para TLS, 465 já abre com TLS |
+| `SMTP_USUARIO`, `SMTP_SENHA` | com `smtp` | vazio | | Segredo. Só dispensa em `localhost` |
+| `VAPID_PUBLICA`, `VAPID_PRIVADA` | não | vazio | par gerado por `npm run env:criar` | Notificação no celular. Sem elas, o envio fica desligado. Trocar obriga cada aparelho a ligar de novo |
+| `VAPID_CONTATO` | com as chaves | vazio | `mailto:contato@exemplo.com` | Quem a Apple e o Google procuram se houver problema |
+| `PAGAMENTOS_MODO` | não | `simulado` | `simulado` | Nenhum dinheiro se move. Produção recusa até haver fornecedor |
+| `PAGAMENTOS_SEGREDO` | não | derivado | 32 letras ou mais | Assinatura dos avisos do banco |
+| `ARQUIVOS_PASTA` | não | `./armazenamento` | `/dados/arquivos` | Onde ficam os arquivos cifrados |
+| `LOG_NIVEL` | não | `info` | `warn` | Quanto registrar |
+
+Para gerar uma chave: `openssl rand -base64 32`.

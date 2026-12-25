@@ -1,0 +1,80 @@
+/** Pix com falha, faturas de todas as empresas, bloqueio e o que o banco disse que não bate. */
+import { Op } from "sequelize";
+import { Auditoria, Conta, Empresa, Fatura, Ganho, Repasse, sequelize } from "../../models/index.js";
+import { conflito, naoExiste, naoPermitido } from "../../utils/app-error.js";
+import { diasEntre, nomeDoMes } from "../../utils/calendario.js";
+import { reais } from "../../utils/horas.js";
+import { emPartes } from "../../utils/paginar.js";
+import { esconderChave } from "../../utils/pix.js";
+import { agora } from "../../utils/relogio.js";
+import { diaEm } from "../../utils/tempo.js";
+import { avisar } from "../avisos/avisar.service.js";
+import { situacaoDe } from "../faturas/faturas-lista.service.js";
+import { consulta, ehCredito, pixTela } from "../ganhos/ganhos-lista.service.js";
+import { chaveDe, enviar, livresDe, travarCarteira } from "../pagamentos/pix.service.js";
+import { PROBLEMA } from "../pagamentos/problemas.service.js";
+
+export async function repasses({ situacao, limite, cursor }) {
+  const { rows, count } = await Repasse.findAndCountAll({ where: { situacao }, order: [["criadoEm", situacao === "pago" ? "DESC" : "ASC"], ["id", "ASC"]], limit: limite, offset: cursor });
+  const nomes = rows.length ? new Map((await consulta("SELECT conta_id AS id, nome FROM autonomos WHERE conta_id IN (:ids)", { ids: rows.map((r) => r.contaId) })).map((a) => [a.id, a.nome])) : new Map();
+  return emPartes(rows.map((r) => { const { items, ...p } = pixTela(r, []); return { ...p, conta: r.contaId, nome: nomes.get(r.contaId) }; }), count, { limite, cursor });
+}
+/** Tenta de novo um Pix que o banco recusou, com a chave de agora e um id novo. Só com os ganhos que ainda estão livres. */
+export async function reenviar(equipe, id, ip) {
+  const alvo = await Repasse.findByPk(id, { attributes: ["contaId"] });
+  if (!alvo) throw naoExiste("Não encontramos este Pix.");
+  const repasse = await sequelize.transaction(async (transaction) => {
+    const autonomo = await travarCarteira(alvo.contaId, transaction);
+    const r = await Repasse.findByPk(id, { lock: true, transaction });
+    if (r.situacao !== "falhou") throw conflito("situacao", "Só dá para reenviar um Pix que falhou.");
+    if (!autonomo.pixCifrado) throw naoPermitido("sem-chave", "A pessoa está sem chave Pix.");
+    let { centavos } = r;
+    if (!ehCredito(r.idExterno)) {
+      const livres = await livresDe(r, transaction);
+      const presos = livres.length ? new Set((await consulta("SELECT ganho_id AS id FROM retencoes WHERE ganho_id IN (:ids) AND situacao IN ('analise','contestado')", { ids: livres.map((g) => g.id) }, transaction)).map((x) => x.id)) : new Set();
+      const vao = livres.filter((g) => !presos.has(g.id));
+      centavos = vao.reduce((t, g) => t + g.centavos, 0) - r.taxaCentavos;
+      if (centavos <= 0) throw naoPermitido("sem-ganhos", "Os valores deste Pix já saíram em outro ou estão retidos.");
+      await Ganho.update({ repasseId: id }, { where: { id: vao.map((g) => g.id) }, transaction });
+    }
+    const [, inicio, vez] = r.idExterno.match(/^(.*-)(\d+)$/);
+    await r.update({ situacao: "enviando", motivo: "", centavos, chaveMascarada: esconderChave(chaveDe(autonomo)), idExterno: `${inicio}${Number(vez) + 1}` }, { transaction });
+    await Auditoria.create({ contaId: equipe.id, acao: "pix.reenviar", alvo: id, detalhe: { idExterno: r.idExterno, centavos }, ip, em: agora() }, { transaction });
+    return r;
+  });
+  await enviar(repasse);
+  const { items, ...p } = pixTela(await repasse.reload(), []);
+  return p;
+}
+export async function faturas({ situacao, empresa, limite, cursor }) {
+  const hoje = diaEm(agora());
+  const where = { ...(empresa && { empresaId: empresa }), ...{ aberta: { situacao: "aberta" }, vencida: { situacao: "aberta", vencimento: { [Op.lt]: hoje } }, paga: { situacao: "paga" }, todas: {} }[situacao] };
+  const { rows, count } = await Fatura.findAndCountAll({ where, include: { model: Empresa, as: "empresa", attributes: ["id", "nome", "situacao"] }, order: [["vencimento", situacao === "paga" ? "DESC" : "ASC"], ["id", "ASC"]], limit: limite, offset: cursor });
+  return emPartes(rows.map((f) => ({ id: f.id, empresa: f.empresa, competencia: f.competencia, name: nomeDoMes(f.competencia), total: reais(f.totalCentavos), vencimento: f.vencimento, left: diasEntre(hoje, f.vencimento), state: situacaoDe(f, hoje), pagaEm: f.pagaEm, metodo: f.metodo, notaFiscal: f.notaFiscal })), count, { limite, cursor });
+}
+export async function notaFiscal(equipe, id, numero, ip) {
+  const f = await Fatura.findByPk(id);
+  if (!f) throw naoExiste("Não encontramos esta fatura.");
+  await sequelize.transaction(async (transaction) => {
+    await Auditoria.create({ contaId: equipe.id, acao: "fatura.nota-fiscal", alvo: id, detalhe: { de: f.notaFiscal, para: numero }, ip, em: agora() }, { transaction });
+    await f.update({ notaFiscal: numero }, { transaction });
+  });
+  return { id, notaFiscal: numero };
+}
+export async function bloqueio(equipe, id, { bloquear, motivo }, ip) {
+  return sequelize.transaction(async (transaction) => {
+    const e = await Empresa.findByPk(id, { lock: true, transaction });
+    if (!e) throw naoExiste("Não encontramos esta empresa.");
+    if (e.situacao !== (bloquear ? "ativa" : "bloqueada")) throw conflito("situacao", bloquear ? "Só dá para bloquear uma empresa ativa." : "Esta empresa não está bloqueada.");
+    await e.update({ situacao: bloquear ? "bloqueada" : "ativa", motivo: bloquear ? motivo : "" }, { transaction });
+    await Auditoria.create({ contaId: equipe.id, acao: bloquear ? "empresa.bloquear" : "empresa.liberar", alvo: id, detalhe: { motivo }, ip, em: agora() }, { transaction });
+    await avisar({ empresa: id, permissao: "publicar", tipo: "evento", titulo: bloquear ? "Publicar está bloqueado" : "Conta liberada", texto: bloquear ? "Veja o motivo em Faturas." : "Você já pode publicar." }, transaction);
+    return { id, situacao: e.situacao, motivo: e.motivo };
+  });
+}
+/** O que o banco mandou e não deu baixa: valor diferente, pago em dobro, sem dono. */
+export async function problemas({ limite, cursor }) {
+  const { rows, count } = await Auditoria.findAndCountAll({ where: { acao: { [Op.startsWith]: PROBLEMA } }, order: [["id", "DESC"]], limit: limite, offset: cursor });
+  return emPartes(rows.map((a) => ({ id: a.id, tipo: a.acao.slice(PROBLEMA.length), alvo: a.alvo, detalhe: a.detalhe, em: a.em })), count, { limite, cursor });
+}
+export const existeConta = async (id) => { if (!(await Conta.count({ where: { id, tipo: "autonomo" } }))) throw naoExiste("Não encontramos esta pessoa."); };

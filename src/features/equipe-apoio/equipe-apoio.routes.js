@@ -1,0 +1,31 @@
+import { Router } from "express";
+import { autenticar, contaAtiva } from "../../middlewares/autenticar.js";
+import { idempotencia } from "../../middlewares/idempotencia.js";
+import { validar } from "../../middlewares/validar.js";
+import { catchAsync } from "../../utils/catch-async.js";
+import * as c from "./equipe-apoio.controller.js";
+import * as s from "./equipe-apoio.schema.js";
+
+const equipe = [autenticar("equipe"), contaAtiva];
+const grava = [...equipe, idempotencia];
+
+export default Router()
+  .get("/pedidos", equipe, validar(s.pedidos), catchAsync(c.listarPedidos))
+  .get("/pedidos/:id", equipe, validar(s.porId), catchAsync(c.abrirPedido))
+  .patch("/pedidos/:id", grava, validar(s.mudarPedido), catchAsync(c.mudarPedido))
+  .post("/pedidos/:id/mensagens", grava, validar(s.responder), catchAsync(c.responderPedido))
+  .get("/documentos", equipe, validar(s.documentos), catchAsync(c.listarDocumentos))
+  .post("/documentos/:id/decisao", grava, validar(s.decidirDocumento), catchAsync(c.decidirDocumento))
+  .post("/contas/:id/documentos", grava, validar(s.pedirDocumento), catchAsync(c.pedirDocumento))
+  .get("/camisetas", equipe, validar(s.camisetas), catchAsync(c.listarCamisetas))
+  .patch("/camisetas/:id", grava, validar(s.mudarCamiseta), catchAsync(c.mudarCamiseta))
+  .get("/dicas", equipe, validar(s.dicas), catchAsync(c.listarDicas))
+  .post("/dicas/:id/decisao", grava, validar(s.decidirDica), catchAsync(c.decidirDica))
+  .get("/contas", equipe, validar(s.contas), catchAsync(c.listarContas))
+  .post("/contas/:area/:id/situacao", grava, validar(s.mudarConta), catchAsync(c.mudarConta))
+  .post("/revisoes/:id/decisao", grava, validar(s.decidir), catchAsync(c.decidirRevisao))
+  .get("/avaliacoes", equipe, validar(s.pagina), catchAsync(c.listarAvaliacoes))
+  .post("/avaliacoes/:id/decisao", grava, validar(s.decidir), catchAsync(c.decidirNota))
+  .get("/conteudos", equipe, catchAsync(c.listarConteudos))
+  .put("/conteudos/:chave", grava, validar(s.trocarConteudo), catchAsync(c.trocarConteudo))
+  .delete("/conteudos/:chave", grava, validar(s.porChave), catchAsync(c.voltarConteudo));

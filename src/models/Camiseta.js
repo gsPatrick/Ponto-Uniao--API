@@ -1,0 +1,7 @@
+import { DataTypes as T } from "sequelize";
+import { sequelize } from "../config/database.js";
+
+export const Camiseta = sequelize.define("Camiseta", {
+  id: { type: T.UUID, primaryKey: true, defaultValue: T.UUIDV4 },
+  contaId: T.UUID, tamanho: T.TEXT, modo: T.TEXT, estado: T.TEXT, motivo: { type: T.TEXT, defaultValue: "" },
+}, { tableName: "camisetas" });

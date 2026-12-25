@@ -1,0 +1,15 @@
+<!--
+assunto: {{empresa}} convidou você
+previa: Crie o seu acesso e entre na equipe.
+cena: convite
+cor: laranja
+motivo: Você recebeu este e-mail porque {{empresa}} usou este endereço em um convite.
+-->
+<h1>{{nome}}, tem um lugar para você</h1>
+<p><b>{{empresa}}</b> convidou você para cuidar das missões da loja no Ponto União.</p>
+{{#papel}}<linhas>
+<linha nome="Papel">{{papel}}</linha>
+{{#unidade}}<linha nome="Unidade">{{unidade}}</linha>{{/unidade}}
+</linhas>{{/papel}}
+<botao href="{{link}}">Criar meu acesso</botao>
+<p class="menor">O convite vale por {{dias}} dias e é só seu. Se você não conhece a empresa, ignore este e-mail.</p>

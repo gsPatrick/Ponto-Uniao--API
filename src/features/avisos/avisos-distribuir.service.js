@@ -1,0 +1,46 @@
+/** Primeira etapa: de cada aviso novo, quem recebe e por onde. Só banco: a rede fica para a entrega. */
+import { Op } from "sequelize";
+import { Conta, Entrega, Evento, Gestor, Missao, Unidade, sequelize } from "../../models/index.js";
+import { agora } from "../../utils/relogio.js";
+import { FUSO } from "../../utils/tempo.js";
+import { AREA } from "./avisos.constants.js";
+import { comPadroes, gestorVe, quandoSai, querReceber, velho } from "./avisos-regras.service.js";
+
+const LOTE = 200;
+const CANAIS = [["push", "canalCelular"], ["email", "canalEmail"], ["whats", "canalWhats"]];
+const DA_CONTA = { attributes: ["id", "tipo", "preferencias"], where: { excluidaEm: null } };
+const mapa = (lista, chave = "id") => new Map(lista.map((x) => [x[chave], x]));
+const unicos = (lista) => [...new Set(lista.filter(Boolean))];
+
+function entregasDe(evento, conta, fuso) {
+  const area = AREA[conta.tipo], prefs = comPadroes(conta.preferencias);
+  if (area === "equipe" || !querReceber(area, evento.tipo, prefs) || velho(area, evento)) return [];
+  const proximaEm = quandoSai(area, evento.tipo, prefs, agora(), fuso);
+  // O Pix com comprovante já manda o próprio e-mail (features/pagamentos): dois iguais seriam engano.
+  const jaVai = (canal) => canal === "email" && area === "autonomo" && evento.tipo === "pix" && prefs.comprovante;
+  return CANAIS.filter(([canal, escolha]) => prefs[escolha] && !jaVai(canal)).map(([canal]) => ({
+    eventoId: evento.id, contaId: conta.id, canal, proximaEm, tentativas: 0,
+    ...(canal === "whats" ? { situacao: "dispensada", erro: "Sem fornecedor de WhatsApp." } : { situacao: "esperando", erro: "" }),
+  }));
+}
+/** Duas cópias da API pegam avisos diferentes: a que chega depois pula os que a outra segurou. Devolve quantos distribuiu. */
+export const distribuir = () => sequelize.transaction(async (transaction) => {
+  const eventos = await Evento.findAll({ where: { distribuidoEm: null }, order: [["em", "ASC"]], limit: LOTE, lock: transaction.LOCK.UPDATE, skipLocked: true, transaction });
+  if (!eventos.length) return 0;
+  const buscar = (Model, ids, opcoes) => (ids.length ? Model.findAll({ ...opcoes, where: { ...opcoes?.where, id: { [Op.in]: ids } }, transaction }) : []);
+  const empresas = unicos(eventos.map((e) => e.empresaId));
+  const [contas, gestores, missoes, unidades] = [
+    mapa(await buscar(Conta, unicos(eventos.map((e) => e.contaId)), DA_CONTA)),
+    empresas.length ? await Gestor.findAll({ where: { empresaId: empresas, removidoEm: null, contaId: { [Op.ne]: null } }, include: { model: Conta, as: "conta", required: true, ...DA_CONTA }, transaction }) : [],
+    mapa(await buscar(Missao, unicos(eventos.map((e) => e.missaoId)), { attributes: ["id", "fuso"] })),
+    mapa(await buscar(Unidade, unicos(eventos.map((e) => e.unidadeId)), { attributes: ["id", "fuso"] })),
+  ];
+  const entregas = eventos.flatMap((e) => {
+    const quem = e.contaId ? [contas.get(e.contaId)].filter(Boolean) : gestores.filter((g) => gestorVe(g, e)).map((g) => g.conta);
+    const fuso = missoes.get(e.missaoId)?.fuso ?? unidades.get(e.unidadeId)?.fuso ?? FUSO;
+    return quem.flatMap((c) => entregasDe(e, c, fuso));
+  });
+  await Entrega.bulkCreate(entregas, { ignoreDuplicates: true, transaction });
+  await Evento.update({ distribuidoEm: agora() }, { where: { id: eventos.map((e) => e.id) }, transaction });
+  return eventos.length;
+});

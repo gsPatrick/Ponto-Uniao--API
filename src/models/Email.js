@@ -1,0 +1,9 @@
+import { DataTypes as T } from "sequelize";
+import { sequelize } from "../config/database.js";
+
+/** Um e-mail na fila. `conteudoCifrado` guarda destino, modelo e dados, e vira nulo quando o e-mail sai. */
+export const Email = sequelize.define("Email", {
+  id: { type: T.UUID, primaryKey: true, defaultValue: T.UUIDV4 },
+  modelo: T.TEXT, conteudoCifrado: T.BLOB, situacao: { type: T.TEXT, defaultValue: "esperando" }, tentativas: { type: T.INTEGER, defaultValue: 0 },
+  proximaEm: T.DATE, venceEm: T.DATE, erro: { type: T.TEXT, defaultValue: "" },
+}, { tableName: "emails" });

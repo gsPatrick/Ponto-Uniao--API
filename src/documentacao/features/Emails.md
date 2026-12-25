@@ -1,0 +1,38 @@
+# E-mails
+
+- **Templates:** `src/templates/email/<nome>.html`, um por assunto. `_base.html` é a moldura (logo, animação, rodapé, modo escuro).
+- **Montagem:** `src/utils/email-html.js`, `montarEmail(nome, dados)` devolve `{ assunto, texto, html }`. O texto puro nasce do mesmo arquivo.
+- **Ver todos:** `npm run emails` e abra `previa-emails/index.html`. O front precisa estar no ar, porque as imagens vêm dele.
+- **Mandar:** `mandarEmail(para, modelo, dados, { valeMin })` ou `tentarEmail(...)` (nunca lança), em `features/emails/emails.service.js`. Sempre depois da transação.
+
+## Envio por SMTP
+1. No `.env`: `EMAIL_MODO=smtp`, `EMAIL_REMETENTE` com o seu domínio, `SMTP_HOST`, `SMTP_PORTA`, `SMTP_USUARIO` e `SMTP_SENHA`.
+2. `npm run email:teste -- voce@site.com` confere a senha e manda um exemplo. No fim, ponha o nome de um modelo ou `todos`.
+3. No DNS do domínio: **SPF** e **DKIM** (o serviço de e-mail dá os dois valores) e **DMARC**. Sem eles, vai para o spam.
+
+Porta 587 sobe para TLS e 465 já abre com TLS. Fora da própria máquina, sem TLS a API não manda nem a senha.
+Com o site em `localhost`, as imagens vão dentro do e-mail; publicado, elas vêm do site.
+
+## Fila
+O e-mail entra cifrado na tabela `emails` e sai na hora, sem a tela esperar. Se falhar, tenta de novo em 15 s, 1 min, 5 min, 30 min, 2 h e 6 h.
+- Código vale só o tempo dele: vencido, não sai. Os outros valem 3 dias; o convite, o prazo do convite.
+- Endereço recusado (5xx no destino) não é tentado de novo.
+- Quando sai ou desiste, o conteúdo é apagado. O registro (modelo, situação, tentativas) fica 30 dias.
+- Os avisos (`aviso`, `avisos-juntos`, `fatura-lembrete`) usam a fila deles, em `Avisos.md`.
+- Raro, mas possível: se o servidor aceitar e a conexão cair antes da resposta, o mesmo e-mail pode chegar duas vezes.
+
+Para ver o que falhou: `SELECT modelo, situacao, tentativas, erro, atualizado_em FROM emails WHERE situacao = 'falhou' ORDER BY atualizado_em DESC;`
+
+## Escrever um template
+No topo, um comentário com `assunto`, `previa`, `cena`, `cor` (`azul`, `laranja`, `claro` ou `area`), `motivo` e, se a pessoa pode desligar, `avisos: sim`.
+
+Etiquetas: `<h1>`, `<p>`, `<p class="menor">`, `<valor>`, `<codigo>`, `<nota>`, `<linhas><linha nome="">`, `<lista><item>`, `<assunto titulo="">`, `<botao href="">`.
+Dados: `{{x}}`, `{{#x}}…{{/x}}` (se houver, ou repete lista), `{{^x}}…{{/x}}` (se não houver). Todo valor é escapado.
+
+## Cenas
+GIFs em `public/email/` do front: `encaixe`, `codigo`, `alerta`, `convite`, `saiu`, `ajuste`, `passa`, `fatura`, nas três cores. O primeiro quadro é igual ao último: quem não vê animação vê o desenho pronto.
+
+## Regras
+- Código nunca vai no assunto nem na prévia, e o e-mail de código não tem botão de entrar.
+- Cada e-mail abaixo de 102 KB, senão o Gmail corta.
+- Dado que falta é erro: o e-mail não sai com buraco.

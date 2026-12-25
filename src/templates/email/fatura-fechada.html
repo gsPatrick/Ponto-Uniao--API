@@ -1,0 +1,18 @@
+<!--
+assunto: Fatura de {{mes}}
+previa: A fatura do mês fechou. Veja o valor e o vencimento.
+cena: fatura
+cor: laranja
+motivo: Você recebeu este e-mail porque este endereço recebe as faturas de {{empresa}}.
+-->
+<h1>A fatura de {{mes}} fechou</h1>
+<p>Esta é a fatura de <b>{{empresa}}</b>, com todas as horas confirmadas no mês.</p>
+{{#total}}<valor>{{total}}</valor>
+<linhas>
+<linha nome="Vence em">{{vencimento}}</linha>
+{{#faturas}}<linha nome="{{unidade}}">{{valor}}</linha>{{/faturas}}
+</linhas>{{/total}}
+{{#total}}<botao href="{{site}}/empresa/faturas">Ver e pagar</botao>
+<p class="menor">Pague sempre pelo Ponto União. Não mandamos boleto nem chave Pix por e-mail.</p>{{/total}}
+{{^total}}<p>Os seus créditos cobriram tudo. Não há nada a pagar.</p>
+<botao href="{{site}}/empresa/faturas">Ver a fatura</botao>{{/total}}

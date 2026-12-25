@@ -1,0 +1,9 @@
+import { receberAviso } from "./aviso.service.js";
+import * as simulador from "./simular.service.js";
+
+/** `req.bruto` são os bytes que o banco assinou. Sem ele, vale o JSON refeito, que só serve ao modo simulado. */
+export async function aviso(req, res) {
+  const bruto = req.bruto?.toString("utf8") ?? JSON.stringify(req.valido.body);
+  res.json({ resultado: await receberAviso({ bruto, assinatura: req.get("x-assinatura") }) });
+}
+export const simular = async (req, res) => res.json(await simulador.pagarCobranca(req.conta, req.valido.params.id, req.valido.body.centavos, req.ip));
