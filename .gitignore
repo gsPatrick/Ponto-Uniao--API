@@ -1,10 +1,10 @@
 node_modules/
 .env
 .env.test
-armazenamento/
+/armazenamento/
 *.log
 .DS_Store
-previa-emails/
+/previa-emails/
 
 .env.*
 
