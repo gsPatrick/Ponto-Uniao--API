@@ -6,7 +6,7 @@ Tudo em `/api/v1/empresa`, com sessão de gestor. Toda gravação fica na audito
 |---|---|---|
 | `GET /` | todos | Dados, cobrança, unidades, gestores, favoritos e bloqueados. Funciona com a empresa desativada, para ler o motivo |
 | `PATCH /` | `conta` | `nome` (40), `segmento`, `telefone`, `email`, `sobre` (10 a 160) |
-| `PATCH /cobranca` | `dinheiro` | `emailFatura`, `pagamento`, `pedido` (30), `limite`, `separar`, `autoHoras`, `modo` |
+| `PATCH /cobranca` | `dinheiro` | `emailFatura`, `pagamento`, `pedido` (30), `limite`, `separar`, `autoHoras`, `modo`. Valem para a empresa inteira: quem cuida de uma unidade só recebe 403 |
 | `POST /unidades`, `PATCH` e `DELETE /unidades/:id` | `conta` | `nome` (24), `cep`, `endereco`, `chegada` |
 | `POST /gestores`, `PATCH` e `DELETE /gestores/:id` | `pessoas` | `nome`, `email`, `papel`, `unidade` (vazio = todas) |
 | `DELETE /gestores/:id`, com o próprio id | todos | Deixar a empresa. Funciona também com a empresa desativada |
@@ -40,3 +40,9 @@ Quem cuida de uma unidade só recebe a dela e os gestores que a alcançam. `raza
 ```
 
 Erros: `nome-repetido`, `email-repetido`, `ja-entrou` (409) · `ultima-unidade`, `missao-aberta`, `com-saldo`, `recarga-aberta`, `unico-responsavel`, `ainda-nao-entrou`, `email-da-pessoa`, `convite-usado`, `senha-incorreta` (422) · `sem-permissao` (403).
+
+## O que cada papel recebe da cobrança
+Vale na base, em `GET /v1/empresa`, na resposta de `PATCH /cobranca` e na cópia dos dados. Campo que a pessoa não pode ver não vem.
+- Todos: `autoHoras` e `modo`.
+- Com `dinheiro`: também `emailFatura`, `pagamento`, `pedido` e `separar`.
+- Com `dinheiro` e a empresa toda: também `limite`. No sino, a linha do limite do mês segue a mesma regra (`veOLimite`, em `middlewares/perfil.js`).

@@ -2,9 +2,14 @@
  * O que cada regra é, em português, para o painel e para as telas de Regras. Limites: equipe-regras.constants.js. Valores iniciais: config/regras.js.
  *   vale      de quem é a versão que manda: a troca não mexe no que já existe
  *   publico   quem lê esta regra na tela de Regras. A taxa da empresa nunca vai para o autônomo
+ *   porFuncao cada função pode ter o seu valor, em FUNCOES[].regras; sem ele, vale a geral
  *   definir   [EX] falta o cliente ou o advogado confirmar o valor
  */
-export const GRUPOS = { dinheiro: "Dinheiro", reserva: "Reserva e presença", faltas: "Faltas e suspensão", horas: "Horas trabalhadas", publicar: "Publicar missões", perfil: "Perfil e cursos", contas: "Contas e convites" };
+import { POR_FUNCAO } from "../../config/regras-versoes.js";
+
+export const GRUPOS = { dinheiro: "Dinheiro", reserva: "Reserva e presença", faltas: "Faltas e suspensão", horas: "Horas trabalhadas", publicar: "Publicar missões", perfil: "Perfil e cursos", contas: "Contas e convites", reputacao: "Pontuação e conquistas", seguro: "Seguro", modulos: "Partes do aplicativo", gateway: "Dinheiro automático" };
+/** Só o dono da equipe troca, e com a senha. */
+export const SO_DONO = ["MODO_FINANCEIRO", "COBRANCA_TAXA", "GATEWAY_TESTE_VALE_H", "GATEWAY_ANTIGA_DIAS", "GATEWAY_AVISA_DIAS", "TARIFA_GATEWAY", "SAIDA_TENTA_MIN"];
 export const VALE = {
   missao: "Vale para as missões publicadas depois da troca. As já publicadas continuam como estavam.",
   reserva: "Vale para as reservas feitas depois da troca. As já feitas continuam como estavam.",
@@ -17,6 +22,13 @@ export const VALE = {
   inscricao: "Vale para as inscrições feitas depois da troca. As já feitas continuam como estavam.",
   alerta: "Vale para as suspeitas marcadas depois da troca. As já marcadas continuam como estavam.",
   fatura: "Vale para as faturas fechadas depois da troca.",
+  pontuacao: "Vale na hora para todos, ou só nas missões novas: é a escolha em Troca dos pesos vale para.",
+  cobranca: "Vale para as cobranças geradas depois da troca. As já geradas continuam como estavam.",
+  aceite: "Vale para as trocas de empresa feitas depois. As já feitas continuam como estavam.",
+  exclusao: "Vale para as contas excluídas depois da troca. As já excluídas seguem o prazo do dia da exclusão.",
+  modo: "Vale para o dinheiro que entrar depois da troca. O que já entrou termina no modo em que entrou.",
+  credencial: "Vale para as credenciais trocadas depois. As já trocadas seguem o prazo do dia da troca.",
+  modulo: "Vale na hora para o que é novo. O que já começou termina.",
 };
 const TODOS = ["autonomo", "empresa"], AUTONOMO = ["autonomo"], EMPRESA = ["empresa"];
 const r = (grupo, nome, explica, unidade, vale, publico, definir = false) => ({ grupo, nome, explica, unidade, vale, publico, definir });
@@ -49,6 +61,9 @@ export const CATALOGO = {
   SAIDA_ATE_MIN: r("horas", "Saída depois do fim", "Até quantos minutos depois do fim o check-out ainda vale. Depois disso, a pessoa informa os horários e a loja confere.", "min", "missao", TODOS, true),
   TOLERANCIA_MIN: r("horas", "Tolerância", "Até esta diferença, a pessoa recebe o combinado inteiro.", "min", "missao", TODOS, true),
   EXTRA_MAX_H: r("horas", "Hora extra máxima", "Quanto tempo a mais a loja pode pedir em uma missão.", "h", "missao", TODOS, true),
+  VALOR_HORA_TIPO: r("publicar", "Quem decide o valor da hora", "Fixo: vale o valor da função. Mínimo: a empresa pode pagar mais, nunca menos. Sugerido: a empresa muda como quiser, entre o piso e o teto.", "fixo, mínimo ou sugerido", "missao", EMPRESA, true),
+  VALOR_HORA_PISO: r("publicar", "Piso do valor da hora", "O menor valor por hora quando a empresa decide. Vale antes do adicional. 0 é sem piso.", "R$", "missao", EMPRESA, true),
+  VALOR_HORA_TETO: r("publicar", "Teto do valor da hora", "O maior valor por hora que a empresa pode escolher. Vale antes do adicional. 0 é sem teto.", "R$", "missao", EMPRESA, true),
   HORAS_MIN: r("publicar", "Duração mínima", "A menor duração de uma missão.", "h", "missao", EMPRESA, true),
   HORAS_MAX: r("publicar", "Duração máxima", "A maior duração de uma missão.", "h", "missao", EMPRESA, true),
   VAGAS_MAX: r("publicar", "Lugares por missão", "O máximo de pessoas em uma missão.", "lugares", "missao", EMPRESA, true),
@@ -63,10 +78,62 @@ export const CATALOGO = {
   CONVITE_DIAS: r("contas", "Validade do convite", "Quantos dias o gestor convidado tem para aceitar.", "dias", "convite", EMPRESA, true),
   FRAUDE_BLOQUEIA_CONTA: r("contas", "Suspeita de fraude bloqueia reservas da conta toda", "Sim: a pessoa não faz reserva nova em nenhuma função até a equipe confirmar ou limpar o alerta. Não: só fica sem a função do documento. Só vale quando a equipe marca a suspeita.", "sim ou não", "alerta", []),
   FRAUDE_BLOQUEIA_EMPRESA: r("contas", "Suspeita de fraude em documento de empresa bloqueia publicações novas", "Sim: a empresa não publica missão nova até a equipe limpar o alerta. O que já foi publicado, as horas e os pagamentos continuam. Só vale quando a equipe marca a suspeita.", "sim ou não", "alerta", []),
-  PROCURADOR_PRECISA_PROCURACAO: r("contas", "Procurador precisa de procuração aprovada para publicar", "Sim: quem abriu a conta da empresa com procuração não publica nem aumenta lugares até a equipe aprovar a procuração. Sócio e gestor convidado não dependem dela. O que já foi publicado, as horas e o saldo continuam.", "sim ou não", "agora", []),
+  PROCURADOR_PRECISA_PROCURACAO: r("contas", "Procurador precisa de procuração aprovada para publicar", "Sim: quem abriu a conta da empresa com procuração não publica nem aumenta lugares até a equipe aprovar a procuração. Gestor convidado também espera, se a empresa não tiver sócio com o contrato social aprovado. O sócio não depende dela. O que já foi publicado, as horas e o saldo continuam.", "sim ou não", "agora", []),
   VERIFICACAO_ENTRA_TURMA: r("contas", "Conta em verificação pode se inscrever em curso presencial", "Não: a pessoa só se inscreve depois que a equipe limpar o alerta. Quem já está inscrito não perde o lugar.", "sim ou não", "inscricao", [], true),
   CHAVE_PIX_RECENTE_DIAS: r("contas", "Alerta de chave Pix trocada", "Por quantos dias depois da troca o Pix da pessoa aparece com alerta, para a equipe conferir antes de pagar. A troca feita depois do pedido sempre aparece. 0 deixa só essa.", "dias", "agora", [], true),
+  FATURA_PIX_H: r("dinheiro", "Validade do Pix da fatura", "Por quantas horas o código Pix de uma fatura vale.", "h", "cobranca", EMPRESA, true),
+  BOLETO_DIAS: r("dinheiro", "Prazo do boleto", "Quantos dias, no mínimo, a empresa tem para pagar um boleto gerado agora.", "dias", "cobranca", EMPRESA, true),
+  PAGAMENTO_INFORMADO_DIAS: r("dinheiro", "Espera do pagamento informado", "Quando a empresa diz que já pagou, por quantos dias não dá para gerar outra cobrança da mesma fatura.", "dias", "cobranca", EMPRESA, true),
+  FATURA_AVISA_DIAS: r("dinheiro", "Aviso antes do vencimento", "Quantos dias antes de vencer a empresa recebe o aviso da fatura. 0 avisa só no dia.", "dias", "fatura", EMPRESA, true),
+  FATURA_LIBERADA_DIAS: r("dinheiro", "Folga depois de liberar", "Quando a equipe libera uma empresa com fatura vencida, por quantos dias ela publica antes de um novo bloqueio.", "dias", "fatura", EMPRESA, true),
+  RECARGAS_PRONTAS: r("dinheiro", "Valores prontos de recarga", "Os valores que a tela sugere na recarga. A empresa também pode escrever outro.", "R$", "agora", EMPRESA, true),
+  RECARGA_NA_TELA_DIAS: r("dinheiro", "Recarga antiga na tela", "Por quantos dias uma recarga resolvida ou vencida continua na lista da empresa.", "dias", "agora", EMPRESA, true),
+  LIMITE_AVISO_PCT: r("dinheiro", "Aviso do limite do mês", "Com quantos por cento do limite de gastos do mês a empresa recebe o aviso.", "%", "agora", EMPRESA, true),
+  MADRUGADA_DE_H: r("publicar", "Noite começa", "A partir desta hora a tela sugere o adicional da noite.", "h", "agora", EMPRESA, true),
+  MADRUGADA_ATE_H: r("publicar", "Noite termina", "Missão que começa antes desta hora também recebe a sugestão da noite.", "h", "agora", EMPRESA, true),
+  ADICIONAL_NOITE_PCT: r("publicar", "Adicional sugerido à noite", "A tela sugere o maior adicional da lista que não passe deste.", "%", "agora", EMPRESA, true),
+  ADICIONAL_DOMINGO_PCT: r("publicar", "Adicional sugerido no domingo", "A tela sugere o maior adicional da lista que não passe deste.", "%", "agora", EMPRESA, true),
+  ADICIONAL_FACULTATIVO_PCT: r("publicar", "Adicional sugerido em ponto facultativo", "A tela sugere o maior adicional da lista que não passe deste.", "%", "agora", EMPRESA, true),
+  ADICIONAL_FERIADO_PCT: r("publicar", "Adicional sugerido em feriado", "A tela sugere o maior adicional da lista que não passe deste.", "%", "agora", EMPRESA, true),
+  VAGA_VAZIA_H: r("publicar", "Aviso de lugar vazio", "Quantas horas antes do início a empresa é avisada de que ainda falta gente.", "h", "agora", EMPRESA, true),
+  ATRASOS: r("reserva", "Tempos de atraso", "Os minutos que a pessoa pode escolher para avisar a loja que vai atrasar.", "min", "agora", TODOS, true),
+  PESO_NOTA: r("reputacao", "Peso da nota", "Quantos dos 100 pontos vêm da nota das lojas. Os três pesos precisam somar 100.", "pontos", "pontuacao", AUTONOMO, true),
+  PESO_PRESENCA: r("reputacao", "Peso da presença", "Quantos dos 100 pontos vêm da presença.", "pontos", "pontuacao", AUTONOMO, true),
+  PESO_EXPERIENCIA: r("reputacao", "Peso da experiência", "Quantos dos 100 pontos vêm das missões feitas.", "pontos", "pontuacao", AUTONOMO, true),
+  EXPERIENCIA_MISSOES: r("reputacao", "Missões para a experiência cheia", "Com quantas missões feitas a pessoa ganha todos os pontos da experiência.", "missões", "pontuacao", AUTONOMO, true),
+  PONTUACAO_VALE: r("reputacao", "Troca dos pesos vale para", "Todos: a pontuação de todo mundo muda na hora. Novas: cada missão conta com os pesos do dia em que foi publicada.", "opção", "agora", AUTONOMO, true),
+  SELO_CONFIANCA_NOTA: r("reputacao", "Conquista Confiança: nota", "A nota mínima para ter a conquista.", "estrelas", "missao", AUTONOMO, true),
+  SELO_CONFIANCA_MISSOES: r("reputacao", "Conquista Confiança: missões", "Quantas missões feitas a conquista pede.", "missões", "missao", AUTONOMO, true),
+  SELO_PONTUAL_PCT: r("reputacao", "Conquista Pontual: presença", "A presença mínima para ter a conquista.", "%", "missao", AUTONOMO, true),
+  SELO_PONTUAL_MISSOES: r("reputacao", "Conquista Pontual: missões", "Quantas missões feitas a conquista pede.", "missões", "missao", AUTONOMO, true),
+  META_MISSOES: r("reputacao", "Metas: missões", "Com quantas missões feitas a pessoa ganha cada uma das cinco conquistas. Quem já ganhou não perde.", "missões", "agora", AUTONOMO, true),
+  META_FUNCOES: r("reputacao", "Meta: funções diferentes", "Em quantas funções a pessoa precisa trabalhar. Quem já ganhou não perde.", "funções", "agora", AUTONOMO, true),
+  META_PIX: r("reputacao", "Meta: repasses", "Quantos repasses a pessoa precisa receber. Quem já ganhou não perde.", "repasses", "agora", AUTONOMO, true),
+  META_NOTA: r("reputacao", "Meta: nota", "A nota da conquista Muito bem avaliado. Quem já ganhou não perde.", "estrelas", "agora", AUTONOMO, true),
+  META_CINCO: r("reputacao", "Metas: cinco estrelas", "Quantas avaliações com cinco estrelas para cada uma das duas conquistas. Quem já ganhou não perde.", "avaliações", "agora", AUTONOMO, true),
+  META_CURSOS: r("reputacao", "Metas: cursos", "Quantos cursos concluídos para cada uma das duas conquistas. Quem já ganhou não perde.", "cursos", "agora", AUTONOMO, true),
+  SEGURO_ANTES_H: r("seguro", "Seguro: antes da missão", "Quantas horas antes do início o seguro já vale. Siga a apólice.", "h", "missao", TODOS, true),
+  SEGURO_DEPOIS_H: r("seguro", "Seguro: depois da missão", "Quantas horas depois do fim o seguro ainda vale. Siga a apólice.", "h", "missao", TODOS, true),
+  GUARDA_ACESSO_MESES: r("contas", "Guarda dos registros de acesso", "Por quantos meses o IP e a data dos acessos ficam guardados depois que a pessoa exclui a conta. A lei pede pelo menos 6.", "meses", "exclusao", TODOS, true),
+  RASCUNHO_DIAS: r("contas", "Cadastro abandonado", "Depois de quantos dias sem mexer os dados de um cadastro não enviado são apagados.", "dias", "agora", TODOS, true),
+  AVISO_VALE_H: r("contas", "Aviso atrasado", "Por quantas horas um aviso que não saiu ainda pode ser enviado. Depois disso, ele não vai mais ao celular nem ao e-mail.", "h", "agora", [], true),
+  TROCA_EMPRESA_PEDE_ACEITE: r("contas", "Razão social ou CNPJ novos pedem novo aceite", "Sim: autônomos e empresas aceitam os termos de novo quando a empresa responsável muda. Não: o texto muda, sem pedir aceite.", "sim ou não", "aceite", [], true),
+  MODO_FINANCEIRO: r("gateway", "Modo financeiro", "Manual: a equipe confere o que entra e faz cada Pix. Automático: a Efí recebe e paga sozinha.", "opção", "modo", [], true),
+  COBRANCA_TAXA: r("gateway", "De onde sai a taxa", "Por cima: a empresa paga o valor da pessoa mais a taxa. Descontada: a taxa sai do valor que a pessoa recebe.", "opção", "missao", [], true),
+  GATEWAY_TESTE_VALE_H: r("gateway", "Validade do teste de conexão", "Por quantas horas um teste que deu certo serve para pôr a credencial para valer.", "h", "agora", [], true),
+  GATEWAY_ANTIGA_DIAS: r("gateway", "Credencial antiga ainda lê avisos", "Por quantos dias a credencial trocada continua lendo os avisos da Efí, que podem chegar até 30 dias depois.", "dias", "credencial", [], true),
+  GATEWAY_AVISA_DIAS: r("gateway", "Aviso do certificado", "Quantos dias antes de o certificado vencer os donos recebem um aviso em cada.", "dias", "agora", [], true),
+  TARIFA_GATEWAY: r("gateway", "Quem paga a tarifa da Efí", "Na recarga, a tarifa do gateway sai do Ponto União ou é somada para a empresa. Quem trabalha nunca paga.", "opção", "recarga", [], true),
+  SAIDA_TENTA_MIN: r("gateway", "Nova tentativa de Pix", "De quantos em quantos minutos o sistema tenta de novo quando a Efí para de aceitar os Pix.", "min", "agora", [], true),
+  VIDA_LIGADA: r("modulos", "Vida", "Texto do dia e o que a pessoa guarda nele.", "sim ou não", "modulo", []),
+  COMUNIDADE_LIGADA: r("modulos", "Comunidade", "Conversas entre quem trabalha, pontos e sugestão de dica. Começa desligada. Desligada, o atalho some e ninguém publica nem envia dica; quem já participou ainda lê, apaga e sai.", "sim ou não", "modulo", []),
+  CAMISETA_LIGADA: r("modulos", "Camiseta", "Pedido de camiseta. Desligada, o que já foi pedido segue até a entrega.", "sim ou não", "modulo", []),
+  SEGURO_LIGADO: r("modulos", "Seguro", "Tela e pedidos do seguro. Desligado, quem tem missão publicada antes ainda pode registrar.", "sim ou não", "modulo", []),
+  CURSOS_LIGADOS: r("modulos", "Cursos", "Cursos no aplicativo. Só desliga quando nenhuma função ligada nem missão aberta pedir curso.", "sim ou não", "modulo", []),
+  TURMAS_LIGADAS: r("modulos", "Cursos presenciais", "Inscrição em turma. Desligados, as turmas já marcadas acontecem.", "sim ou não", "modulo", []),
+  ANTECIPACAO_LIGADA: r("modulos", "Antecipação", "Receber antes do dia do repasse. Desligada, o que já foi pedido é pago.", "sim ou não", "modulo", []),
 };
+for (const [regra, c] of Object.entries(CATALOGO)) c.porFuncao = POR_FUNCAO.includes(regra);
 export const NOME_DE = { FUNCOES: "Funções e valor da hora", RECEBER: "Dados para receber" };
 export const NOME_DO_CAMPO = { chave: "Chave Pix", titular: "Titular", banco: "Banco", instrucao: "Instrução" };
 export const MOTIVO_MIN = 3, MOTIVO_MAX = 300;

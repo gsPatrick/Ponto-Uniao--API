@@ -23,10 +23,7 @@ async function tirar(t, contaId, transaction) {
   if (outras.length) await CursoFeito.create({ contaId, curso: meu.curso, origem: "turma", turmaId: outras[0].turmaId, em: outras[0].marcadaEm }, { transaction });
   else await liberarDaCarteira(await carteiraValida(contaId, transaction), transaction);
 }
-function aviso(t, concluiu) {
-  if (!concluiu) return { titulo: "Corrigimos a sua presença", texto: `${t.nome}: a conclusão foi desmarcada. Se for engano, fale com o suporte.` };
-  return { titulo: "Curso concluído", texto: t.curso ? `${t.nome}. O curso ${nomeCurso(t.curso)} já está no seu perfil.` : `${t.nome}. Sua presença foi confirmada.` };
-}
+const aviso = (t, concluiu) => ({ modelo: !concluiu ? "turma-desmarcada" : t.curso ? "curso-concluido" : "turma-concluida", dados: { turma: t.nome, ...(t.curso && { curso: nomeCurso(t.curso) }) } });
 /** marca: "presente", "concluiu", "faltou" ou null, que desfaz. Uma pessoa ou várias: vale para todas, ou para nenhuma. */
 export async function marcarTurma(equipe, id, { contas, marca }, ip) {
   await sequelize.transaction(async (transaction) => {
@@ -45,7 +42,7 @@ export async function marcarTurma(equipe, id, { contas, marca }, ip) {
       await Auditoria.create({ contaId: equipe.id, acao: "turma.marcar", alvo: i.contaId, detalhe: { turma: id, de, para: nova, curso: t.curso }, ip, em: agora() }, { transaction });
       if (concluiu) await liberar(t, i.contaId, transaction);
       if (de === "concluiu") await tirar(t, i.contaId, transaction);
-      if (concluiu || de === "concluiu") await avisar({ conta: i.contaId, tipo: "evento", ...aviso(t, concluiu) }, transaction);
+      if (concluiu || de === "concluiu") await avisar({ conta: i.contaId, ...aviso(t, concluiu) }, transaction);
       else await mudou({ conta: i.contaId }, transaction);
     }
   });

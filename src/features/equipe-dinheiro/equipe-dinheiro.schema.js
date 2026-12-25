@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { id, texto } from "../../utils/campos.js";
+import { id, senhaAtual, texto } from "../../utils/campos.js";
 import { diasEntre } from "../../utils/calendario.js";
 import { FASES } from "../saldo/recarga-fase.js";
 import { partes } from "../../utils/paginar.js";
@@ -16,10 +16,11 @@ const filtrosPix = { situacao: z.enum(["falhou", "enviando", "pago", "todas"]).d
 export const repasses = { query: z.object({ ...filtrosPix, ...partes() }) };
 export const repassesCsv = { query: z.object(filtrosPix) };
 const motivoPix = texto(200).min(5, "Diga o que o banco respondeu. A pessoa vai ler.");
-export const devolvido = { ...porId, body: z.strictObject({ motivo: motivoPix }) };
+export const devolvido = { ...porId, body: z.strictObject({ motivo: motivoPix, valor: z.number("Diga quanto voltou.").min(0, "O valor não pode ser negativo.").max(1e6).optional() }) };
 /** O `trocadaEm` do alerta que a equipe conferiu, como veio. */
 const conferido = z.iso.datetime("Mande o horário da troca que você conferiu.").transform((v) => new Date(v));
 export const feito = { ...porId, body: z.strictObject({ conferido: conferido.optional() }) };
+export const assumir = { ...porId, body: z.strictObject({ senha: senhaAtual, motivo }) };
 export const feitos = { body: z.strictObject({ ids: z.array(id).min(1, "Escolha pelo menos um Pix.").max(100, "Marque até 100 de cada vez."), conferidos: z.array(z.strictObject({ id, conferido })).max(100).default([]) }) };
 /** Sem `fase`, todas. `busca`: a empresa. */
 export const recargas = { query: z.object({ fase: z.enum(FASES).optional(), busca: texto(80).default(""), ...partes(50) }) };

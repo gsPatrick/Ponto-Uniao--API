@@ -6,7 +6,7 @@ import { avisar } from "../avisos/avisar.service.js";
 import { comPadroes } from "../avisos/avisos-regras.service.js";
 import { impedimentos, maisPerto, pessoasPorPerto, vagasAbertas } from "../avisos/vaga-perto.service.js";
 import { semAnaliseSql } from "../missoes/em-analise.service.js";
-import { resumoMissao } from "../participacao/missao-textos.service.js";
+import { missaoEscrita } from "../participacao/missao-textos.service.js";
 import { regrasAgora } from "../regras/regras.service.js";
 
 const POR_VEZ = 500, NOVA_HORAS = 24;
@@ -27,7 +27,7 @@ export async function avisarVagasPerto() {
     const fora = await impedimentos(pessoas.map((p) => p.id));
     const achadas = pessoas.map((p) => [p.id, maisPerto(vagas, p, comPadroes(p.preferencias), fora.get(p.id), PERTO_KM)]).filter(([, v]) => v);
     avisados += await cadaUm(achadas, ([conta, v]) => sequelize.transaction((t) => avisar({
-      conta, tipo: "perto", titulo: "Missão perto de você", texto: resumoMissao({ funcao: v.funcao, dia: v.dia, inicioMin: v.inicio_min, duracaoMin: v.duracao_min, fuso: v.fuso }), missao: v.id, chave: `perto:${v.id}:${conta}`,
+      conta, modelo: "perto", dados: { missao: missaoEscrita({ funcao: v.funcao, dia: v.dia, inicioMin: v.inicio_min, duracaoMin: v.duracao_min, fuso: v.fuso }) }, missao: v.id, chave: `perto:${v.id}:${conta}`,
     }, t)));
     if (pessoas.length < POR_VEZ) break;
   }

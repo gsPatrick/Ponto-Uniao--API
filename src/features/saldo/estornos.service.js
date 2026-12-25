@@ -1,5 +1,6 @@
 /** O que voltou para o saldo e, em quem paga por fatura, o que deixou de ser cobrado: `refunded` e `notCharged` do front. */
 import { funcao } from "../../config/funcoes.js";
+import { nomeDaTaxa } from "../conteudo/emissor.service.js";
 import { consulta } from "../faturas/faturas-lista.service.js";
 import { nomesUnidades } from "../faturas/faturas-papel.service.js";
 import { partesCsv, partesDe } from "./saldo-partes.service.js";
@@ -58,5 +59,5 @@ export async function estornosCsv(gestor, { origem = modoDe(gestor.empresa), ...
   const { valores, onde, so } = filtro(gestor, q);
   const [linhas, nomes] = await Promise.all([consulta(`SELECT * FROM (${DE[origem]}) x ${onde} ${so} ORDER BY em DESC, id`, valores), nomesUnidades(gestor.empresaId)]);
   const partes = await partesDoSaldo(origem, linhas);
-  return planilha("Data;Unidade;Motivo;Detalhe;Pessoas;Taxa do Ponto União;Valor", linhas.map((l) => [tela(l).at.replace("T", " "), nomes.get(l.unidade), l.motivo, tela(l).detail, ...partesCsv(partes.get(l.id)), new Valor(l.centavos)]));
+  return planilha(["Data", "Unidade", "Motivo", "Detalhe", "Pessoas", await nomeDaTaxa(), "Valor"], linhas.map((l) => [tela(l).at.replace("T", " "), nomes.get(l.unidade), l.motivo, tela(l).detail, ...partesCsv(partes.get(l.id)), new Valor(l.centavos)]));
 }

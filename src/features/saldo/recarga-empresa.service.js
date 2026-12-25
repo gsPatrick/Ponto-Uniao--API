@@ -1,6 +1,6 @@
 /** O lado da empresa na recarga: "Já paguei", o comprovante e desistir. Nada disso muda o saldo. */
 import { Arquivo, Cobranca, Empresa, sequelize } from "../../models/index.js";
-import { conflito, naoExiste } from "../../utils/app-error.js";
+import { conflito, naoExiste, naoPermitido } from "../../utils/app-error.js";
 import { agora } from "../../utils/relogio.js";
 import { abrir, prepararEnvio } from "../arquivos/arquivos.service.js";
 import { recargaTela } from "../pagamentos/cobrar.service.js";
@@ -22,6 +22,7 @@ export const verRecarga = async (gestor, id) => recargaTela(await achar(gestor, 
 /** Também depois de vencer ou de ser recusada: a pessoa pode ter pago tarde, ou achado o comprovante certo. */
 export const informarRecarga = (gestor, id, sim) => comTrava(gestor, id, (c, transaction) => {
   if (!sim) return faseDe(c) === "conferencia" ? c.update({ informadaEm: null, informadaPor: "" }, { transaction }) : c;
+  if (c.modo === "automatico") throw naoPermitido("pix-na-hora", "Este Pix é confirmado na hora. Não precisa avisar.");
   if (faseDe(c) === "conferencia") return c;
   return c.update({ situacao: "aberta", motivo: "", informadaEm: agora(), informadaPor: gestor.nome }, { transaction });
 });

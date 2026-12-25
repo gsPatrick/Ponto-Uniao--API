@@ -17,7 +17,8 @@ import { mudou } from "../avisos/avisar.service.js";
 import { regrasAgora } from "../regras/regras.service.js";
 
 const PAPEL = "carteira";
-const suspeita = (c) => c.situacao === "recusada" && recusaDe(c.recusa)?.devolve === false;
+/** Motivo que esta cópia da API ainda não leu conta como suspeita: até lá, só o suporte. Vazio: a equipe limpou o alerta. */
+const suspeita = (c) => c.situacao === "recusada" && !!c.recusa && !recusaDe(c.recusa)?.devolve;
 /** A que vale agora: a última aceita, se nada depois dela está em análise ou sob suspeita. Ou null. */
 export async function carteiraValida(contaId, transaction) {
   for (const c of await Carteira.findAll({ where: { contaId }, order: [["enviadaEm", "DESC"]], transaction })) {

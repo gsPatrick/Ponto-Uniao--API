@@ -20,7 +20,10 @@ Taxas, prazos, limites, funções e dados para receber ficam em `regras_versoes`
 |---|---|
 | 409 `regra-mudou` | Outra pessoa salvou depois da `base`. Vem com `versao` e `mudancas` |
 | 422 `nada-mudou` | Os valores são os atuais |
-| 422 `pede-senha`, `senha-incorreta` | Trocar os dados para receber pede a senha de novo |
+| 422 `pede-senha`, `senha-incorreta` | Trocar os dados para receber, ou uma regra só do dono, pede a senha de novo |
+| 403 `so-o-dono` | Regra do dinheiro automático (`soDono: true`) trocada por quem não é dono |
+| 422 `falta-para-ativar`, `nao-liberado` | Ligar o automático, descontar a taxa da pessoa ou passar a tarifa para a empresa: ainda não |
+| 400 `curso-pedido` | Desligar os cursos com função ligada ou missão aberta que pede curso |
 | 400 `dado-invalido` | Fora do limite; `campo` diz qual |
 
 `textosACorrigir` lista só os termos e as dúvidas que a equipe reescreveu com o número à mão. O texto do código usa `{chaves}` e acompanha a regra sozinho.
@@ -43,9 +46,24 @@ regrasDe(missao.regraVersao).EXTRA_MAX_H;                    // registro que já
 | Versão da reserva | Confirmação, cancelamento, faltas, suspensão e prazo para desfazer a falta |
 | O próprio registro | Dia do repasse no ganho, taxa e prazo na antecipação, dados para pagar na recarga, vencimento no convite |
 
+## Pontuação, conquistas e metas
+
+- **Pesos:** nota, presença e experiência somam 100. `PONTUACAO_VALE` diz se a troca vale para todos na hora (`todos`) ou se cada missão conta com os pesos do dia em que foi publicada (`novas`).
+- **Conquistas Confiança e Pontual:** abrem missões. Cada missão segue os critérios da versão dela.
+- **Metas das 16 conquistas:** quando uma sobe, quem já tinha chegado fica com ela, em `conquistas_ganhas`.
+
+## Partes que ligam e desligam
+
+Comunidade, camiseta, seguro, cursos, cursos presenciais, antecipação e Vida. Desligada, a ação nova responde 422 `modulo-desligado`; ver, cancelar e terminar o que começou continuam. A Vida desligada responde 404. A tela lê `COMMUNITY`, `SHIRT`, `INSURANCE`, `COURSES`, `CLASSES`, `ADVANCE` e `LIFE` em `/v1/config`.
+Rota nova de uma parte: `modulo("NOME_DA_REGRA")`, de `middlewares/modulo.js`, depois de `idempotencia`.
+
+## O que não é regra do painel
+
+Fica no código, com o motivo: tentativas e limites por minuto, prazo dos códigos, tamanho de arquivo e senha (segurança); prazo da LGPD, feriados nacionais e o piso de 6 meses dos registros de acesso (lei); fila do celular e dos e-mails (técnica).
+
 ## Regra nova
 
-1. Valor inicial em `config/regras.js`, com `[EX]` se o cliente ainda não confirmou, e nas duas listas do arquivo.
+1. Valor inicial em `config/regras.js`, no grupo `OUTRAS`, com `[EX]` se o cliente ainda não confirmou. Leia `regra.NOME`, dentro da função.
 2. Limites em `equipe-regras.constants.js`.
 3. Nome e explicação em `regras.constants.js`.
 4. No front, `lib/rules.js` e `lib/ruleList.js`.

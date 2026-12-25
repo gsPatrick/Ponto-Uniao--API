@@ -1,6 +1,7 @@
 /** O executor é o que diz se o projeto está bom: um engano aqui esconde todos os outros. */
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { test } from "node:test";
@@ -59,6 +60,19 @@ test("a cópia parada leva a API e o site, e deixa segredo e arquivo pesado de f
   assert.deepEqual(["src/a.js", "src/armazenamento/b.js", ".env.test", "node_modules/x/i.js", "../Ponto-Uniao--FRONT/lib/fee.js"].filter((f) => !tem(f)), []);
   assert.deepEqual([".env", "armazenamento", "../Ponto-Uniao--FRONT/.env.local"].filter(tem), []);
   por("Ponto-Uniao--API/src/c.js"); assert.equal(tem("src/c.js"), false, "arquivo novo no projeto não entra na rodada que já começou");
+});
+// 25/12/2026: o ponto de volta ficou sem src/providers/armazenamento, e a rodada passou porque copiava a pasta de trabalho.
+test("com Git, a cópia leva só o que ele guardaria: código ignorado por engano falta na rodada", (t) => {
+  const casa = mkdtempSync(join(tmpdir(), "ponto-copia-")); t.after(() => rmSync(casa, { recursive: true }));
+  const api = join(casa, "Ponto-Uniao--API"), por = (f, texto = "") => { mkdirSync(join(api, f, ".."), { recursive: true }); writeFileSync(join(api, f), texto); };
+  for (const f of ["src/a.js", "src/apagado.js", "src/armazenamento/b.js", "armazenamento/doc.pdf", ".env", ".env.test", "node_modules/x/i.js"]) por(f);
+  por(".gitignore", "node_modules/\narmazenamento/\n.env\n.env.test\n");
+  for (const args of [["init", "-q"], ["add", "."]]) execFileSync("git", args, { cwd: api });
+  por("src/novo com espaço.js"); rmSync(join(api, "src/apagado.js"));
+  const pasta = join(casa, "rodada"); mkdirSync(pasta);
+  const copia = congelar(`${api}/`, pasta), tem = (f) => existsSync(join(copia, f));
+  assert.deepEqual(["src/a.js", "src/novo com espaço.js", ".env.test", "node_modules/x/i.js"].filter((f) => !tem(f)), []);
+  assert.deepEqual(["src/armazenamento/b.js", "src/apagado.js", "armazenamento", ".env", ".git"].filter(tem), []);
 });
 test("anotar migração nova não troca a soma de uma antiga, nem se ela mudou", (t) => {
   const pasta = mkdtempSync(join(tmpdir(), "ponto-migracoes-")); t.after(() => rmSync(pasta, { recursive: true }));

@@ -1,6 +1,6 @@
 import { Op } from "sequelize";
 import { SESSAO_DIAS } from "../../config/regras.js";
-import { contar } from "../../middlewares/limite.js";
+import { contar, devolverTentativa } from "../../middlewares/limite.js";
 import { Auditoria, ChaveAcesso, Conta, Sessao } from "../../models/index.js";
 import { conflito, naoExiste, naoPermitido } from "../../utils/app-error.js";
 import { conferirSenha } from "../../utils/cripto.js";
@@ -13,9 +13,12 @@ import { tentarEmail } from "../emails/emails.service.js";
 
 /** Pede a senha de novo antes de mexer no que um ladrão de conta mexeria. O passe do rosto ou da digital vale igual. */
 export async function exigirSenha(conta, senha) {
-  await contar(`senha:${conta.id}`, 8, 900);
-  if (senha.startsWith(PASSE) && await gastarPasse(conta.id, senha)) return;
+  const chave = `senha:${conta.id}`;
+  // Conta antes de conferir: muitas tentativas juntas não passam do limite. A certa devolve só a dela; as erradas continuam contando.
+  await contar(chave, 8, 900);
+  if (senha.startsWith(PASSE) && await gastarPasse(conta.id, senha)) return devolverTentativa(chave);
   if (!(await conferirSenha(conta.senhaHash, senha))) throw naoPermitido("senha-incorreta", "Senha incorreta.", { campo: "senha" });
+  await devolverTentativa(chave);
 }
 const abertas = (contaId) => ({ contaId, encerradaEm: null, ultimoAcesso: { [Op.gt]: daqui({ dias: -SESSAO_DIAS }) } });
 /** O que a tela só lê: há chave de acesso? Há outro aparelho com a conta aberta? Muda pelas rotas próprias, nunca em /preferencias. */

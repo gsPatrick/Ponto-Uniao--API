@@ -11,7 +11,7 @@ import { diaPorExtenso } from "../../utils/calendario.js";
 import { agora } from "../../utils/relogio.js";
 import { encerrarTodas } from "../acesso/sessao.service.js";
 import { exigirSenha } from "../conta/seguranca.service.js";
-import { enviouSobAlerta } from "../alertas/alertas.service.js";
+import { enviouSobAlerta, travarUnidades } from "../alertas/alertas.service.js";
 import { sairDasTurmas } from "../turmas/turmas-sair.service.js";
 import { suspensaoAtiva } from "../suspensao/suspensao.service.js";
 import { tentarEmail } from "../emails/emails.service.js";
@@ -23,6 +23,7 @@ async function travar(id, transaction) {
   await Autonomo.findByPk(id, { lock: true, transaction });
   const gestor = await Gestor.findOne({ where: { contaId: id }, transaction });
   if (gestor) await Empresa.findByPk(gestor.empresaId, { lock: transaction.LOCK.NO_KEY_UPDATE, transaction });
+  if (gestor?.vinculo === "socio") await travarUnidades(gestor.empresaId, transaction); // sem ele, os convidados podem depender da procuração
   return { gestor, conta: await Conta.findByPk(id, { lock: true, transaction }) };
 }
 /** O que segura a conta, ou null. `ate` vazio: só a equipe libera. Chamar com a conta travada: quem marca o alerta trava a mesma conta, então o pedido feito antes também espera. */

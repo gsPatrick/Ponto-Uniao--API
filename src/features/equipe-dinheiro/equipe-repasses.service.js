@@ -18,7 +18,7 @@ const dinheiroDe = (l) => ({
   id: l.id, conta: l.conta_id, nome: l.nome, tipo: l.tipo, early: l.tipo === "antecipado", ...(ehCredito(l.id_externo) && { credito: true }), date: l.dia, situacao: l.situacao, motivo: l.motivo,
   total: reais(l.centavos), fee: reais(l.taxa_centavos), missoes: l.missoes, regraVersao: l.regra_versao, chave: l.chave_mascarada, pixTipo: l.pix_tipo, pedidoEm: l.criado_em, pagoEm: l.pago_em, idBanco: l.id_externo,
   ...(l.tipo === "antecipado" && l.situacao === "enviando" && { ate: l.previsto_em, atrasado: !!l.previsto_em && l.previsto_em < agora() }),
-  alerta: verAlerta(l),
+  alerta: verAlerta(l), modo: l.modo, ...(l.devolvido_centavos > 0 && { voltou: reais(l.devolvido_centavos) }), ...(l.devolucao_a_conferir_em && { conferirDevolucao: l.devolucao_a_conferir_em }), ...(l.espera_motivo && { espera: { motivo: l.espera_motivo, desde: l.espera_desde } }),
 });
 async function filtrar({ situacao, tipo, busca, de, ate, alerta }) {
   const valores = { situacao, tipo, de, ate, recente: await desdeRecente() };
@@ -38,10 +38,12 @@ export async function listar(q) {
 }
 /** Tem dinheiro confirmado e nenhuma chave: fica fora do Pix da semana até cadastrar uma. */
 const SEM_CHAVE = "FROM ganhos g JOIN autonomos a ON a.conta_id = g.conta_id WHERE g.repasse_id IS NULL AND a.pix_cifrado IS NULL AND g.centavos > 0";
+/** O que a equipe paga: o do gateway sai sozinho, a não ser que o dono assuma. */
+const DA_EQUIPE = "(modo = 'manual' OR espera_motivo = 'equipe')";
 export async function semana() {
   const [[fila], [antes], semChave, [depois], [alerta]] = await Promise.all([
-    consulta("SELECT count(*)::int AS quantos, coalesce(sum(centavos), 0)::bigint AS centavos, min(dia)::text AS dia FROM repasses WHERE situacao = 'enviando' AND tipo = 'semanal'"),
-    consulta("SELECT count(*)::int AS quantos, coalesce(sum(centavos), 0)::bigint AS centavos, min(previsto_em) AS ate FROM repasses WHERE situacao = 'enviando' AND tipo = 'antecipado'"),
+    consulta(`SELECT count(*)::int AS quantos, coalesce(sum(centavos), 0)::bigint AS centavos, min(dia)::text AS dia FROM repasses WHERE situacao = 'enviando' AND tipo = 'semanal' AND ${DA_EQUIPE}`),
+    consulta(`SELECT count(*)::int AS quantos, coalesce(sum(centavos), 0)::bigint AS centavos, min(previsto_em) AS ate FROM repasses WHERE situacao = 'enviando' AND tipo = 'antecipado' AND ${DA_EQUIPE}`),
     consulta(`SELECT a.conta_id AS conta, a.nome, sum(g.centavos)::bigint AS centavos ${SEM_CHAVE} GROUP BY 1, 2 ORDER BY 3 DESC, 2 LIMIT 100`),
     consulta("SELECT count(DISTINCT g.conta_id)::int AS quantos, coalesce(sum(g.centavos), 0)::bigint AS centavos, min(g.repasse_previsto)::text AS dia FROM ganhos g JOIN autonomos a ON a.conta_id = g.conta_id WHERE g.repasse_id IS NULL AND a.pix_cifrado IS NOT NULL AND NOT EXISTS (SELECT 1 FROM retencoes x WHERE x.ganho_id = g.id AND x.situacao IN ('analise','contestado'))"),
     consulta(`SELECT count(*)::int AS quantos, coalesce(sum(r.centavos), 0)::bigint AS centavos FROM repasses r JOIN autonomos a ON a.conta_id = r.conta_id WHERE r.situacao = 'enviando' AND ${COM_ALERTA}`, { recente: await desdeRecente() }),
@@ -87,7 +89,7 @@ export async function csv(equipe, q, ip) {
   const f = await filtrar(q);
   const linhas = await consulta(`SELECT ${CAMPOS} ${f.de} ORDER BY ${ordem(q.situacao)} LIMIT ${LINHAS_MAX}`, f.valores).then((ls) => ls.map((l) => ({ ...l, alerta: verAlerta(l) })));
   await Auditoria.create({ contaId: equipe.id, acao: "pix.planilha", alvo: "repasses", detalhe: { situacao: q.situacao, tipo: q.tipo, linhas: linhas.length }, ip, em: agora() });
-  return planilha("Pessoa;Tipo;Dia;Chave Pix;Missões;Taxa;Valor do Pix;Situação;Pago em;Motivo;Alerta da chave;Chave trocada em;Trocada por;Chave anterior", linhas.map(({ alerta, ...l }) => [
+  return planilha(["Pessoa", "Tipo", "Dia", "Chave Pix", "Missões", "Taxa", "Valor do Pix", "Situação", "Pago em", "Motivo", "Alerta da chave", "Chave trocada em", "Trocada por", "Chave anterior"], linhas.map(({ alerta, ...l }) => [
     l.nome, TIPO[l.tipo], l.dia, l.chave_mascarada, l.missoes, new Valor(l.taxa_centavos), new Valor(l.centavos), NOME_SITUACAO[l.situacao], l.pago_em ? diaEm(l.pago_em) : "", l.motivo,
     ...(alerta ? [alerta.texto, momentoEm(alerta.trocadaEm).replace("T", " "), alerta.quem === "equipe" ? "Equipe" : "A própria pessoa", alerta.anterior] : ["", "", "", ""]),
   ]));

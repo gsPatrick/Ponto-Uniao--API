@@ -5,8 +5,10 @@ import { cifrarTexto, decifrarTexto } from "../../utils/cripto.js";
 import { digitos } from "../../utils/documentos.js";
 import { fusoDoEstado } from "../../utils/fuso.js";
 import { agora } from "../../utils/relogio.js";
+import { arquivosDe } from "../arquivos/arquivos.service.js";
 import { posicionar } from "../consultas/posicao.service.js";
 import { enviarConvite, novoConvite } from "../convites/convites-criar.service.js";
+import { guardarDoCadastro } from "../documentos/exigencia.service.js";
 import { regrasAgora } from "../regras/regras.service.js";
 
 const linha = (d) => `${d.rua}, ${d.numero}${d.complemento ? `, ${d.complemento}` : ""}, ${d.bairro}, ${d.cidade}, ${d.uf}`;
@@ -48,6 +50,7 @@ export async function concluirCadastro(conta) {
     if (c?.status !== "aprovado") throw naoPermitido("cadastro-pendente", "Seu cadastro ainda não foi aprovado.");
     cep = digitos(c.dados.cep || "");
     const feitos = c.tipo === "autonomo" ? await criarAutonomo(conta, c.dados, transaction) : await criarEmpresa(conta, c.dados, c.cnpj, transaction);
+    await guardarDoCadastro(c, await arquivosDe(conta.id, transaction), transaction);
     await c.update({ status: "concluido", dados: {} }, { transaction }); // o rascunho não fica guardado em dobro
     return feitos;
   });

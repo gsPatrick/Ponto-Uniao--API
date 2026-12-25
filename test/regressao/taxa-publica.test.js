@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
-import { descer, limpar, navegador, novaEmpresa, novaEquipe, novaMissao, novoAutonomo, subir, trocarRegras } from "../apoio/index.js";
+import { descer, limpar, navegador, novaEmpresa, novaEquipe, novaMissao, novoAutonomo, subir, trocarConteudo, trocarRegras } from "../apoio/index.js";
 import { endereco, todasAsRotas } from "../apoio/rotas.js";
 
 before(subir); after(descer); beforeEach(limpar);
@@ -15,9 +15,7 @@ const temTaxa = (corpo) => (JSON.stringify(corpo ?? "") ?? "").replace(/\d{4}-\d
 test("nenhuma rota diz a taxa da empresa a quem não entrou, nem quando a equipe usa {taxa} no texto", async () => {
   await trocarRegras({ TAXA_MISSAO_PCT: TAXA });
   const { n: eq } = await novaEquipe(), loja = await novaEmpresa(), visita = navegador(), vazou = [];
-  const valor = (await eq.get("/v1/equipe/conteudos")).corpo.itens.find((i) => i.chave === "duvidas").valor;
-  valor.empresa[0] = { q: "Tem taxa?", a: "Tem. {taxa}" };
-  const r = await eq.put("/v1/equipe/conteudos/duvidas", { valor }); assert.equal(r.status, 200, JSON.stringify(r.corpo));
+  const r = await trocarConteudo(eq, "duvidas", (valor) => { valor.empresa[0] = { q: "Tem taxa?", a: "Tem. {taxa}" }; return valor; }); assert.equal(r.status, 200, JSON.stringify(r.corpo));
   const abertas = [];
   for (const { metodo, modelo } of todasAsRotas()) {
     const { status, corpo } = await visita[metodo](endereco(modelo), metodo === "get" ? undefined : {});

@@ -41,10 +41,23 @@ async function voltarRegras() {
   });
   esquecerVersoes(); esquecer();
 }
+/** Deixa só os valores iniciais do conteúdo. */
+async function voltarConteudos() {
+  if (!(await M.ConteudoVersao.count({ where: { inicial: false } }))) return;
+  await sequelize.transaction(async (transaction) => {
+    for (const s of ["ALTER TABLE conteudos_versoes DISABLE TRIGGER conteudos_versoes_fixas", "DELETE FROM conteudos_versoes WHERE NOT inicial", "ALTER TABLE conteudos_versoes ENABLE TRIGGER conteudos_versoes_fixas"]) await sequelize.query(s, { transaction });
+  });
+  esquecer();
+}
+/** Como o painel faria, com a senha SENHA quando a chave pede. `mudar` recebe o valor de agora. Devolve a resposta da rota. */
+export async function trocarConteudo(n, chave, mudar, extra = {}) {
+  const { valor, versao } = (await n.get(`/v1/equipe/conteudos/${chave}`)).corpo;
+  return n.put(`/v1/equipe/conteudos/${chave}`, { base: versao, motivo: "teste", valor: typeof mudar === "function" ? mudar(structuredClone(valor)) : mudar, ...extra });
+}
 /** Publica uma versão nova, como o painel faria: trocarRegras({ RESERVA_DIAS: 9 }). Devolve o número dela. */
 export async function trocarRegras(valores) { return (await publicarRegras({ id: null, email: "teste" }, { valores, motivo: "teste" })).versao; }
 /** Estas e as que dependem delas, direto ou por outra. Tabela nova que ficar de fora é acusada em test/integracao/migracoes/limpeza.test.js. */
-const DEPENDENTES = `WITH RECURSIVE t(id) AS (SELECT unnest(ARRAY['emails','contas','empresas','posicoes_cep','limites','auditoria','tarefas','arquivos_apagar']::regclass[])::oid
+const DEPENDENTES = `WITH RECURSIVE t(id) AS (SELECT unnest(ARRAY['emails','contas','empresas','posicoes_cep','limites','auditoria','tarefas','arquivos_apagar','registros_acesso']::regclass[])::oid
   UNION SELECT c.conrelid FROM pg_constraint c JOIN t ON c.confrelid = t.id AND c.contype = 'f') SELECT id::regclass::text AS nome FROM t ORDER BY 1`;
 let tabelas;
 /**
@@ -63,6 +76,7 @@ async function esvaziar() {
 export async function limpar() {
   await esvaziar();
   await voltarRegras();
+  await voltarConteudos();
   await atualizar(); // a limpeza leva junto as trocas da equipe
   enviados.length = 0; simular.erro = null; acertar(); Object.assign(fora, { cepFora: false, cnpjFora: false, cnpjInativo: false, posicaoFora: false, posicoes: {}, perguntas: [] });
 }
@@ -137,7 +151,8 @@ export async function novoGestor(empresa, papel, unidadeId = null) {
   const gestor = await M.Gestor.create({ empresaId: empresa.id, contaId: conta.id, unidadeId, nome: `Gestor ${serie}`, email: conta.email, papel, aceitoEm: agora() });
   return { conta, gestor, n: await entrarComo(conta) };
 }
-export async function novaEquipe() { const conta = await criarConta("equipe"); return { conta, n: await entrarComo(conta) }; }
+/** `dono`: só ele mexe no gateway de pagamento. */
+export async function novaEquipe({ dono = false } = {}) { const conta = await criarConta("equipe"); if (dono) await conta.update({ donoEquipe: true }); return { conta, n: await entrarComo(conta) }; }
 /** `emHoras`: quanto falta para começar (negativo se já começou). `pessoas`: [[conta, situacao, campos]] */
 export async function novaMissao({ empresa, unidade, emHoras = 24, horas = 4, vagas = 2, funcao = "caixa", centavos = 2000, codigo = "123456", pessoas = [], ...extra }) {
   const inicioEm = new Date(Math.floor((agora().getTime() + emHoras * 36e5) / 6e4) * 6e4);

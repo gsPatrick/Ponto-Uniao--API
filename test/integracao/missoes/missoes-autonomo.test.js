@@ -77,7 +77,7 @@ test("o que impede a reserva", async () => {
 });
 test("nota, presença e conquistas saem de uma consulta só", async () => {
   const c = await cena(); const { a } = c;
-  assert.deepEqual(await fichaDe(a.conta.id), { nota: 0, feitas: 0, faltas: 0, presenca: null, cursos: [], conquistas: { confianca: false, pontual: false } });
+  assert.deepEqual(await fichaDe(a.conta.id), { nota: 0, feitas: 0, faltas: 0, presenca: null, cursos: [], conquistas: { confianca: false, pontual: false }, pesos: { nota: 40, presenca: 40, feitas: 20, cheia: 25 } });
   await feitas(c, 9, { notaPessoa: 5 }); await feitas(c, 1, { notaPessoa: 4 });
   const [f, n] = await consultas(() => fichaDe(a.conta.id));
   assert.equal(n, 1); assert.deepEqual([f.nota, f.feitas, f.presenca, f.conquistas], [4.9, 10, 100, { confianca: true, pontual: true }]);
@@ -191,7 +191,7 @@ test("horários: a conta é do servidor, vira a meia-noite e recusa o que não b
   const m = await noite("confirmada"); const mandar = (corpo) => a.n.post(`${M}/${m.id}/horarios`, { reason: "esqueci", ...corpo });
   assert.equal((await mandar({ from: "08:00", to: "10:00" })).corpo.message, "Confira: estes horários não batem com a missão."); assert.equal((await mandar({ from: "22:00", to: "22:00" })).status, 400);
   assert.equal((await mandar({ from: "22:00", to: "02:00", reason: "x" })).corpo.message, "Escolha um motivo."); assert.equal((await mandar({ from: "25:00", to: "02:00" })).status, 400);
-  const r = eu(await mandar({ kind: "saida", from: "21:40", to: "00:30", hours: 80, text: "Fui." })); assert.deepEqual(r.issue, { kind: "entrada", from: "21:40", to: "00:30", hours: 2.5, reason: "esqueci", text: "Fui.", on: diaEm(agora()), stage: "loja" });
+  const r = eu(await mandar({ kind: "saida", from: "21:40", to: "00:30", hours: 80, text: "Fui." })); assert.deepEqual(r.issue, { kind: "entrada", from: "21:40", to: "00:30", hours: 2.5, reason: "esqueci", nome: "Esqueci", text: "Fui.", on: diaEm(agora()), stage: "loja" });
   const e = await Evento.findOne(); assert.deepEqual([e.titulo, e.permissao, e.tipo], ["Confira os horários informados", "horas", "horas"]);
   const saiu = await noite("presente", { entradaEm: inicioEm }); assert.equal(eu(await a.n.post(`${M}/${saiu.id}/horarios`, { from: "22:00", to: "05:00", reason: "outro" })).issue.kind, "saida");
   const futura = await novaMissao({ empresa, unidade, emHoras: 1, pessoas: [[a.conta, "confirmada"]] }); assert.equal((await a.n.post(`${M}/${futura.id}/horarios`, { from: "08:00", to: "09:00", reason: "outro" })).corpo.error, "cedo");
@@ -209,7 +209,7 @@ test("atraso e entrada negada", async () => {
   const m = await nova(1); assert.equal((await a.n.post(`${M}/${m.id}/atraso`, { minutes: 15 })).corpo.message, "Escolha um tempo."); assert.equal(eu(await a.n.post(`${M}/${m.id}/atraso`, { minutes: 20 })).late, 20); await a.n.post(`${M}/${m.id}/atraso`, { minutes: 20 });
   const e = await Evento.findAll(); assert.equal(e.length, 1); assert.equal(e[0].titulo, `${a.autonomo.nome} vai se atrasar`); assert.match(e[0].texto, /Chega cerca de 20 minutos depois\.$/);
   assert.equal((await a.n.post(`${M}/${(await nova(4)).id}/atraso`, { minutes: 20 })).corpo.error, "cedo"); assert.equal((await a.n.post(`${M}/${m.id}/negada`, { reason: "cheio" })).corpo.error, "cedo"); assert.equal((await a.n.post(`${M}/${m.id}/negada`, {})).corpo.message, "Escolha um motivo.");
-  const n = await nova(0); const r = eu(await a.n.post(`${M}/${n.id}/negada`, { reason: "cheio", text: "Falei com o Rui." })); assert.equal(r.status, "barrada"); assert.deepEqual(r.denied, { reason: "cheio", text: "Falei com o Rui.", on: diaEm(agora()), stage: "loja" });
+  const n = await nova(0); const r = eu(await a.n.post(`${M}/${n.id}/negada`, { reason: "cheio", text: "Falei com o Rui." })); assert.equal(r.status, "barrada"); assert.deepEqual(r.denied, { reason: "cheio", nome: "Disseram que o lugar já foi ocupado", text: "Falei com o Rui.", on: diaEm(agora()), stage: "loja" });
   assert.equal((await a.n.post(`${M}/${n.id}/negada`, { reason: "cheio" })).status, 200); assert.equal(await Evento.count(), 2); assert.equal((await a.n.post(`${M}/${n.id}/entrada`, { manual: true })).status, 422);
   assert.equal((await a.n.post(`${M}/${(await nova(-9)).id}/negada`, { reason: "roupa" })).corpo.error, "ja-terminou");
 });
@@ -274,7 +274,7 @@ test("suspensão: ver, justificar e retirar", async () => {
   const { empresa, unidade, a } = await cena(); const S = "/v1/autonomo/suspensao"; assert.deepEqual((await a.n.get(S)).corpo, { pause: null, mission: null }); assert.equal((await a.n.put(`${S}/justificativa`, { reason: "saude" })).corpo.message, "Suas reservas já estão liberadas.");
   const m = await novaMissao({ empresa, unidade, emHoras: -9, pessoas: [[a.conta, "falta"]] }); const hoje = diaEm(agora()); await Suspensao.create({ contaId: a.conta.id, participacaoId: (await parte(m, a)).id, desde: hoje, ate: somarDias(hoje, 3) });
   const v = (await a.n.get(S)).corpo; const { rules, ...pause } = v.pause; assert.deepEqual(rules.PAUSE_DAYS, [1, 3, 7]); assert.deepEqual(pause, { mission: m.id, on: hoje, until: somarDias(hoje, 3), endsAt: instante(somarDias(hoje, 3), 0).toISOString(), kind: "falta", appeal: null }); assert.equal(v.mission.id, m.id);
-  assert.equal((await a.n.put(`${S}/justificativa`, { reason: "x" })).corpo.message, "Escolha um motivo."); const j = await a.n.put(`${S}/justificativa`, { reason: "saude", text: " Fui ao médico. ", on: "1999-01-01" }); assert.deepEqual(j.corpo.pause.appeal, { reason: "saude", text: "Fui ao médico.", on: hoje });
+  assert.equal((await a.n.put(`${S}/justificativa`, { reason: "x" })).corpo.message, "Escolha um motivo."); const j = await a.n.put(`${S}/justificativa`, { reason: "saude", text: " Fui ao médico. ", on: "1999-01-01" }); assert.deepEqual(j.corpo.pause.appeal, { reason: "saude", nome: "Problema de saúde", text: "Fui ao médico.", on: hoje });
   assert.equal((await a.n.delete(`${S}/justificativa`)).corpo.pause.appeal, null); await Suspensao.update({ encerradaEm: agora() }, { where: {} }); assert.equal((await a.n.get(S)).corpo.pause, null);
 });
 test("histórico e base: o que é da pessoa, o que está perto e nada dos outros", async () => {

@@ -7,10 +7,17 @@ function ordenar(v) {
   return v;
 }
 const porItem = { FUNCOES: (l) => Object.fromEntries((l ?? []).map((f) => [f.id, f])), RECEBER: (r) => r ?? {} };
+/** A lista de funções na mesma, só em outra ordem. Com parênteses, não bate com o id de nenhuma. */
+export const ORDEM = "(ordem)";
+function ordemMudou(antes, depois) {
+  const [a, d] = [antes ?? [], depois ?? []].map((l, i, todas) => l.map((f) => f.id).filter((id) => (todas[1 - i] ?? []).some((f) => f.id === id)));
+  return igual(a, d) ? [] : [{ regra: "FUNCOES", item: ORDEM, antes: a, depois: d }];
+}
 export function diferencas(antes, depois) {
   return [...new Set([...Object.keys(antes), ...Object.keys(depois)])].flatMap((regra) => {
     if (!porItem[regra]) return igual(antes[regra], depois[regra]) ? [] : [{ regra, antes: antes[regra] ?? null, depois: depois[regra] ?? null }];
     const [a, d] = [porItem[regra](antes[regra]), porItem[regra](depois[regra])];
-    return [...new Set([...Object.keys(a), ...Object.keys(d)])].filter((item) => !igual(a[item], d[item])).map((item) => ({ regra, item, antes: a[item] ?? null, depois: d[item] ?? null }));
+    const itens = [...new Set([...Object.keys(a), ...Object.keys(d)])].filter((item) => !igual(a[item], d[item])).map((item) => ({ regra, item, antes: a[item] ?? null, depois: d[item] ?? null }));
+    return regra === "FUNCOES" ? [...itens, ...ordemMudou(antes[regra], depois[regra])] : itens;
   });
 }

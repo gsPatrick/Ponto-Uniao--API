@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { autenticar, contaAtiva } from "../../middlewares/autenticar.js";
 import { idempotencia } from "../../middlewares/idempotencia.js";
+import { modulo } from "../../middlewares/modulo.js";
 import { autonomo } from "../../middlewares/perfil.js";
 import { validar } from "../../middlewares/validar.js";
 import { catchAsync } from "../../utils/catch-async.js";
@@ -11,5 +12,5 @@ const pessoa = [autenticar("autonomo"), contaAtiva, autonomo];
 
 export default Router()
   .get("/", pessoa, catchAsync(c.ver))
-  .post("/", pessoa, idempotencia, validar(s.pedir), catchAsync(c.pedir))
+  .post("/", pessoa, idempotencia, modulo("CAMISETA_LIGADA"), validar(s.pedir), catchAsync(c.pedir))
   .delete("/", pessoa, idempotencia, catchAsync(c.cancelar));

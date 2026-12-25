@@ -106,7 +106,8 @@ test("pendências do autônomo, iguais às do front", async () => {
   assert.equal(por[`problema-${outro.id}-outro`].title, "A loja informou outro horário"); assert.equal(por[`analise-${analise.id}-loja`].title, "Horários em análise");
   assert.match(por[`horas-${feita.id}-false`].text, /R\$\s80,00/); assert.match(por[`horas-${paga.id}-true`].text, /R\$\s76,33/); assert.equal(por[`cancelada-${cancelada.id}`].title, "A loja cancelou a missão");
   assert.equal(por[`abriu-${aberta.id}-0`].title, "Abriu um lugar"); assert(!itens.some((x) => x.mission === longe.id)); assert.equal(itens.length, 8);
-  await prefs(a.conta, { lembrete: false, pagamentos: false }); assert.equal((await a.n.get("/v1/avisos")).corpo.itens.length, 5);
+  // Só some a presença: horas e Pix são de dinheiro, e ficam no sino mesmo com a escolha desligada (sino-obrigatorio.test.js).
+  await prefs(a.conta, { lembrete: false, pagamentos: false }); const ficou = (await a.n.get("/v1/avisos")).corpo.itens; assert.equal(ficou.length, 7); assert(!ficou.some((x) => x.id.startsWith("presenca-")));
 });
 test("missão perto só com a posição dos dois lados e as escolhas da pessoa", async () => {
   const { empresa, unidades: [unidade] } = await novaEmpresa(); const a = await novoAutonomo({ latitude: -23.55, longitude: -46.63 });

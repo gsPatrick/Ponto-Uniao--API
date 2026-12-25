@@ -31,6 +31,6 @@ export const porPessoa = (missao) => custoDe(missao, missao.duracaoMin);
 export const comecou = (missao, em) => em >= missao.inicioEm;
 export const acabou = (missao, em) => em >= missao.fimEm;
 /** A loja libera a entrada, pela regra da missão, desde que o check-in abre até o fim da missão. */
-export const entradaAberta = (missao, em) => em.getTime() >= missao.inicioEm.getTime() - regrasDe(missao.regraVersao).ENTRADA_ANTES_MIN * MIN && !acabou(missao, em);
+export const entradaAberta = (missao, em) => em.getTime() >= missao.inicioEm.getTime() - regrasDe(missao.regraVersao, missao.funcao).ENTRADA_ANTES_MIN * MIN && !acabou(missao, em);
 /** Passou da hora de sair e não há check-out. */
-export const semSaida = (missao, p, em) => p.situacao === "presente" && em.getTime() >= missao.inicioEm.getTime() + (combinado(missao, p) + regrasDe(missao.regraVersao).SAIDA_ATE_MIN) * MIN;
+export const semSaida = (missao, p, em) => p.situacao === "presente" && em.getTime() >= missao.inicioEm.getTime() + (combinado(missao, p) + regrasDe(missao.regraVersao, missao.funcao).SAIDA_ATE_MIN) * MIN;

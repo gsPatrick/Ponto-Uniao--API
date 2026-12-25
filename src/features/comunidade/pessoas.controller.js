@@ -1,0 +1,35 @@
+import * as equipe from "./equipe-comunidade.service.js";
+import * as eu from "./participar.service.js";
+import * as pontos from "./pontos.service.js";
+import { resumo as verResumo } from "./resumo.service.js";
+import * as seguranca from "./seguranca.service.js";
+import * as ver from "./ver.service.js";
+
+const p = (req) => req.valido.params, b = (req) => req.valido.body, q = (req) => req.valido.query;
+const foto = (res, { mime, conteudo }) => res.set({ "Content-Type": mime, "Cache-Control": "private, max-age=600", "Content-Security-Policy": "sandbox; default-src 'none'" }).send(conteudo);
+export const minha = async (req, res) => { const m = await ver.minhaComunidade(req.conta); res.json({ ...m, sugestao: m.perfil ? "" : await eu.sugestaoDeNome(req.conta.id) }); };
+export const salvarPerfil = async (req, res) => res.json(await eu.salvarPerfil(req.conta, b(req)));
+export const sair = async (req, res) => res.json(await eu.sair(req.conta));
+export const publicacoes = async (req, res) => res.json(await ver.publicacoes(req.conta, q(req)));
+export const publicacao = async (req, res) => res.json(await ver.publicacao(req.conta, p(req).id));
+export const publicar = async (req, res) => res.status(201).json(await eu.publicar(req.conta, b(req)));
+export const prepararFoto = async (req, res) => res.status(201).json(await eu.prepararFoto(req.conta));
+export const fotoDaPublicacao = async (req, res) => foto(res, await eu.abrirFoto(req.conta, p(req).id));
+export const comentarios = async (req, res) => res.json(await ver.comentarios(req.conta, p(req).id, q(req)));
+export const comentar = async (req, res) => res.status(201).json(await eu.comentar(req.conta, p(req).id, b(req).texto));
+export const darPonto = async (req, res) => res.json(await pontos.darPonto(req.conta, p(req).id));
+export const tirarPonto = async (req, res) => res.json(await pontos.tirarPonto(req.conta, p(req).id));
+export const resumo = async (req, res) => res.json(await verResumo(req.conta));
+export const visitar = async (req, res) => { await pontos.visitar(req.conta); res.status(204).end(); };
+export const apagar = async (req, res) => { await eu.apagar(req.conta, p(req).id); res.status(204).end(); };
+export const perfil = async (req, res) => res.json(await ver.perfilDe(req.conta, p(req).id));
+export const fotoDoPerfil = async (req, res) => foto(res, await eu.abrirRosto(req.conta, p(req).id));
+export const bloquear = async (req, res) => res.json(await seguranca.bloquear(req.conta, p(req).id, true));
+export const desbloquear = async (req, res) => res.json(await seguranca.bloquear(req.conta, p(req).id, false));
+export const denunciar = async (req, res) => { await seguranca.denunciar(req.conta, b(req)); res.status(204).end(); };
+export const contestar = async (req, res) => res.status(201).json(await seguranca.contestar(req.conta, b(req)));
+
+export const fila = async (req, res) => res.json(await equipe.fila(q(req)));
+export const fotoDoItem = async (req, res) => foto(res, await equipe.fotoDoItem(p(req).id));
+export const decidirItem = async (req, res) => res.json(await equipe.decidirItem(req.conta, p(req).id, b(req), req.ip));
+export const decidirPerfil = async (req, res) => res.json(await equipe.decidirPerfil(req.conta, p(req).id, b(req), req.ip));

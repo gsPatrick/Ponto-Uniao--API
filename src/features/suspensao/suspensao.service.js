@@ -6,18 +6,20 @@ import { kmEntre } from "../../utils/distancia.js";
 import { naoPermitido } from "../../utils/app-error.js";
 import { agora } from "../../utils/relogio.js";
 import { diaEm } from "../../utils/tempo.js";
+import { conferirLimite, escolher } from "../conteudo/listas.service.js";
 import { mudou } from "../avisos/avisar.service.js";
 import { paraAutonomo } from "../participacao/missao-formato.service.js";
 import { regrasDaReserva } from "../participacao/regras-da-reserva.service.js";
 import { COM_GENTE } from "../participacao/participacao.service.js";
 
-const comFalta = { model: Participacao, as: "participacao", attributes: ["missaoId"] };
+/** Com a função da missão: ela pode ter regras próprias. */
+export const comFalta = { model: Participacao, as: "participacao", attributes: ["missaoId"], include: { model: Missao, as: "missao", attributes: ["funcao"] } };
 /** A que termina por último entre as que ainda valem. Em `fimEm`, no minuto certo, a pessoa já pode reservar. */
 export const suspensaoAtiva = (contaId, transaction, { motivo } = {}) => Suspensao.findOne({
   where: { contaId, encerradaEm: null, fimEm: { [Op.gt]: agora() }, ...(motivo && { motivo }) }, include: comFalta, order: [["fimEm", "DESC"], ["criadoEm", "DESC"]], transaction,
 });
 /** O `pause` do front. `endsAt` é o fim exato; `kind`, o motivo: "falta" ou "sem-confirmar"; `rules`, as regras da reserva que a causou. `denied` é a última justificativa não aceita, com o motivo da equipe. */
-export const verPausa = (s) => s && { mission: s.participacao?.missaoId ?? null, on: s.desde, until: s.ate, endsAt: s.fimEm.toISOString(), kind: s.motivo, rules: regrasDaReserva(regrasDe(s.regraVersao)), appeal: s.justificativa ?? null, ...(s.recusada && { denied: s.recusada }) };
+export const verPausa = (s) => s && { mission: s.participacao?.missaoId ?? null, on: s.desde, until: s.ate, endsAt: s.fimEm.toISOString(), kind: s.motivo, rules: regrasDaReserva(s.participacao ? regrasDe(s.regraVersao, s.participacao.missao.funcao) : regrasDe(s.regraVersao)), appeal: s.justificativa ?? null, ...(s.recusada && { denied: s.recusada }) };
 
 /** A missão da falta vai junto: ela pode ser antiga e não estar na base. */
 export async function verSuspensao({ conta, autonomo }) {
@@ -36,8 +38,11 @@ async function mudar(contaId, campos) {
     await mudou({ conta: contaId }, transaction);
   });
 }
+/** `nome`: o motivo como estava escrito no dia. */
 export async function justificar(quem, { reason, text }) {
-  await mudar(quem.conta.id, { justificativa: { reason, text, on: diaEm(quem.feito.em) }, recusada: null });
+  const motivo = await escolher("motivos", "falta", reason, { campo: "reason", erro: "Escolha um motivo.", feito: quem.feito });
+  await conferirLimite("justificativa", text, "text", undefined, quem.feito);
+  await mudar(quem.conta.id, { justificativa: { reason: motivo.id, nome: motivo.nome, text, on: diaEm(quem.feito.em) }, recusada: null });
   return verSuspensao(quem);
 }
 export async function retirarJustificativa(quem) {

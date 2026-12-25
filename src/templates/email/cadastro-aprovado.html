@@ -1,22 +1,19 @@
 <!--
-assunto: Seu cadastro foi aprovado
-previa: Está tudo pronto para começar.
 cena: encaixe
 cor: area
-motivo: Você recebeu este e-mail porque fez um cadastro no Ponto União.
 -->
-<h1>{{#nome}}{{nome}}, o{{/nome}}{{^nome}}O{{/nome}} seu lugar está pronto</h1>
-{{#autonomo}}<p>Conferimos o seu cadastro, e ele foi aprovado. Já dá para reservar a sua primeira missão.</p>
+<h1>{{#nome}}[[titulo]]{{/nome}}{{^nome}}[[tituloSemNome]]{{/nome}}</h1>
+{{#autonomo}}<p>[[autonomo]]</p>
 <lista>
-<item>Veja as missões perto de você, com o valor à vista.</item>
-<item>Reserve a que combina com o seu dia.</item>
-<item>Trabalhe e receba por Pix.</item>
+<item>[[autonomoItem1]]</item>
+<item>[[autonomoItem2]]</item>
+<item>[[autonomoItem3]]</item>
 </lista>
-<botao href="{{site}}/autonomo/missoes">Ver missões</botao>{{/autonomo}}
-{{#empresaArea}}<p>Conferimos o cadastro da empresa, e ele foi aprovado. Já dá para publicar a primeira missão.</p>
+<botao href="{{site}}/autonomo/missoes">[[autonomoBotao]]</botao>{{/autonomo}}
+{{#empresaArea}}<p>[[empresa]]</p>
 <lista>
-<item>Escolha a função, o dia e quantas pessoas.</item>
-<item>Acompanhe quem reservou.</item>
-<item>Confirme as horas no fim.</item>
+<item>[[empresaItem1]]</item>
+<item>[[empresaItem2]]</item>
+<item>[[empresaItem3]]</item>
 </lista>
-<botao href="{{site}}/empresa/nova">Publicar missão</botao>{{/empresaArea}}
+<botao href="{{site}}/empresa/nova">[[empresaBotao]]</botao>{{/empresaArea}}

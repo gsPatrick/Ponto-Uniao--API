@@ -17,6 +17,8 @@ export async function enviarEmail(mensagem) {
   if (env.EMAIL_MODO === "registro") return void log.info(`E-mail (não enviado, modo registro)\n  Para: ${mensagem.para}\n  Assunto: ${mensagem.assunto}\n  ${mensagem.texto}`);
   await abrir().enviar({ ...mensagem, ...(await embutirImagens(mensagem.html, env.WEB_ORIGENS[0] ?? "")) });
 }
+/** No modo registro, o e-mail só aparece no log. */
+export const emailLigado = env.EMAIL_MODO === "smtp" || env.teste;
 /** Usuário, senha e servidor certos? Não manda nada. */
 export const conferirEmail = async () => { if (env.EMAIL_MODO === "smtp" && !env.teste) await abrir().conferir(); };
 export const fecharEmail = () => { smtp?.fechar(); smtp = undefined; };

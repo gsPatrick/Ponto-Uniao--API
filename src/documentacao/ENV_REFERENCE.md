@@ -26,6 +26,7 @@ A API confere todas ao subir (`src/config/env.js`) e não sobe se algo estiver e
 | `VAPID_CONTATO` | com as chaves | vazio | `mailto:contato@exemplo.com` | Quem a Apple e o Google procuram se houver problema |
 | `PAGAMENTOS_MODO` | sim, em produção | `simulado` | `simulado`, `manual` | `manual`: o dono recebe e paga pela conta dele e registra no painel. Produção recusa `simulado` |
 | `PAGAMENTOS_SEGREDO` | não | derivado | 32 letras ou mais | Assinatura dos avisos do banco |
+| `API_PUBLICA` | só para o modo automático | vazio | `https://…`, sem barra no fim | Onde esta API atende na internet. A Efí manda os avisos para cá. Vazio: o endereço não é cadastrado e o automático não liga |
 | `ARQUIVOS_PASTA` | não | `./armazenamento` | `/dados/arquivos` | Onde ficam os arquivos cifrados, com `ARQUIVOS_MODO=local` |
 | `ARQUIVOS_MODO` | não | `local` | `local`, `r2` | `r2` guarda no Cloudflare R2 e exige as quatro variáveis abaixo, ou a API não sobe |
 | `R2_ACCOUNT_ID` | com `r2` | vazio | | Código da conta na Cloudflare |

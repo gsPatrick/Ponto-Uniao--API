@@ -33,6 +33,6 @@ export const mudarVinculo = (equipe, id, { vinculo, motivo }, ip) => sequelize.t
   await g.update({ vinculo }, { transaction });
   await Auditoria.create({ contaId: equipe.id, acao: "empresa.vinculo", alvo: empresaId, detalhe: { gestor: id, de, para: vinculo, motivo }, ip, em: agora() }, { transaction });
   const falta = await faltaProcuracao(g, transaction);
-  if (falta) await avisar({ conta: g.contaId, tipo: "evento", titulo: "Precisamos da procuração", texto: falta.texto }, transaction);
+  if (falta) await avisar({ conta: g.contaId, modelo: "procuracao", dados: { explicacao: falta.texto } }, transaction);
   return { id, vinculo, empresa: empresaId, publica: !falta, procuracao: await estadoDaProcuracao(g, transaction) };
 });

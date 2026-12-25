@@ -22,7 +22,7 @@ import { anexosDasContas } from "../suporte/anexos-apagar.service.js";
 import { creditosPendentes } from "../faturas/creditos.service.js";
 import { textoBloqueio } from "../faturas/bloqueio-texto.service.js";
 import { fecharUltima } from "../faturas/fechar-faturas.service.js";
-import { lancar, saldoDe } from "../saldo/saldo-lancar.service.js";
+import { lancar, partesDoSaldo } from "../saldo/saldo-lancar.service.js";
 
 const travar = async (id, transaction) => {
   const empresa = await Empresa.findByPk(id, { lock: transaction.LOCK.NO_KEY_UPDATE, transaction });
@@ -66,7 +66,7 @@ async function pedir(empresaId, contaId, detalhe, ip) {
     // Uma recarga paga depois cairia em uma empresa que não existe mais. A que alguém disse ter pago fica, e o encerramento espera a conferência.
     await Cobranca.update({ situacao: "cancelada" }, { where: { empresaId, faturaId: null, situacao: "aberta", informadaEm: null }, transaction });
     await Auditoria.create({ contaId, acao: "empresa.pedir-encerramento", alvo: empresaId, detalhe, ip }, { transaction });
-    await avisar({ empresa: empresaId, permissao: "conta", tipo: "evento", titulo: "A empresa vai ser encerrada", texto: "Veja o que ainda falta em Conta." }, transaction);
+    await avisar({ empresa: empresaId, permissao: "conta", modelo: "empresa-encerrando" }, transaction);
   });
   return tentar(empresaId);
 }
@@ -131,11 +131,11 @@ export async function registrarDevolucao(equipe, id, { valor, comprovante }, ip)
     if (!empresa.encerramentoPedidoEm) throw naoPermitido("sem-pedido", "Só dá para devolver o saldo de uma empresa que pediu para encerrar.");
     for (const c of await creditosPendentes(id, transaction)) await lancar({ unidadeId: c.unidade, tipo: "estorno", centavos: c.centavos, texto: "Contestação aceita", missaoId: c.missao, chave: `contestacao:${c.id}` }, transaction);
     const saldos = [];
-    for (const u of await Unidade.findAll({ where: { empresaId: id }, order: ["id"], lock: true, transaction })) saldos.push([u.id, await saldoDe(u.id, transaction)]);
+    for (const u of await Unidade.findAll({ where: { empresaId: id }, order: ["id"], lock: true, transaction })) for (const [modo, s] of Object.entries(await partesDoSaldo(u.id, transaction))) saldos.push([u.id, s, modo]);
     const total = saldos.reduce((t, [, s]) => t + s, 0);
     if (total <= 0) throw naoPermitido("sem-saldo", "Esta empresa não tem saldo para devolver.");
     if (total !== Math.round(valor * 100)) throw conflito("valor-diferente", `O saldo a devolver é ${reais(total).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}.`, { campo: "valor" });
-    for (const [unidadeId, s] of saldos) await lancar({ unidadeId, tipo: "devolucao", centavos: -s, texto: "Saldo devolvido", detalhe: comprovante, chave: `devolucao:${unidadeId}:${randomUUID()}`, podeFaltar: true }, transaction);
+    for (const [unidadeId, s, modo] of saldos) await lancar({ unidadeId, modo, tipo: "devolucao", centavos: -s, texto: "Saldo devolvido", detalhe: comprovante, chave: `devolucao:${unidadeId}:${randomUUID()}`, podeFaltar: true }, transaction);
     await Auditoria.create({ contaId: equipe.id, acao: "empresa.devolver-saldo", alvo: id, detalhe: { centavos: total, comprovante }, ip }, { transaction });
   });
   return tentar(id);

@@ -23,7 +23,7 @@ function diferencas(tela, api, fora = {}) {
   });
 }
 /** A tela não espera estes da API na base. Pôr um campo aqui precisa do porquê e de quando a exceção sai: são o que falta para integrar. */
-const FORA = { fotoBase: "a API guarda a foto inteira. Sai quando o front mandar a foto para a API", impedida: "caso de Simular. Sai quando a exclusão ler as pendências da API", appMinimo: "vem de GET /config. Sai quando o front ler /config", turmas: "vem de GET /cursos, com os lugares de agora. Sai quando o front ler as turmas da API", turmasCaso: "caso de Simular. Sai junto com turmas", bloqueioGuardado: "só na demonstração: o servidor guarda o bloqueio e o devolve ao reativar" };
+const FORA = { fotoBase: "a API guarda a foto inteira. Sai quando o front mandar a foto para a API", impedida: "caso de Simular. Sai quando a exclusão ler as pendências da API", appMinimo: "vem de GET /config. Sai quando o front ler /config", turmas: "vem de GET /cursos, com os lugares de agora. Sai quando o front ler as turmas da API", turmasCaso: "caso de Simular. Sai junto com turmas", bloqueadoEm: "só na demonstração: com a API, o texto do dia vem pronto em contaBloqueio", bloqueioGuardado: "só na demonstração: o servidor guarda o bloqueio e o devolve ao reativar" };
 const NO_APARELHO = ["vibrar", "numero", "pushDepois"];
 /** A API só guarda o que a pessoa mexeu, e a tela completa com o padrão. Então: salva cada ajuste da tela e lê de volta. */
 async function ajustesIguais(n, area, tela) {
@@ -53,6 +53,12 @@ test("o que é estado do servidor vem na base e não pode ser gravado como prefe
     for (const [k, v] of Object.entries(SO_LEITURA)) { assert.ok(k in settings, `${area}: falta ${k}`); assert.equal((await n.patch("/v1/conta/preferencias", { [k]: v })).status, 400, `${area}: ${k}`); }
   }
 });
+/** 25/12/2026: a tela passou a ler `enviados`, e a base não mandava. */
+test("empresa: a base diz quais documentos já chegaram, e a tela não grava isso", async () => {
+  const { n } = await novaEmpresa(), { settings } = (await n.get("/v1/empresa/base")).corpo;
+  assert.deepEqual(settings.enviados, Object.entries(settings.documentos).filter(([, estado]) => estado !== "falta").map(([id]) => id));
+  assert.equal((await n.patch("/v1/conta/preferencias", { enviados: ["contrato-social"] })).status, 400);
+});
 test("o padrão dos avisos é o mesmo na tela e na API: quem nunca mexeu recebe o que a tela mostra ligado", () => {
   const tela = { ...companyStore.defaults, ...DEFAULTS };
   assert.deepEqual(Object.entries(PADROES).filter(([k, v]) => tela[k] !== v), []);
@@ -80,8 +86,8 @@ test("dinheiro: próximo Pix, Pix pagos, saldo e faturas com o formato das telas
   assert.deepEqual(diferencas(company.invoices.find((f) => f.status !== "Paga"), dela.company.invoices[0], { items: "vem de GET /empresa/faturas/:id" }), []);
   const { corpo } = await loja.n.get("/v1/empresa/saldo"); assert.deepEqual(diferencas(company.moves.find((m) => m.kind === "recarga"), (corpo.itens ?? corpo.moves)[0]), []);
 });
-test("quem cuida de uma unidade abre a tela com o mesmo formato de quem cuida de tudo", async () => {
-  const loja = await novaEmpresa({ unidades: ["Centro", "Vila"] }), g = await novoGestor(loja.empresa, "gerente", loja.unidades[1].id);
-  const [tudo, parte] = [(await loja.n.get("/v1/empresa/base")).corpo, (await g.n.get("/v1/empresa/base")).corpo];
-  assert.deepEqual(Object.keys(tudo.settings).filter((k) => !(k in parte.settings)), []); assert.deepEqual(Object.keys(tudo).filter((k) => !(k in parte)), []);
+test("quem cuida de uma unidade abre a tela com o mesmo formato de quem cuida de tudo, menos a cobrança que não é dele", async () => {
+  const loja = await novaEmpresa({ unidades: ["Centro", "Vila"] }), quem = async (papel) => (await (await novoGestor(loja.empresa, papel, loja.unidades[1].id)).n.get("/v1/empresa/base")).corpo;
+  const tudo = (await loja.n.get("/v1/empresa/base")).corpo;
+  for (const [papel, faltam] of [["gerente", ["emailFatura", "limite", "pagamento", "pedido", "separar"]], ["financeiro", ["limite"]]]) { const parte = await quem(papel); assert.deepEqual(Object.keys(tudo.settings).filter((k) => !(k in parte.settings)).sort(), faltam, papel); assert.deepEqual(Object.keys(tudo).filter((k) => !(k in parte)), []); }
 });

@@ -6,6 +6,8 @@ import cadastro from "../features/cadastro/cadastro.routes.js";
 import { cepRoutes, cnpjRoutes } from "../features/consultas/consultas.routes.js";
 import conta from "../features/conta/conta.routes.js";
 import convites from "../features/convites/convites.routes.js";
+import avisosPainel from "../features/avisos/avisos-painel.routes.js";
+import emails from "../features/emails/emails.routes.js";
 import equipe from "../features/equipe/equipe.routes.js";
 import missoes from "../features/missoes/missoes.routes.js";
 import autonomoMissoes from "../features/autonomo-missoes/autonomo-missoes.routes.js";
@@ -36,14 +38,18 @@ import biometria, { entradaRoutes } from "../features/biometria/biometria.routes
 import seguro from "../features/seguro/seguro.routes.js";
 import camiseta from "../features/camiseta/camiseta.routes.js";
 import comunidade from "../features/comunidade/comunidade.routes.js";
+import pessoasDaComunidade, { equipeComunidade } from "../features/comunidade/pessoas.routes.js";
 import vida from "../features/vida/vida.routes.js";
 import conteudo from "../features/conteudo/conteudo.routes.js";
+import conteudos from "../features/conteudo/conteudos.routes.js";
 import app from "../features/app/app.routes.js";
 import base from "../features/base/base.routes.js";
 import equipePainel from "../features/equipe-painel/equipe-painel.routes.js";
 import equipeMissoes from "../features/equipe-missoes/equipe-missoes.routes.js";
 import equipeDinheiro from "../features/equipe-dinheiro/equipe-dinheiro.routes.js";
 import equipeApoio from "../features/equipe-apoio/equipe-apoio.routes.js";
+import equipeDonos from "../features/equipe-donos/equipe-donos.routes.js";
+import gateway from "../features/gateway/gateway.routes.js";
 import equipePessoas from "../features/equipe-pessoas/equipe-pessoas.routes.js";
 import equipeTurmas from "../features/equipe-turmas/equipe-turmas.routes.js";
 import regras, { minhasRoutes } from "../features/regras/regras.routes.js";
@@ -97,15 +103,22 @@ export default Router()
   .use("/v1/seguro", seguro)
   .use("/v1/autonomo/camiseta", camiseta)
   .use("/v1/comunidade", comunidade)
+  .use("/v1/comunidade", pessoasDaComunidade)
   .use("/v1", vida)
   .use("/v1/config", conteudo)
   .use("/v1/app", app)
   .use("/v1", base)
   .use("/v1/equipe", regras)
+  .use("/v1/equipe", conteudos)
+  .use("/v1/equipe", emails)
+  .use("/v1/equipe", avisosPainel)
   .use("/v1/regras", minhasRoutes)
   .use("/v1/equipe", equipePainel)
   .use("/v1/equipe", equipeMissoes)
   .use("/v1/equipe", equipeDinheiro)
   .use("/v1/equipe", equipePessoas)
+  .use("/v1/equipe", equipeDonos)
+  .use("/v1/equipe", gateway)
   .use("/v1/equipe", equipeTurmas)
+  .use("/v1/equipe", equipeComunidade)
   .use("/v1/equipe", equipeApoio);

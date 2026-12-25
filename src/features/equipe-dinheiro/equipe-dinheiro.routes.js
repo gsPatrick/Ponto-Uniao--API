@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { autenticar, contaAtiva } from "../../middlewares/autenticar.js";
+import { soDono } from "../../middlewares/dono.js";
 import { idempotencia } from "../../middlewares/idempotencia.js";
 import { validar } from "../../middlewares/validar.js";
 import { catchAsync } from "../../utils/catch-async.js";
@@ -29,6 +30,9 @@ export default Router()
   .post("/dinheiro/repasses/:id/chave", equipe, validar(s.porId), catchAsync(c.mostrarChave))
   .post("/dinheiro/repasses/:id/feito", grava, validar(s.feito), catchAsync(c.feito))
   .post("/dinheiro/repasses/:id/devolvido", grava, validar(s.devolvido), catchAsync(c.devolvido))
+  .post("/dinheiro/repasses/:id/soltar", grava, validar(s.feito), catchAsync(c.soltar))
+  // Sem Idempotency-Key: o corpo leva a senha. Repetir não muda nada.
+  .post("/dinheiro/repasses/:id/assumir", soDono, validar(s.assumir), catchAsync(c.assumir))
   .post("/dinheiro/repasses/:id/reenviar", grava, validar(s.porId), catchAsync(c.reenviar))
   .get("/dinheiro/faturas", equipe, validar(s.faturas), catchAsync(c.faturas))
   .put("/dinheiro/faturas/:id/nota-fiscal", grava, validar(s.notaFiscal), catchAsync(c.notaFiscal))

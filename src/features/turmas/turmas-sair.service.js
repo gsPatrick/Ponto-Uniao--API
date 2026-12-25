@@ -5,10 +5,6 @@ import { agora } from "../../utils/relogio.js";
 import { avisar } from "../avisos/avisar.service.js";
 import { quandoDaTurma } from "./turmas.service.js";
 
-const TEXTO = {
-  "conta-desativada": "A sua conta foi desativada, e o lugar ficou livre para outra pessoa. Se ela voltar, você pode se inscrever de novo, se houver lugar.",
-  exclusao: "Você pediu para excluir a conta, e o lugar ficou livre para outra pessoa.",
-};
 /**
  * Dentro da transação que para a conta, com a linha do autônomo já travada: quem estiver entrando em uma turma espera, e depois não entra.
  * motivo: "conta-desativada" ou "exclusao". por: quem parou a conta. Turma que começou fica como está. Devolve os nomes das turmas.
@@ -22,7 +18,7 @@ export async function sairDasTurmas(contaId, { motivo, por }, ip, transaction) {
   for (const i of lista) {
     await i.update({ situacao: "cancelada", canceladaEm: quando, saida: motivo }, { transaction });
     await Auditoria.create({ contaId: por, acao: "turma.sair", alvo: contaId, detalhe: { turma: i.turmaId, motivo }, ip, em: quando }, { transaction });
-    await avisar({ conta: contaId, tipo: "evento", titulo: `Você saiu da turma ${i.turma.nome}`, texto: `${quandoDaTurma(i.turma)}. ${TEXTO[motivo]}` }, transaction);
+    await avisar({ conta: contaId, modelo: `turma-${motivo}`, dados: { turma: i.turma.nome, quando: quandoDaTurma(i.turma) } }, transaction);
   }
   return lista.map((i) => i.turma.nome);
 }

@@ -4,9 +4,10 @@ import { Missao, Participacao } from "../../models/index.js";
 import { kmEntre } from "../../utils/distancia.js";
 import { agora } from "../../utils/relogio.js";
 import { paraAutonomo } from "../participacao/missao-formato.service.js";
-import { COM_GENTE, FORA, SEM_CULPA } from "../participacao/participacao.service.js";
+import { lerParaAutonomo } from "../participacao/missao-ler.service.js";
+import { FORA, SEM_CULPA } from "../participacao/participacao.service.js";
 import { fichaDe } from "./requisitos.service.js";
-import { buscarVagas } from "./vagas-busca.service.js";
+import { buscarVagas, vagasDaAbertura } from "./vagas-busca.service.js";
 
 const PADRAO = { distancia: "todas", minimo: "0", funcoes: [], dias: [], periodos: [], liberadas: false };
 const BASE_DIAS = 60;
@@ -21,12 +22,7 @@ export const verMissao = (m, autonomo) => paraAutonomo(m, autonomo.contaId, { km
 /** A lista leva só o que o cartão mostra; recado e endereço vêm no detalhe. */
 const resumida = ({ notes, address, ...m }) => m;
 
-/** Uma consulta para as missões e uma para a gente delas, na ordem dos ids. */
-async function abrir(ids, autonomo, formato = verMissao) {
-  if (!ids.length) return [];
-  const achadas = new Map((await Missao.findAll({ where: { id: ids }, include: COM_GENTE })).map((m) => [m.id, m]));
-  return ids.filter((id) => achadas.has(id)).map((id) => formato(achadas.get(id), autonomo));
-}
+const abrir = async (ids, autonomo) => (await lerParaAutonomo(ids, autonomo)).map((m) => verMissao(m, autonomo));
 async function pagina({ conta, autonomo }, filtros, { limite, cursor, contar }) {
   const cursos = filtros.liberadas ? (await fichaDe(conta.id)).cursos : [];
   const { linhas, ...resto } = await buscarVagas({ contaId: conta.id, posicao: autonomo, cursos }, filtros, { limite, cursor, contar });
@@ -64,14 +60,9 @@ async function minhas(conta) {
 }
 /** O `missions` de /autonomo/base: as da pessoa, as marcadas e até 200 vagas por perto. Os outros filtros a tela aplica. */
 export async function missoesDaBase({ conta, autonomo }) {
-  const quem = { contaId: conta.id, posicao: autonomo };
-  const [distancia, sem] = [conta.preferencias.distancia ?? "todas", { contar: false }];
-  const [ids, marcadas, perto] = await Promise.all([
-    minhas(conta),
-    Promise.all(["salva", "avise"].map((lista) => buscarVagas(quem, { ...PADRAO, estado: "todas", ordem: "cedo", lista }, { limite: BASE_VAGAS / 2, ...sem }))),
-    buscarVagas(quem, { ...PADRAO, distancia, estado: "todas", ordem: "perto" }, { limite: BASE_VAGAS, ...sem }),
+  const [ids, vagas] = await Promise.all([
+    minhas(conta), vagasDaAbertura({ contaId: conta.id, posicao: autonomo }, { distancia: conta.preferencias.distancia ?? "todas", marcadas: BASE_VAGAS / 2, perto: BASE_VAGAS }),
   ]);
-  const vagas = [...marcadas.flatMap((x) => x.linhas), ...perto.linhas].map((l) => l.id);
   const daPessoa = new Set(ids);
   const todas = await abrir([...new Set([...ids, ...vagas])], autonomo);
   return todas.map((m) => (daPessoa.has(m.id) ? m : resumida(m)));

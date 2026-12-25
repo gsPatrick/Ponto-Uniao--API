@@ -30,6 +30,8 @@ const schema = z.object({
   VAPID_CONTATO: z.string().regex(/^(mailto:|https:\/\/)/, "comece com mailto: ou https://").or(z.literal("")).default(""),
   // manual: a equipe recebe e paga pela própria conta, e registra no painel.
   PAGAMENTOS_MODO: z.enum(["simulado", "manual"]).default("simulado"),
+  // Onde a API atende na internet. A Efí manda os avisos para cá. Vazio: não dá para cadastrar o endereço, nem ligar o automático.
+  API_PUBLICA: z.string().trim().regex(/^(https:\/\/[a-z0-9.-]+(:\d+)?)?$/, "comece com https:// e termine sem barra").default(""),
   PAGAMENTOS_SEGREDO: z.string().min(32).optional(),
   // local: pasta neste computador. r2: Cloudflare R2, em bucket fechado.
   ARQUIVOS_MODO: z.enum(["local", "r2"]).default("local"),

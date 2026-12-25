@@ -8,6 +8,7 @@ import { reais } from "../../utils/horas.js";
 import { agora } from "../../utils/relogio.js";
 import { diaEm, mesDe } from "../../utils/tempo.js";
 import { gastoDoMes } from "../empresa-missoes/numeros-empresa.service.js";
+import { MES_DO_PIX } from "../ganhos/ganhos-base.service.js";
 import { exigirResponsavel, responde } from "../suporte/quem.service.js";
 import { aceitesDe } from "../termos/termos.service.js";
 import { enviados } from "./documentos.service.js";
@@ -17,7 +18,7 @@ const consultar = (sql, replacements) => sequelize.query(sql, { replacements, ty
 /** Extrato, informe de cada ano, mês a mês, e os últimos comprovantes. */
 async function pagamentos(contaId) {
   const [meses, ultimos] = await Promise.all([
-    consultar("SELECT to_char(dia, 'YYYY-MM') AS mes, count(*)::int AS pix, sum(centavos)::bigint AS centavos FROM repasses WHERE conta_id = :contaId AND situacao = 'pago' GROUP BY 1 ORDER BY 1 DESC", { contaId }),
+    consultar(`SELECT ${MES_DO_PIX} AS mes, count(*)::int AS pix, sum(r.centavos)::bigint AS centavos FROM repasses r WHERE r.conta_id = :contaId AND r.situacao = 'pago' GROUP BY 1 ORDER BY 1 DESC`, { contaId }),
     consultar(`SELECT r.id, r.dia, r.tipo, r.centavos, r.taxa_centavos AS taxa, r.chave_mascarada AS chave, r.id_externo AS banco, (SELECT count(*)::int FROM ganhos g WHERE g.repasse_id = r.id) AS missoes
       FROM repasses r WHERE r.conta_id = :contaId AND r.situacao = 'pago' ORDER BY r.dia DESC, r.criado_em DESC LIMIT ${COMPROVANTES}`, { contaId }),
   ]);

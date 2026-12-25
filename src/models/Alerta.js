@@ -7,6 +7,6 @@ import { sequelize } from "../config/database.js";
  */
 export const Alerta = sequelize.define("Alerta", {
   id: { type: T.UUID, primaryKey: true, defaultValue: T.UUIDV4 },
-  contaId: T.UUID, empresaId: T.UUID, origem: T.TEXT, alvo: T.UUID, doc: { type: T.TEXT, defaultValue: "" }, recusa: T.TEXT, nota: T.TEXT, situacao: { type: T.TEXT, defaultValue: "aberto" },
+  contaId: T.UUID, conteudoVersao: T.INTEGER, empresaId: T.UUID, origem: T.TEXT, alvo: T.UUID, doc: { type: T.TEXT, defaultValue: "" }, recusa: T.TEXT, nota: T.TEXT, situacao: { type: T.TEXT, defaultValue: "aberto" },
   trava: T.BOOLEAN, regraVersao: T.INTEGER, abertoPor: T.UUID, abertoEm: T.DATE, decididoPor: T.UUID, decididoEm: T.DATE, decisaoNota: { type: T.TEXT, defaultValue: "" },
 }, { tableName: "alertas" });

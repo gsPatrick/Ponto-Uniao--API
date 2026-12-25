@@ -14,11 +14,18 @@ import { Cobranca } from "./Cobranca.js";
 import { Codigo } from "./Codigo.js";
 import { Conta } from "./Conta.js";
 import { Contestacao } from "./Contestacao.js";
-import { Conteudo } from "./Conteudo.js";
+import { ConteudoVersao } from "./ConteudoVersao.js";
+import { Comissao } from "./Comissao.js";
+import { CredencialGateway } from "./CredencialGateway.js";
+import { ParecerGateway } from "./ParecerGateway.js";
+import { ComunidadeItem } from "./ComunidadeItem.js";
+import { ComunidadePerfil } from "./ComunidadePerfil.js";
+import { ConquistaGanha } from "./ConquistaGanha.js";
 import { CursoFeito } from "./CursoFeito.js";
 import { Desafio } from "./Desafio.js";
 import { Dica } from "./Dica.js";
 import { Documento } from "./Documento.js";
+import { DocumentoParaTodos } from "./DocumentoParaTodos.js";
 import { Email } from "./Email.js";
 import { Empresa } from "./Empresa.js";
 import { Entrega } from "./Entrega.js";
@@ -39,6 +46,7 @@ import { NotaApp } from "./NotaApp.js";
 import { Participacao } from "./Participacao.js";
 import { Pedido } from "./Pedido.js";
 import { Reacao } from "./Reacao.js";
+import { RegistroAcesso } from "./RegistroAcesso.js";
 import { RegraVersao } from "./RegraVersao.js";
 import { Relacao } from "./Relacao.js";
 import { Repasse } from "./Repasse.js";
@@ -78,7 +86,7 @@ liga(Carteira, Arquivo, "arquivoId", "arquivo"); liga(Documento, Conta, "contaId
 liga(TurmaInscricao, Turma, "turmaId", "turma", "inscricoes");
 
 export {
-  Aceite, Alerta, Anexo, Arquivo, Auditoria, Autonomo, AvisoLido, Cadastro, Camiseta, Carteira, ChaveAcesso, Cobranca, Codigo, Conta, Contestacao, Conteudo, CursoFeito, Desafio, Dica, Documento,
+  Aceite, Alerta, Anexo, Arquivo, Auditoria, Autonomo, AvisoLido, Cadastro, Camiseta, Carteira, ChaveAcesso, Cobranca, Codigo, Comissao, ComunidadeItem, ComunidadePerfil, ConquistaGanha, Conta, Contestacao, ConteudoVersao, CredencialGateway, ParecerGateway, CursoFeito, Desafio, Dica, Documento, DocumentoParaTodos,
   Email, Empresa, Entrega, Evento, Fatura, FaturaItem, Ganho, Gasto, Gestor, Historico, Inscricao, ListaPessoa, Mensagem, Missao, Modelo, Movimento, NotaApp,
-  Participacao, Pedido, Reacao, RegraVersao, Relacao, Repasse, Retencao, Sessao, Suspensao, Turma, TurmaInscricao, Unidade,
+  Participacao, Pedido, Reacao, RegistroAcesso, RegraVersao, Relacao, Repasse, Retencao, Sessao, Suspensao, Turma, TurmaInscricao, Unidade,
 };

@@ -22,7 +22,7 @@ test("dia e hora no fuso da unidade", () => {
   assert.equal(diaCurto("2026-12-25", "2026-12-24"), "Amanhã"); assert.equal(diaCurto("2026-12-28", "2026-12-24"), "Seg, 28/12");
 });
 test("a conta das horas: tolerância, atraso, saída antes e hora extra", () => {
-  const inicioEm = new Date("2026-12-24T12:00:00Z"), m = { inicioEm, duracaoMin: 240, regraVersao: 1 };
+  const inicioEm = new Date("2026-12-24T12:00:00Z"), m = { inicioEm, funcao: "caixa", duracaoMin: 240, regraVersao: 1 };
   const p = (de, ate, extra) => ({ entradaEm: new Date(+inicioEm + de * MIN), saidaEm: new Date(+inicioEm + ate * MIN), ...extra });
   assert.equal(minutosTrabalhados(m, p(-20, 260)), 240, "chegar antes e sair depois não aumenta");
   assert.equal(minutosTrabalhados(m, p(10, 240)), 240, "10 minutos entram na tolerância");

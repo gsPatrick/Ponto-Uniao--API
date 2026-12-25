@@ -15,4 +15,5 @@ export default Router()
   .get("/pessoas/:id/suspeita", equipe, validar(s.porPessoa), catchAsync(c.verEfeito))
   .get("/vinculos", equipe, validar(s.listarVinculos), catchAsync(c.listarVinculos))
   .put("/gestores/:id/vinculo", equipe, idempotencia, validar(s.mudarVinculo), catchAsync(c.mudarVinculo))
+  .post("/registros-de-acesso", equipe, validar(s.verRegistros), catchAsync(c.verRegistros))
   .put("/pessoas/:id/chave-pix", equipe, idempotencia, validar(s.trocarChave), catchAsync(c.trocarChave));

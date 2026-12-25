@@ -26,8 +26,8 @@ export async function listarAlertas({ situacao, conta, busca = "", limite, curso
     consultar(`SELECT count(*)::int AS total ${DE}`),
   ]);
   const por = new Map((await Alerta.findAll({ where: { id: linhas.map((l) => l.id) } })).map((a) => [a.id, a]));
-  return emPartes(linhas.map((l) => {
+  return emPartes(await Promise.all(linhas.map(async (l) => {
     const a = por.get(l.id);
-    return { ...verAlerta(a, l.nome ?? ""), abertoPorEmail: l.abriu ?? "", decididoPorEmail: l.decidiu ?? "", outros: l.outros, solta: a.trava && a.situacao !== "limpo" && !l.outros, ...(a.situacao === "aberto" && { esperaHoras: Math.floor((agora() - a.abertoEm) / 36e5) }) };
-  }), total, { limite, cursor });
+    return { ...(await verAlerta(a, l.nome ?? "")), abertoPorEmail: l.abriu ?? "", decididoPorEmail: l.decidiu ?? "", outros: l.outros, solta: a.trava && a.situacao !== "limpo" && !l.outros, ...(a.situacao === "aberto" && { esperaHoras: Math.floor((agora() - a.abertoEm) / 36e5) }) };
+  })), total, { limite, cursor });
 }

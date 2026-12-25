@@ -10,7 +10,7 @@ const ABERTAS = [
   [/^\/v1\/acesso(\/(?!eu$|sair$).*)?$/, "entrar e criar conta"],
   [/^\/v1\/convites\/:token/, "o segredo está no link"], [/^\/v1\/fotos\/convite\/:token/, "o segredo está no link"],
   [/^\/v1\/(cep|cnpj)\//, "consulta pública, com limite"], [/^\/v1\/config$/, "textos públicos"], [/^\/v1\/avisos\/chave$/, "chave pública do push"],
-  [/^\/v1\/pagamentos\/aviso$/, "o banco assina o pedido"],
+  [/^\/v1\/pagamentos\/aviso$/, "o banco assina o pedido"], [/^\/v1\/pagamentos\/aviso\/:credencial\/:segredo(\/pix)?$/, "o segredo está no endereço que só a Efí tem"],
 ];
 /** A área pelo endereço. Rota nova em /v1/autonomo já nasce proibida para gestor. */
 const DE_QUEM = [[/^\/v1\/(autonomo|missoes)(\/|$)/, "autonomo"], [/^\/v1\/empresa(\/|$)/, "gestor"], [/^\/v1\/equipe(\/|$)/, "equipe"]];

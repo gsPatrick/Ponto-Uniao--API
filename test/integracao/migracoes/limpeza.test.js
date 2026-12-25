@@ -6,7 +6,7 @@ import { descer, limpar, modelos as M, novaEmpresa, novaEquipe, subir, trocarReg
 
 before(async () => { await subir(); await limpar(); }); after(descer);
 /** O que fica de propósito. Tabela nova que não for limpa nem estiver aqui reprova. */
-const FICAM = { migracoes: "quais migrações rodaram", migracoes_conferidas: "a soma de cada migração", regras_versoes: "volta só para a versão 1" };
+const FICAM = { migracoes: "quais migrações rodaram", migracoes_conferidas: "a soma de cada migração", regras_versoes: "volta só para a versão 1", conteudos_versoes: "volta para os valores iniciais" };
 const sql = async (s) => (await M.sequelize.query(s))[0];
 /** A soma das migrações só existe quando o banco passou pelo executor. */
 const esperadas = async () => (await sql(`SELECT relname AS nome FROM pg_class WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace AND relname IN (${Object.keys(FICAM).map((n) => `'${n}'`)})`)).map((t) => t.nome).sort();

@@ -2,6 +2,7 @@ import { Contestacao, Missao, Participacao, sequelize } from "../../models/index
 import { conflito, naoExiste, naoPermitido } from "../../utils/app-error.js";
 import { agora } from "../../utils/relogio.js";
 import { diaEm } from "../../utils/tempo.js";
+import { conferirLimite, escolher } from "../conteudo/listas.service.js";
 
 const doLado = (quem, participacaoId) => ({ tipo: "nota", participacaoId, ...(quem.gestor ? { empresaId: quem.gestor.empresaId } : { contaId: quem.conta.id, empresaId: null }) });
 /** Trava a participação: dois toques em "Enviar" não criam dois pedidos. A avaliação de outra pessoa não existe para quem pergunta. */
@@ -12,7 +13,9 @@ async function acharNota({ conta, gestor }, id, transaction) {
   if (!minha) throw naoExiste("Não encontramos esta avaliação.");
   return p;
 }
-export const contestar = (quem, id, { motivo, texto }) => sequelize.transaction(async (transaction) => {
+export const contestar = (quem, id, { motivo: pedido, texto }) => sequelize.transaction(async (transaction) => {
+  const { nome: motivo } = await escolher("motivos", quem.gestor ? "notaDaLoja" : "nota", pedido, { campo: "motivo", erro: "Escolha um motivo." }, transaction);
+  await conferirLimite("contestacaoDaNota", texto, "texto", transaction);
   const p = await acharNota(quem, id, transaction);
   if (!(quem.gestor ? p.notaLoja : p.notaPessoa)) throw naoExiste("Não encontramos esta avaliação.");
   const antes = await Contestacao.findOne({ where: { ...doLado(quem, id), situacao: ["analise", "aceita", "negada"] }, transaction });

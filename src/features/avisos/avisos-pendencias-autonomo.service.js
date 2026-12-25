@@ -4,39 +4,43 @@ import { contaEmVerificacao } from "../alertas/alertas.service.js";
 import { semAnaliseSql } from "../missoes/em-analise.service.js";
 import { Op, QueryTypes } from "sequelize";
 import { Autonomo, CursoFeito, Missao, Participacao, sequelize } from "../../models/index.js";
+import { juntas } from "../../utils/em-fila.js";
 import { diaMes, proximoRepasse } from "../../utils/calendario.js";
 import { centavosDe, minutosTrabalhados } from "../../utils/horas.js";
 import { agora, daqui } from "../../utils/relogio.js";
 import { emReais } from "../../utils/moeda.js";
 import { diaEm } from "../../utils/tempo.js";
-import { horario, quando } from "../participacao/missao-textos.service.js";
+import { pontosEscritos, pontosNovos } from "../comunidade/pontos.service.js";
+import { conteudoAtual } from "../conteudo/conteudo-atual.service.js";
+import { missaoEscrita, quando } from "../participacao/missao-textos.service.js";
 import { funcao } from "../../config/funcoes.js";
 import { regrasAgora, regrasDe } from "../regras/regras.service.js";
 import { buscarVagas } from "../missoes/vagas-busca.service.js";
 import { SINO_DIAS } from "./avisos.constants.js";
+import { querNoSino } from "./avisos-regras.service.js";
+import { ligado, montarCom, tituloCom } from "./avisos-textos.service.js";
 
-const onde = (m) => `${funcao(m.funcao).nome}, ${quando(m)}, ${horario(m)}`;
 const missaoDe = (v) => ({ id: v.id, funcao: v.funcao, dia: v.dia, inicioMin: v.inicio_min, duracaoMin: v.duracao_min, fuso: v.fuso });
 
 /** Problema da missão; sem `stage`, falta a pessoa informar os horários. */
 function problemaDe(m, p) {
   if (m.canceladaEm) return null;
   if (p.situacao === "analise") return p.acerto;
-  const fim = m.fimEm.getTime() + ((p.extraEstado === "aceita" ? p.extraMin : 0) + regrasDe(m.regraVersao).SAIDA_ATE_MIN) * 6e4;
+  const fim = m.fimEm.getTime() + ((p.extraEstado === "aceita" ? p.extraMin : 0) + regrasDe(m.regraVersao, m.funcao).SAIDA_ATE_MIN) * 6e4;
   if (agora() < fim) return null;
   if (p.situacao === "presente") return { kind: p.manual ? "entrada" : "saida" };
   return ["reservada", "confirmada"].includes(p.situacao) ? { kind: "entrada" } : null;
 }
-function daMissao(m, p, prefs) {
-  const aviso = (id, kind, title, extra = "") => ({ id, kind, title, text: `${onde(m)}${extra}`, mission: m.id });
+function daMissao(m, p, prefs, textos) {
+  const missao = missaoEscrita(m), aviso = (id, kind, modelo, extra = "", escolha) => (ligado(modelo, textos, "sino") && querNoSino(prefs, modelo, escolha) ? { id, kind, title: tituloCom(modelo, { missao }, textos), text: `${missao}${extra}`, mission: m.id } : null);
   const problema = problemaDe(m, p);
-  if (problema && (!problema.stage || problema.stage === "outro")) return aviso(`problema-${m.id}-${problema.stage || "novo"}`, "responder", problema.stage ? "A loja informou outro horário" : problema.kind === "saida" ? "Faltou o check-out" : "Faltou o check-in");
-  if (problema) return aviso(`analise-${m.id}-${problema.stage}`, "analise", "Horários em análise");
-  if (m.canceladaEm) return aviso(`cancelada-${m.id}`, "cancelada", "A loja cancelou a missão");
-  if (prefs.lembrete && p.situacao === "reservada" && m.inicioEm - agora() <= regrasDe(p.regraVersao).CONFIRMA_DE_H * 36e5) return aviso(`presenca-${m.id}`, "presenca", "Confirme sua presença");
-  if (!prefs.pagamentos || p.situacao !== "finalizada") return null;
+  if (problema && (!problema.stage || problema.stage === "outro")) return aviso(`problema-${m.id}-${problema.stage || "novo"}`, "responder", problema.stage ? "outro-horario" : problema.kind === "saida" ? "sem-check-out" : "sem-check-in");
+  if (problema) return aviso(`analise-${m.id}-${problema.stage}`, "analise", "sino-analise");
+  if (m.canceladaEm) return aviso(`cancelada-${m.id}`, "cancelada", "missao-cancelada");
+  if (p.situacao === "reservada" && m.inicioEm - agora() <= regrasDe(p.regraVersao, m.funcao).CONFIRMA_DE_H * 36e5) return aviso(`presenca-${m.id}`, "presenca", "presenca", "", "lembrete");
+  if (p.situacao !== "finalizada") return null;
   const valor = p.valorCentavos ?? centavosDe(minutosTrabalhados(m, p), m.valorHoraCentavos);
-  return aviso(`horas-${m.id}-${!!p.horasOkEm}`, "horas", p.horasOkEm ? "A loja confirmou suas horas" : "A loja está conferindo suas horas", `. ${emReais(valor)}`);
+  return aviso(`horas-${m.id}-${!!p.horasOkEm}`, "horas", p.horasOkEm ? "horas-confirmadas" : "sino-conferindo", `. ${emReais(valor)}`, "pagamentos");
 }
 /** Missões com "avise-me" que abriram um lugar. */
 const abriram = (contaId) => sequelize.query(`SELECT m.id, m.funcao, m.dia, m.inicio_min, m.duracao_min, m.fuso, g.gente FROM listas_pessoa l JOIN missoes m ON m.id = l.missao_id
@@ -44,7 +48,8 @@ const abriram = (contaId) => sequelize.query(`SELECT m.id, m.funcao, m.dia, m.in
   WHERE l.conta_id = :contaId AND l.tipo = 'avise' AND m.cancelada_em IS NULL AND m.inicio_em > :agora AND g.gente < m.vagas AND NOT g.esta AND ${naJanelaSql(":agora")} AND ${semChoqueSql("l.conta_id")}
     AND NOT EXISTS (SELECT 1 FROM relacoes r WHERE r.conta_id = l.conta_id AND r.empresa_id = m.empresa_id AND r.tipo IN ('bloqueado','escondida')) AND ${semAnaliseSql("l.conta_id")}`, { replacements: { contaId, agora: agora() }, type: QueryTypes.SELECT });
 
-async function dinheiro(contaId) {
+async function dinheiro(contaId, textos) {
+  const doPix = (modelo, dados) => { const { titulo: title, texto: text } = montarCom(modelo, dados, textos); return { title, text }; };
   const [d] = await sequelize.query(`SELECT n.pronto, n.previsto, u.dia, u.centavos
     FROM (SELECT 1) x LEFT JOIN LATERAL (SELECT g.repasse_previsto::text AS previsto, sum(g.centavos)::bigint AS pronto FROM ganhos g WHERE g.conta_id = :contaId AND g.repasse_id IS NULL
       AND NOT EXISTS (SELECT 1 FROM retencoes r WHERE r.ganho_id = g.id AND r.situacao <> 'liberado') GROUP BY g.repasse_previsto ORDER BY g.repasse_previsto LIMIT 1) n ON true LEFT JOIN LATERAL (SELECT dia, centavos FROM repasses WHERE conta_id = :contaId AND tipo = 'semanal' AND situacao = 'pago' ORDER BY dia DESC LIMIT 1) u ON true`, { replacements: { contaId }, type: QueryTypes.SELECT });
@@ -52,31 +57,41 @@ async function dinheiro(contaId) {
   // A data é a gravada no ganho. Se já passou, o Pix está atrasado e sai no próximo dia de repasse.
   const hoje = diaEm(agora()), proximo = d.previsto >= hoje ? d.previsto : proximoRepasse(hoje);
   return [
-    { id: `proximo-${proximo}`, kind: "proximo", title: `Próximo Pix em ${diaMes(proximo)}`, text: `${emReais(d.pronto ?? 0)} com as horas já confirmadas.` },
-    ...(d.dia ? [{ id: `pago-${d.dia}`, kind: "pix", title: "Pix enviado", text: `${emReais(d.centavos)} em ${diaMes(d.dia)}.` }] : []),
+    { id: `proximo-${proximo}`, kind: "proximo", ...doPix("sino-proximo-pix", { data: diaMes(proximo), valor: emReais(d.pronto ?? 0) }) },
+    ...(d.dia ? [{ id: `pago-${d.dia}`, kind: "pix", ...doPix("sino-pix", { data: diaMes(d.dia), valor: emReais(d.centavos) }) }] : []),
   ];
 }
 /** A primeira da lista dela. Sem saber onde a pessoa ou a loja está, não dá para dizer "perto". */
-async function perto(contaId, prefs) {
+async function perto(contaId, prefs, textos) {
   const pessoa = await Autonomo.findByPk(contaId, { attributes: ["latitude", "longitude"] });
   if (pessoa?.latitude == null || await contaEmVerificacao(contaId)) return [];
   const cursos = prefs.liberadas ? (await CursoFeito.findAll({ where: { contaId }, raw: true })).map((c) => c.curso) : [];
   const { linhas: [vaga] } = await buscarVagas({ contaId, posicao: pessoa, cursos }, { ...prefs, distancia: prefs.distancia ?? "todas", estado: "abertas", ordem: "perto" }, { limite: 1, contar: false });
   if (vaga?.km == null || vaga.km > (await regrasAgora()).valores.PERTO_KM) return [];
   const v = await Missao.findByPk(vaga.id);
-  return [{ id: `vaga-${v.id}`, kind: "perto", title: "Missão perto de você", text: `${funcao(v.funcao).nome}, ${quando(v)}. ${emReais(centavosDe(v.duracaoMin, v.valorHoraCentavos))}`, mission: v.id }];
+  return [{ id: `vaga-${v.id}`, kind: "perto", title: tituloCom("perto", { missao: missaoEscrita(v) }, textos), text: `${funcao(v.funcao).nome}, ${quando(v)}. ${emReais(centavosDe(v.duracaoMin, v.valorHoraCentavos))}`, mission: v.id }];
 }
-export async function pendenciasAutonomo(conta, prefs) {
-  const [minhas, abertas, pix, vaga] = await Promise.all([
-    Participacao.findAll({
+/** Os pontos que chegaram desde a última visita à Comunidade, em uma linha. O id muda com a conta: ponto novo acende o sino de novo. */
+async function pontos(contaId, textos) {
+  const { n, visto, onde } = (await regrasAgora()).valores.COMUNIDADE_LIGADA ? await pontosNovos(contaId) : { n: 0 };
+  if (!n) return [];
+  const { titulo: title, texto: text } = montarCom("comunidade-pontos", { onde, pontos: pontosEscritos(n) }, textos);
+  return [{ id: `pontos-${visto}-${n}`, kind: "pontos", title, text }];
+}
+/** `fazer`: `juntas` para a tela, `emFila` para a tarefa que entrega. */
+export async function pendenciasAutonomo(conta, prefs, fazer = juntas) {
+  const textos = (await conteudoAtual()).avisos, noSino = (modelo, escolha) => ligado(modelo, textos, "sino") && querNoSino(prefs, modelo, escolha);
+  const [minhas, abertas, pix, vaga, novos] = await fazer([
+    () => Participacao.findAll({
       where: { contaId: conta.id, situacao: { [Op.notIn]: ["saiu", "perdeu", "falta", "barrada"] }, [Op.or]: [{ "$missao.fim_em$": { [Op.gt]: daqui({ dias: -SINO_DIAS }) } }, { situacao: { [Op.ne]: "finalizada" } }] },
       include: { model: Missao, as: "missao", required: true },
       order: [[{ model: Missao, as: "missao" }, "inicioEm", "ASC"]],
     }),
-    abriram(conta.id), prefs.pagamentos ? dinheiro(conta.id) : [], prefs.perto ? perto(conta.id, prefs) : [],
+    () => (noSino("abriu") ? abriram(conta.id) : []), () => (noSino("sino-pix", "pagamentos") ? dinheiro(conta.id, textos) : []), () => (noSino("perto", "perto") ? perto(conta.id, prefs, textos) : []),
+    () => (noSino("comunidade-pontos", "comunidade") ? pontos(conta.id, textos) : []),
   ]);
   return [
-    ...abertas.map((m) => ({ id: `abriu-${m.id}-${m.gente}`, kind: "abriu", title: "Abriu um lugar", text: onde(missaoDe(m)), mission: m.id })),
-    ...minhas.map((p) => daMissao(p.missao, p, prefs)).filter(Boolean), ...vaga, ...pix,
+    ...abertas.map((m) => { const missao = missaoEscrita(missaoDe(m)); return { id: `abriu-${m.id}-${m.gente}`, kind: "abriu", title: tituloCom("abriu", { missao }, textos), text: missao, mission: m.id }; }),
+    ...minhas.map((p) => daMissao(p.missao, p, prefs, textos)).filter(Boolean), ...vaga, ...novos, ...pix,
   ];
 }

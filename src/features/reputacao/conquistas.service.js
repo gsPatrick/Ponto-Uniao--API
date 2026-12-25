@@ -1,34 +1,30 @@
-/** As 16 conquistas de WorkerProfile/badges.js, com as mesmas contas e textos. */
+/** As 16 conquistas. As metas são do painel, e a que a pessoa já ganhou não se perde quando a meta sobe. */
 import { ativas } from "../../config/funcoes.js";
-import { Arquivo, CursoFeito } from "../../models/index.js";
+import { metas } from "../../config/conteudo/metas.js";
+import { regra } from "../../config/regras.js";
+import { Arquivo, ConquistaGanha, CursoFeito } from "../../models/index.js";
 import { PAPEL } from "../fotos/fotos.constants.js";
 import { fichaDe } from "../missoes/requisitos.service.js";
 import { contagens } from "./numeros.service.js";
 import { funcoesLivres } from "./pontuacao.service.js";
 
-const passo = (group, name, text, agora, max) => ({ group, name, text, now: Math.min(agora, max), max, ok: agora >= max, left: `${Math.min(agora, max)} de ${max}` });
-const simNao = (group, name, text, ok, left = "Ainda não") => ({ group, name, text, now: ok ? 1 : 0, max: 1, ok, left });
-
+/** As que são sim ou não: { ok, left }. */
+const outras = (f, foto, autonomo) => ({
+  "Presença certa": [f.feitas > 0 && !f.faltas, f.feitas ? "Com falta" : "Ainda não"],
+  "Muito bem avaliado": [f.nota >= regra.META_NOTA, f.nota ? `Sua nota é ${f.nota.toLocaleString("pt-BR")}` : "Ainda sem nota"],
+  "Rosto conhecido": [foto > 0, "Ainda não"], "Boa apresentação": [!!autonomo.bio && autonomo.experiencias.length > 0, "Ainda não"],
+});
 export async function listarConquistas(autonomo) {
   const contaId = autonomo.contaId;
-  const [f, c, foto, cursos] = await Promise.all([fichaDe(contaId), contagens(contaId), Arquivo.count({ where: { contaId, papel: PAPEL[512], situacao: "pronto" } }), CursoFeito.count({ where: { contaId, origem: ["curso", "turma"] } })]);
-  const itens = [
-    passo("Missões", "Primeira missão", "Uma missão cumprida", f.feitas, 1),
-    passo("Missões", "Dez missões", "Dez missões cumpridas", f.feitas, 10),
-    passo("Missões", "Vinte e cinco", "Vinte e cinco missões cumpridas", f.feitas, 25),
-    passo("Missões", "Cinquenta", "Cinquenta missões cumpridas", f.feitas, 50),
-    passo("Missões", "Cem", "Cem missões cumpridas", f.feitas, 100),
-    passo("Missões", "Faz de tudo", "Missões em três funções diferentes", c.funcoesFeitas, 3),
-    passo("Missões", "Cinco Pix", "Cinco repasses recebidos", c.pixRecebidos, 5),
-    simNao("Reputação", "Presença certa", "Nenhuma falta", f.feitas > 0 && !f.faltas, f.feitas ? "Com falta" : "Ainda não"),
-    simNao("Reputação", "Muito bem avaliado", "Nota 4,8 ou mais", f.nota >= 4.8, f.nota ? `Sua nota é ${f.nota.toLocaleString("pt-BR")}` : "Ainda sem nota"),
-    passo("Reputação", "Dez vezes cinco", "Dez avaliações com cinco estrelas", c.cincoEstrelas, 10),
-    passo("Reputação", "Trinta vezes cinco", "Trinta avaliações com cinco estrelas", c.cincoEstrelas, 30),
-    passo("Aprendizado", "Primeiro curso", "Um curso concluído", cursos, 1),
-    passo("Aprendizado", "Sempre aprendendo", "Três cursos concluídos", cursos, 3),
-    passo("Aprendizado", "Portas abertas", "Todas as funções liberadas", funcoesLivres(f).length, ativas().length),
-    simNao("Perfil", "Rosto conhecido", "Foto de perfil no lugar", foto > 0),
-    simNao("Perfil", "Boa apresentação", "Contou quem é e onde já trabalhou", !!autonomo.bio && autonomo.experiencias.length > 0),
-  ];
+  const [f, c, foto, cursos, ganhas] = await Promise.all([
+    fichaDe(contaId), contagens(contaId), Arquivo.count({ where: { contaId, papel: PAPEL[512], situacao: "pronto" } }), CursoFeito.count({ where: { contaId, origem: ["curso", "turma"] } }),
+    ConquistaGanha.findAll({ where: { contaId }, attributes: ["conquista"], raw: true }).then((l) => new Set(l.map((x) => x.conquista))),
+  ]);
+  const feito = { ...c, feitas: f.feitas, cursos }, simNao = outras(f, foto, autonomo), funcoes = ativas().length;
+  const itens = metas(regra, funcoes).map(({ group, name, text, max, conta, meta }) => {
+    const sim = simNao[name], agora = sim ? Number(sim[0]) : name === "Portas abertas" ? funcoesLivres(f).length : feito[conta], ganha = ganhas.has(meta), ok = ganha || agora >= max;
+    const now = ganha ? max : Math.min(agora, max);
+    return { group, name, text, now, max, ok, left: sim ? sim[1] : `${now} de ${max}` };
+  });
   return { itens, total: itens.length, conquistadas: itens.filter((i) => i.ok).length };
 }

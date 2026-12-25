@@ -6,6 +6,7 @@ import { emPartes } from "../../utils/paginar.js";
 import { agora } from "../../utils/relogio.js";
 import { travarCarteira } from "../pagamentos/pix.service.js";
 import { VALEM } from "./ganhos-base.service.js";
+import { conferirLimite, escolher } from "../conteudo/listas.service.js";
 import { consulta, ganhoTela, retidos } from "./ganhos-lista.service.js";
 
 /** As retiradas somem, como na tela. `id` traz uma só. */
@@ -17,10 +18,12 @@ export async function contestacoes(contaId, { limite = 100, cursor = 0, id = nul
   const itens = linhas.map((l) => ({ id: l.id, pix: l.pix, item: ganhoTela(l), motivo: l.motivo, texto: l.texto, data: l.data, situacao: l.situacao, resposta: l.resposta, credito: l.credito === null ? null : reais(l.credito) }));
   return emPartes(itens, linhas[0]?.total ?? 0, { limite, cursor });
 }
-export async function contestar(contaId, { mission, pix, motivo, texto }) {
+export async function contestar(contaId, { mission, pix, motivo: pedido, texto }) {
   const id = await sequelize.transaction(async (transaction) => {
+    const { nome: motivo } = await escolher("motivos", "ganho", pedido, { campo: "motivo", erro: "Escolha a missão e o motivo." }, transaction);
+    await conferirLimite("contestacaoDoGanho", texto, "texto", transaction);
     await travarCarteira(contaId, transaction);
-    const ganho = await Ganho.findOne({ where: { contaId, missaoId: mission }, include: { model: Repasse, as: "repasse" }, transaction });
+    const ganho = await Ganho.findOne({ where: { contaId, missaoId: mission, ...(pix && { repasseId: pix }) }, order: [[sequelize.literal("volta_de IS NOT NULL"), "ASC"], ["criadoEm", "ASC"]], include: { model: Repasse, as: "repasse" }, transaction });
     if (!ganho || (pix && ganho.repasseId !== pix)) throw naoExiste("Não encontramos este valor.");
     if (!VALEM.includes(ganho.repasse?.situacao)) throw naoPermitido("ainda-nao-pago", "Você pode contestar depois que o Pix deste valor sair.");
     if (await Contestacao.count({ where: { ganhoId: ganho.id, situacao: "analise" }, transaction })) throw conflito("ja-contestado", "Este valor já está em análise.");
@@ -39,6 +42,7 @@ export async function retirar(contaId, id) {
 }
 /** Pode chegar da fila sem internet: vale a hora em que a pessoa escreveu. */
 export async function contestarRetido(contaId, id, text, feito) {
+  await conferirLimite("contestacaoDoGanho", text, "text", undefined, feito);
   await sequelize.transaction(async (transaction) => {
     await travarCarteira(contaId, transaction);
     const r = await Retencao.findOne({ where: { id }, include: { model: Ganho, as: "ganho", where: { contaId } }, transaction });

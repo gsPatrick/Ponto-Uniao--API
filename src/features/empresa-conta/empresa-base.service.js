@@ -1,8 +1,10 @@
+import { pode, veOLimite } from "../../middlewares/perfil.js";
 import { Conta, Gestor, Relacao, Unidade } from "../../models/index.js";
 import { verCnpj } from "../../utils/documentos.js";
 import { reais } from "../../utils/horas.js";
 import { modoDe } from "../../utils/modo.js";
 import { verTelefone } from "../../utils/telefone.js";
+import { textoBloqueio } from "../faturas/bloqueio-texto.service.js";
 import { camposDaFoto } from "../fotos/foto-endereco.service.js";
 
 export const verUnidade = (u) => ({ id: u.id, nome: u.nome, cep: u.cep.replace(/^(\d{5})(\d{3})$/, "$1-$2"), endereco: u.endereco, chegada: u.chegada });
@@ -12,7 +14,11 @@ export const verDados = (e) => ({
   nome: e.nome, razao: e.razao, cnpj: verCnpj(e.cnpj), telefone: verTelefone(e.telefone), email: e.email, segmento: e.segmento, sobre: e.sobre,
   desde: e.desde, procuracao: e.procuracao, conta: e.situacao, contaMotivo: e.motivo, contaOrigem: e.situacao === "bloqueada" ? e.bloqueioOrigem ?? "equipe" : "", encerramentoPedidoEm: e.encerramentoPedidoEm,
 });
-export const verCobranca = (e) => ({ emailFatura: e.emailFatura, pagamento: e.pagamento, pedido: e.pedido, limite: String(reais(e.limiteCentavos)), separar: e.separar, autoHoras: e.autoHoras, modo: modoDe(e) });
+/** Campo que a pessoa não pode ver não vem. A tela trata a falta como "não sei", e nunca como "sem limite". */
+export const verCobranca = (e, gestor) => ({
+  ...(pode(gestor, "dinheiro") && { emailFatura: e.emailFatura, pagamento: e.pagamento, pedido: e.pedido, separar: e.separar }),
+  ...(veOLimite(gestor) && { limite: String(reais(e.limiteCentavos)) }), autoHoras: e.autoHoras, modo: modoDe(e),
+});
 export const comConta = { model: Conta, as: "conta", attributes: ["id", "email", "situacao", "excluidaEm", "exclusaoPedidaEm"] };
 
 /**
@@ -21,15 +27,16 @@ export const comConta = { model: Conta, as: "conta", attributes: ["id", "email",
  */
 export async function empresaBase(gestor) {
   const { empresa, empresaId, unidadeId } = gestor;
-  const [unidades, gestores, relacoes, foto] = await Promise.all([
+  const [unidades, gestores, relacoes, foto, bloqueio] = await Promise.all([
     Unidade.findAll({ where: { empresaId, removidaEm: null, ...(unidadeId && { id: unidadeId }) }, order: [["criadoEm", "ASC"], ["id", "ASC"]] }),
     Gestor.findAll({ where: { empresaId, removidoEm: null }, include: comConta, order: [["criadoEm", "ASC"], ["id", "ASC"]] }),
     Relacao.findAll({ where: { empresaId, tipo: ["favorito", "bloqueado"] }, order: [["criadoEm", "ASC"]] }),
     camposDaFoto({ empresaId }),
+    empresa.situacao === "bloqueada" ? textoBloqueio(empresa) : null,
   ]);
   const ids = (tipo) => relacoes.filter((r) => r.tipo === tipo).map((r) => r.contaId);
   return {
-    quem: gestor.id, ...verDados(empresa), ...foto, ...verCobranca(empresa),
+    quem: gestor.id, ...verDados(empresa), ...(bloqueio && { contaBloqueio: bloqueio }), ...foto, ...verCobranca(empresa, gestor),
     unidades: unidades.map(verUnidade), gestores: gestores.filter((g) => !unidadeId || !g.unidadeId || g.unidadeId === unidadeId).map(verGestor),
     favorites: ids("favorito"), blocked: ids("bloqueado"),
   };

@@ -12,7 +12,7 @@ import { bloqueado } from "../missoes/reserva.service.js";
 import { seguidasNaUnidade } from "../missoes/seguidas-unidade.service.js";
 import { COM_GENTE, dentro, perdeuLugar } from "../participacao/participacao.service.js";
 import { regrasDaReserva } from "../participacao/regras-da-reserva.service.js";
-import { regrasAgora } from "../regras/regras.service.js";
+import { daFuncao, regrasAgora } from "../regras/regras.service.js";
 import { suspensaoAtiva, verPausa } from "../suspensao/suspensao.service.js";
 import { turmaNoHorario } from "../turmas/turmas.service.js";
 
@@ -26,7 +26,7 @@ export async function verDetalhe(quem, id) {
   if (barrada && !perdida) throw naoExiste("Não encontramos esta missão.");
 
   const extra = minha?.extraEstado === "pedida" ? minha.extraMin : 0;
-  const { versao, valores } = await regrasAgora();
+  const regra = await regrasAgora(), versao = regra.versao, valores = daFuncao(regra.valores, m.funcao);
   const [ficha, pausa, marcas, choque, turma, seguidas, mais] = await Promise.all([
     fichaDe(conta.id), suspensaoAtiva(conta.id),
     ListaPessoa.findAll({ where: { contaId: conta.id, missaoId: id }, attributes: ["tipo"] }),

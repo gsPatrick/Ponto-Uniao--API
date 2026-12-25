@@ -6,10 +6,10 @@ import { FUNCOES } from "../../../src/config/funcoes.js";
 import { doDia, hoje as vidaHoje, salvar as salvarVida } from "../../../src/features/vida/vida.service.js";
 import * as vidaSchema from "../../../src/features/vida/vida.schema.js";
 import { adiantar } from "../../../src/utils/relogio.js";
-import { descer, limpar, modelos as M, navegador, novaEmpresa, novaEquipe, novoAutonomo, subir } from "../../apoio/index.js";
+import { descer, limpar, modelos as M, navegador, novaEmpresa, novaEquipe, novoAutonomo, subir, trocarConteudo, trocarRegras } from "../../apoio/index.js";
 import { VERSAO_LEGAL } from "../../../src/config/regras.js";
 
-before(subir); after(descer); beforeEach(limpar);
+before(subir); after(descer); beforeEach(async () => { await limpar(); await trocarRegras({ COMUNIDADE_LIGADA: true }); }); // começa desligada, e aqui se mandam dicas
 
 test("config: tudo da seção 10, público, com versão e 304", async () => {
   const r = await navegador().get("/v1/config");
@@ -21,7 +21,7 @@ test("config: tudo da seção 10, público, com versão e 304", async () => {
   assert.ok(FUNCOES.every((f) => c.cursos.some((x) => x.id === f.id)), "um curso por função");
   assert.equal(c.cursos.find((x) => x.id === "acougue").minutes, 5); assert.equal(c.cursos.find((x) => x.id === "caixa").minutes, 3);
   assert.deepEqual(c.regras.PAUSE_DAYS, [1, 3, 7]); assert.equal(c.regras.DUE_DAY, 28);
-  assert.equal(c.suporte.whatsapp.number, "", "não há número de verdade"); assert.equal(c.seguro.valendo, false);
+  assert.deepEqual([c.contatos.whatsapp, "whatsapp" in c.suporte, "remetente" in c], ["", false, false], "não há número de verdade, nem exemplo, e o remetente é só da equipe"); assert.equal(c.seguro.valendo, false);
   assert.ok(c.seguro.dados.every(([, v]) => v === "Exemplo, a definir"));
   assert.ok(c.legal.textos.termos.title && c.legal.textos["conta-propria"].title); assert.equal(c.legal.versao, VERSAO_LEGAL);
   assert.ok(c.feriados.dias.some((d) => d.name === "Natal")); assert.ok(c.duvidas.trabalhar.length && c.motivos.falta.length === 6);
@@ -38,22 +38,22 @@ test("equipe troca conteúdo: muda a versão, vale nas rotas e volta ao padrão"
   const { n } = await novaEquipe(); const pessoa = await novoAutonomo();
   const antes = await n.get("/v1/config");
   const frases = [{ id: "nova", text: "Texto da equipe." }];
-  const r = await n.put("/v1/equipe/conteudos/frases", { valor: frases });
+  const r = await trocarConteudo(n, "frases", frases);
   assert.equal(r.status, 200); assert.equal(r.corpo.trocado, true);
   const depois = await n.get("/v1/config", { "if-none-match": antes.cabecalhos.get("etag") });
   assert.equal(depois.status, 200); assert.deepEqual(depois.corpo.vida.frases, frases); assert.notEqual(depois.corpo.versao, antes.corpo.versao);
   assert.equal((await vidaHoje(pessoa)).texto.id, "nova");
   assert.equal(await M.Auditoria.count({ where: { acao: "conteudo.trocar", alvo: "frases" } }), 1);
-  assert.equal((await n.delete("/v1/equipe/conteudos/frases")).corpo.trocado, false);
+  assert.equal((await n.delete("/v1/equipe/conteudos/frases", { base: r.corpo.versao, motivo: "voltar" })).corpo.trocado, false);
   assert.equal((await n.get("/v1/config")).corpo.versao, antes.corpo.versao);
   assert.equal((await n.get("/v1/equipe/conteudos")).corpo.itens.length, CHAVES.length);
 });
 test("equipe: chave fora da lista, formato errado, id repetido e curso retirado são recusados", async () => {
   const { n } = await novaEquipe();
-  for (const [chave, valor] of [["termos", {}], ["__proto__", {}], ["constructor", {}], ["frases", []], ["frases", "x"], ["frases", [{ id: "a", text: "1" }, { id: "a", text: "2" }]], ["whatsapp", { number: "abc", sample: "x" }], ["cursos", EDITAVEL.cursos.slice(1)]]) {
-    assert.equal((await n.put(`/v1/equipe/conteudos/${chave}`, { valor })).status, 400, chave);
+  for (const [chave, valor] of [["termos", {}], ["__proto__", {}], ["constructor", {}], ["frases", []], ["frases", "x"], ["frases", [{ id: "a", text: "1" }, { id: "a", text: "2" }]], ["whatsapp", { number: "", sample: "x" }], ["contatos", { ...EDITAVEL.contatos, whatsapp: "abc" }], ["cursos", EDITAVEL.cursos.slice(1)]]) {
+    assert.equal((await n.put(`/v1/equipe/conteudos/${chave}`, { base: 1, motivo: "teste", valor })).status, 400, chave);
   }
-  assert.equal(await M.Conteudo.count(), 0);
+  assert.equal(await M.ConteudoVersao.count({ where: { inicial: false } }), 0);
   const { n: dono } = await novaEmpresa(); const { n: pessoa } = await novoAutonomo();
   for (const x of [dono, pessoa, navegador()]) assert.equal((await x.put("/v1/equipe/conteudos/frases", { valor: [{ id: "a", text: "1" }] })).status, 401);
 });

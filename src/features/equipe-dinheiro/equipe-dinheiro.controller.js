@@ -1,4 +1,5 @@
 import { enviarPlanilha } from "../../utils/planilha.js";
+import { assumir as assumirPix, soltarChave } from "../pagamentos/saida-equipe.service.js";
 import { marcarPixDevolvido, marcarPixFeito } from "../pagamentos/pix-manual.service.js";
 import * as recarga from "../saldo/recarga-conferir.service.js";
 import { adicionarSaldo as adicionar, corrigirSaldo as corrigir } from "../saldo/saldo-equipe.service.js";
@@ -25,7 +26,9 @@ export async function feitos(req, res) {
   const { ids, conferidos } = req.valido.body, vistos = new Map(conferidos.map((c) => [c.id, c.conferido]));
   res.json(await x.emLote(ids, (id) => marcarPixFeito(req.conta, id, req.ip, vistos.get(id))));
 }
-export const devolvido = acao((conta, id, corpo, ip) => marcarPixDevolvido(conta, id, corpo.motivo, ip));
+export const soltar = async (req, res) => res.json(await soltarChave(req.conta, req.valido.params.id, req.valido.body.conferido, req.ip));
+export const assumir = acao(assumirPix);
+export const devolvido = acao((conta, id, corpo, ip) => marcarPixDevolvido(conta, id, corpo.motivo, ip, corpo.valor));
 export const reenviar = async (req, res) => res.json(await p.reenviar(req.conta, req.valido.params.id, req.ip));
 export const faturas = lista(p.faturas);
 export const notaFiscal = acao((conta, id, corpo, ip) => p.notaFiscal(conta, id, corpo.numero, ip));

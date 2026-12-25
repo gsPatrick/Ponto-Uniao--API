@@ -23,8 +23,8 @@ export const decidirNota = (equipe, contestacaoId, { aceita, resposta }, ip = ""
   await Auditoria.create({ contaId: equipe.id, acao: aceita ? "nota.retirar" : "nota.manter", alvo: p.id, detalhe: { lado, ...nota, resposta }, ip, em: agora() }, { transaction });
   const m = await Missao.findByPk(p.missaoId, { include: [{ model: Empresa, as: "empresa" }, { model: Unidade, as: "unidade" }], transaction });
   await avisar({
-    ...(lado === "loja" ? { empresa: c.empresaId, unidade: m.unidadeId, permissao: "conta" } : { conta: p.contaId }), tipo: "evento", missao: m.id, chave: `nota:${c.id}`,
-    titulo: aceita ? "A avaliação foi retirada" : "A avaliação foi mantida", texto: `${detalheMissao(m)}. Veja a resposta ${lado === "loja" ? "em Conta" : "no seu Perfil"}.`,
+    ...(lado === "loja" ? { empresa: c.empresaId, unidade: m.unidadeId, permissao: "conta" } : { conta: p.contaId }), missao: m.id, chave: `nota:${c.id}`,
+    modelo: `nota-${aceita ? "retirada" : "mantida"}${lado === "loja" ? "-loja" : ""}`, dados: { missao: detalheMissao(m) },
   }, transaction);
   return { id: c.id, situacao: c.situacao, resposta: c.resposta };
 });

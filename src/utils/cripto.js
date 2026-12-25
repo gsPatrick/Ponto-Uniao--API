@@ -1,6 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomInt } from "node:crypto";
 import { hash, verify } from "@node-rs/argon2";
 import { env } from "../config/env.js";
+import { log } from "./log.js";
 
 const DADOS = Buffer.from(env.CHAVE_DADOS, "base64");
 const BUSCA = Buffer.from(env.CHAVE_BUSCA, "base64");
@@ -32,4 +33,10 @@ const ARGON = { memoryCost: 19456, timeCost: 2, parallelism: 1 }; // Argon2id, m
 export const guardarSenha = (senha) => hash(senha, ARGON);
 const FALSA = await hash(segredo(), ARGON);
 /** Sem conta, confere contra uma senha falsa: a demora é a mesma. */
-export const conferirSenha = async (guardada, senha) => (await verify(guardada || FALSA, senha)) && !!guardada;
+export async function conferirSenha(guardada, senha) {
+  try { return (await verify(guardada || FALSA, senha)) && !!guardada; } catch (e) {
+    if (e.code !== "InvalidArg") throw e;
+    // O que está no banco não é uma senha guardada: ninguém entra com ela, e a pessoa pode criar outra.
+    log.error("senha guardada em formato inválido"); await verify(FALSA, senha); return false;
+  }
+}

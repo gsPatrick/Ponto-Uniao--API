@@ -13,6 +13,10 @@ export const cnpj = z.string("Digite o CNPJ completo.").max(24, "Digite o CNPJ c
 export const code = z.string("Digite os seis números.").regex(/^\d{6}$/, "Digite os seis números.");
 export const id = z.uuid("Endereço inválido.");
 export const texto = (max) => z.string().trim().max(max, `Use até ${max} letras.`);
+/** Item de uma lista do painel. Aqui só o formato; quem confere a lista é `escolher`, em conteudo/listas.service.js. */
+export const daLista = (erro) => z.string(erro).trim().min(1, erro).max(60, erro);
 /** A lista e a versão mudam com a API no ar: por isso a conferência é na hora. */
 export const funcaoId = z.string("Escolha a função.").refine(ehFuncao, "Escolha a função.");
 export const versaoLegal = z.string("Aceite os termos para continuar.").refine((v) => v === VERSAO_LEGAL, "Os termos mudaram. Atualize a página e leia de novo.");
+/** O dia da saída. Só é pedido quando a missão, com a hora extra, passa de 24 horas. */
+export const outDay = z.iso.date("Escolha o dia da saída.").optional();

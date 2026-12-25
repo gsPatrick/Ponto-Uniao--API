@@ -1,5 +1,5 @@
-/** Motivos que as telas oferecem. O servidor aceita os mesmos: por isso não mudam sem trocar o código. */
-import { ATRASOS } from "../regras.js";
+/** Motivos e opções que as telas oferecem. Mudam no painel (listas.js); aqui estão os iniciais. `reserva` ainda é fixa, e `atrasos` é regra. */
+import { regra } from "../regras.js";
 
 const iguais = (lista) => lista.map((m) => [m, m]);
 export const MOTIVOS = {
@@ -9,7 +9,7 @@ export const MOTIVOS = {
   ganho: iguais(["Horas a menos", "Valor por hora errado", "Missão que falta", "Outro motivo"]),
   fatura: iguais(["Horas a mais", "A pessoa não veio", "Valor errado", "Cobrada duas vezes", "Outro"]),
   nota: iguais(["Não trabalhei neste dia", "A nota foi por engano", "O comentário não é verdade", "Fui tratado mal"]),
-  atrasos: ATRASOS,
+  get atrasos() { return regra.ATRASOS; }, // do painel
 };
 export const OPCOES = {
   gastos: iguais(["Transporte", "Alimentação", "Uniforme", "Celular", "Outro"]),

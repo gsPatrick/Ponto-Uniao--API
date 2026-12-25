@@ -2,10 +2,10 @@
 import { Email, sequelize } from "../../models/index.js";
 import { CONEXOES, enviarEmail, semVolta } from "../../providers/email/index.js";
 import { decifrarTexto } from "../../utils/cripto.js";
-import { montarEmail } from "../../utils/email-html.js";
 import { log } from "../../utils/log.js";
 import { agora, daqui } from "../../utils/relogio.js";
 import { ESPERAS_SEG, LOTE, POSSE_SEG, VOLTAS } from "./emails.constants.js";
+import { montarDaVersao } from "./emails-textos.service.js";
 
 const mudar = (id, campos) => Email.update(campos, { where: { id, situacao: "esperando" } });
 /** Terminou, de um jeito ou de outro: o conteúdo sai do banco. */
@@ -13,11 +13,12 @@ const fechar = (id, situacao, erro = "") => mudar(id, { situacao, erro, conteudo
 /** A resposta do servidor costuma repetir o endereço da pessoa. */
 const semEndereco = (t) => String(t).replace(/[^\s<>]+@[^\s<>]+/g, "…").slice(0, 200);
 
-export async function entregarUm({ id, modelo, conteudoCifrado, tentativas, venceEm }) {
+export async function entregarUm({ id, modelo, conteudoCifrado, tentativas, venceEm, conteudoVersao }) {
   if (venceEm <= agora()) return fechar(id, "vencido");
   try {
     const { para, dados } = JSON.parse(decifrarTexto(conteudoCifrado));
-    await enviarEmail({ id, para, ...montarEmail(modelo, dados) });
+    // Trocaram o texto enquanto ele esperava? Sai com o do dia em que nasceu, que é o que `conteudo_versao` guarda.
+    await enviarEmail({ id, para, ...(await montarDaVersao(modelo, dados, conteudoVersao)) });
   } catch (e) {
     const erro = semEndereco(e.message), fim = semVolta(e) || tentativas > ESPERAS_SEG.length;
     log.warn({ email: id, modelo, tentativas, codigo: e.code, motivo: erro }, fim ? "e-mail não saiu" : "e-mail vai tentar de novo");
@@ -28,7 +29,7 @@ export async function entregarUm({ id, modelo, conteudoCifrado, tentativas, venc
 async function pegar() {
   const [linhas] = await sequelize.query(`UPDATE emails SET tentativas = tentativas + 1, proxima_em = :posse, atualizado_em = now()
     WHERE id IN (SELECT id FROM emails WHERE situacao = 'esperando' AND proxima_em <= :quando ORDER BY proxima_em LIMIT :lote FOR UPDATE SKIP LOCKED)
-    RETURNING id, modelo, conteudo_cifrado AS "conteudoCifrado", tentativas, vence_em AS "venceEm"`, { replacements: { quando: agora(), posse: daqui({ segundos: POSSE_SEG }), lote: LOTE } });
+    RETURNING id, modelo, conteudo_cifrado AS "conteudoCifrado", tentativas, vence_em AS "venceEm", conteudo_versao AS "conteudoVersao"`, { replacements: { quando: agora(), posse: daqui({ segundos: POSSE_SEG }), lote: LOTE } });
   return linhas;
 }
 /** Devolve quantos tratou. */

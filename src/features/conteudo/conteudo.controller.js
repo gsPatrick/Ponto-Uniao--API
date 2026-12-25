@@ -1,7 +1,8 @@
 import { configAtual } from "./conteudo-atual.service.js";
 
-const GUARDAR = "public, max-age=300, stale-while-revalidate=86400";
-/** Igual para todo mundo: o navegador guarda e pergunta só se mudou. O 304 é nosso: com If-None-Match, o fetch manda no-cache e o Express responderia tudo. */
+/** Guarda, mas pergunta sempre: a troca do painel aparece na hora, e o 304 é barato. */
+const GUARDAR = "public, no-cache";
+/** Igual para todo mundo. O 304 é nosso: com If-None-Match, o fetch manda no-cache e o Express responderia tudo. */
 export async function ver(req, res) {
   const config = await configAtual();
   const etag = `"${config.versao}"`;

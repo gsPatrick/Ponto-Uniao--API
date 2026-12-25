@@ -1,6 +1,7 @@
 /** Check-out com o código da loja. */
 import { agora } from "../../utils/relogio.js";
-import { relogio } from "../../utils/relato.js";
+import { comDia, relogio } from "../../utils/relato.js";
+import { diaEm } from "../../utils/tempo.js";
 import { exigir, mudar } from "../participacao/participacao.service.js";
 import { SOZINHO, abertoSozinho, horasDoRelato, novoAcerto } from "./acerto.service.js";
 import { codigoCerto } from "./codigo.service.js";
@@ -11,8 +12,8 @@ import { ondeEstava } from "./onde-estava.service.js";
 /** A entrada que veio da fila foi para análise: a saída, que vem logo atrás, completa o mesmo acerto. */
 async function completar(m, p, ate, registro, transaction) {
   if (!(await abertoSozinho(p, [SOZINHO.entrada], transaction))) return false;
-  const to = relogio(m, ate);
-  await mudar(p, { saidaEm: ate, acerto: { ...p.acerto, to, hours: horasDoRelato(m, p, p.acerto.from, to) } }, { ...registro, acao: SOZINHO.saida }, transaction);
+  const relato = { from: p.acerto.from, to: relogio(m, ate), ...comDia(m, p, diaEm(ate, m.fuso)) };
+  await mudar(p, { saidaEm: ate, acerto: { ...p.acerto, ...relato, hours: horasDoRelato(m, p, relato) } }, { ...registro, acao: SOZINHO.saida }, transaction);
   return true;
 }
 export async function sair(quem, id, { code, posicao }) {
@@ -22,7 +23,7 @@ export async function sair(quem, id, { code, posicao }) {
   return agir(quem, id, async (m, p, transaction) => {
     if (p.saidaEm && ["finalizada", "analise"].includes(p.situacao)) return; // já registrada
     const entrou = p.entradaEm ?? m.inicioEm;
-    const limite = daqui(fimDe(m, p), regrasDe(m.regraVersao).SAIDA_ATE_MIN);
+    const limite = daqui(fimDe(m, p), regrasDe(m.regraVersao, m.funcao).SAIDA_ATE_MIN);
     const naJanela = (t) => t >= entrou && t <= limite;
     // Hora que não cabe na missão não serve: vale o fim combinado, ou agora se ela ainda não acabou.
     const informada = feito.foraDoPrazo ? feito.informado : feito.em;
@@ -34,12 +35,12 @@ export async function sair(quem, id, { code, posicao }) {
     // Quem entrou sem código passa por análise no fim, como a tela avisou na chegada.
     if (certo && !p.manual && !feito.foraDoPrazo && naJanela(feito.em)) {
       await mudar(p, { situacao: "finalizada", saidaEm: feito.em }, { ...registro, acao: "saiu-da-loja" }, transaction);
-      await avisarLoja(m, { tipo: "horas", permissao: "horas", titulo: "Horas para confirmar", chave: `conferir:${p.id}` }, transaction);
+      await avisarLoja(m, { modelo: "horas-para-confirmar", permissao: "horas", chave: `conferir:${p.id}` }, transaction);
       return;
     }
     const reason = !certo || p.manual ? "codigo" : fila ? "celular" : "esqueci";
     const acerto = novoAcerto(m, p, { kind: p.manual ? "entrada" : "saida", de: new Date(Math.max(entrou, m.inicioEm)), ate, reason, text: fila ? "Check-out feito sem internet." : "" });
     const h = await mudar(p, { situacao: "analise", saidaEm: ate, acerto }, { ...registro, acao: SOZINHO.saida }, transaction);
-    await avisarLoja(m, { tipo: "horas", permissao: "horas", titulo: "Confira os horários informados", chave: `acerto:${h.id}` }, transaction);
+    await avisarLoja(m, { modelo: "horarios-informados", permissao: "horas", chave: `acerto:${h.id}` }, transaction);
   });
 }

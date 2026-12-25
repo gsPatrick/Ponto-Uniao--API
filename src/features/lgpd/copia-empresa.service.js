@@ -30,7 +30,7 @@ export async function copiaEmpresa(conta, gestor) {
   const { favorites, blocked, ...configuracoes } = await empresaBase(gestor);
   if (!pode(gestor, "conta")) return {
     gestor: { id: gestor.id, nome: gestor.nome, email: conta.email, papel: gestor.papel }, preferencias: conta.preferencias, unidades: configuracoes.unidades,
-    ...(pode(gestor, "dinheiro") && { cobranca: verCobranca(gestor.empresa), ...(await dinheiro(gestor)) }),
+    ...(pode(gestor, "dinheiro") && { cobranca: verCobranca(gestor.empresa, gestor), ...(await dinheiro(gestor)) }),
   };
   const [apoio, missoes, contas, pessoas] = await Promise.all([
     apoioBase(conta, { gestor }), Missao.findAll({ where: { empresaId: gestor.empresaId }, include: COM_GENTE, order: [["inicioEm", "DESC"]] }), dinheiro(gestor),

@@ -12,10 +12,12 @@ export function criarSmtp({ host, porta, usuario, senha, remetente, resposta }) 
     pool: true, maxConnections: CONEXOES, maxMessages: 50, connectionTimeout: 15e3, greetingTimeout: 15e3, socketTimeout: 45e3,
     disableFileAccess: true, disableUrlAccess: true, // o conteúdo nunca faz o servidor ler arquivo nem abrir endereço
   });
+  // O nome vem do painel; o endereço é do servidor, porque o domínio precisa estar autorizado.
+  const [, nome = "", endereco] = remetente.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/) ?? [null, "", remetente.trim()];
   const dominio = remetente.match(/@([^>\s]+)/)?.[1] ?? "localhost";
   return {
-    enviar: ({ id, para, assunto, texto, html, anexos = [] }) => transporte.sendMail({
-      from: remetente, to: { name: "", address: para }, subject: assunto, text: texto, html, attachments: anexos, ...(resposta && { replyTo: resposta }),
+    enviar: ({ id, para, assunto, texto, html, anexos = [], remetente: quem }) => transporte.sendMail({
+      from: { name: quem?.nome || nome, address: endereco }, to: { name: "", address: para }, subject: assunto, text: texto, html, attachments: anexos, ...((quem?.resposta || resposta) && { replyTo: quem?.resposta || resposta }),
       // A mesma mensagem mandada de novo leva o mesmo número. `Auto-Submitted` evita resposta automática de férias.
       ...(id && { messageId: `<${id}@${dominio}>` }), headers: { "Auto-Submitted": "auto-generated" },
     }),

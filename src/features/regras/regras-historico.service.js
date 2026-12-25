@@ -4,6 +4,7 @@ import { regrasDe } from "../../config/regras-versoes.js";
 import { sequelize } from "../../models/index.js";
 import { carregarRegras } from "../../models/RegraVersao.js";
 import { naoExiste } from "../../utils/app-error.js";
+import { ORDEM } from "../../utils/regras-diferencas.js";
 import { emPartes } from "../../utils/paginar.js";
 import { esconderChave } from "../../utils/pix.js";
 import { CATALOGO, NOME_DE, NOME_DO_CAMPO } from "./regras.constants.js";
@@ -11,7 +12,7 @@ import { CATALOGO, NOME_DE, NOME_DO_CAMPO } from "./regras.constants.js";
 const VALE_DE = { FUNCOES: "missao", RECEBER: "recarga" };
 export function mudancaTela({ regra, item, antes, depois }) {
   const c = CATALOGO[regra], esconde = regra === "RECEBER" && item === "chave";
-  const nome = regra === "FUNCOES" ? `${NOME_DE.FUNCOES}: ${(depois ?? antes).nome}` : regra === "RECEBER" ? `${NOME_DE.RECEBER}: ${NOME_DO_CAMPO[item] ?? item}` : c?.nome ?? regra;
+  const nome = regra === "FUNCOES" ? `${NOME_DE.FUNCOES}: ${item === ORDEM ? "ordem da lista" : (depois ?? antes).nome}` : regra === "RECEBER" ? `${NOME_DE.RECEBER}: ${NOME_DO_CAMPO[item] ?? item}` : c?.nome ?? regra;
   return { regra, ...(item && { item }), nome, unidade: c?.unidade ?? "", vale: c?.vale ?? VALE_DE[regra] ?? "agora", antes: esconde ? esconderChave(antes) : antes, depois: esconde ? esconderChave(depois) : depois };
 }
 const versaoTela = (v) => ({ versao: v.versao, em: v.em, por: { id: v.por, nome: v.por_nome }, motivo: v.motivo, mudancas: v.mudancas.map(mudancaTela) });

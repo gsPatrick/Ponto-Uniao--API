@@ -1,0 +1,1165 @@
+{
+ "cursos": [
+  {
+   "minutes": 3,
+   "id": "caixa",
+   "name": "Operador de caixa",
+   "points": [
+    "Confira o troco inicial com a loja antes de abrir.",
+    "Chame a gerência em caso de cancelamento ou devolução.",
+    "Nunca deixe o caixa aberto e sozinho."
+   ]
+  },
+  {
+   "minutes": 3,
+   "id": "reposicao",
+   "name": "Reposição",
+   "points": [
+    "Ponha na frente o que vence primeiro.",
+    "Produto vencido, amassado ou aberto sai da prateleira. Entregue para a loja.",
+    "Não deixe caixas nem carrinhos fechando o corredor."
+   ]
+  },
+  {
+   "minutes": 3,
+   "id": "estoque",
+   "name": "Estoque",
+   "points": [
+    "Confira a quantidade e a validade antes de guardar.",
+    "Deixe o mais pesado embaixo e não passe da altura que a loja indicar.",
+    "Não use empilhadeira nem equipamento parecido sem ser habilitado para isso."
+   ]
+  },
+  {
+   "minutes": 3,
+   "id": "padaria",
+   "name": "Padaria",
+   "points": [
+    "Lave as mãos e use touca antes de entrar.",
+    "Não toque no pão sem luva ou pegador.",
+    "Não use o forno nem o fatiador sem orientação da loja."
+   ]
+  },
+  {
+   "minutes": 3,
+   "id": "hortifruti",
+   "name": "Hortifrúti",
+   "points": [
+    "Separe o que está machucado ou passado antes de repor.",
+    "Não jogue nem aperte: frutas e verduras estragam com o toque.",
+    "Folha ou água no chão faz escorregar. Limpe ou avise na hora."
+   ]
+  },
+  {
+   "minutes": 3,
+   "id": "pedidos",
+   "name": "Pedidos online",
+   "points": [
+    "Confira produto, marca, tamanho e quantidade, item por item.",
+    "Olhe a validade e escolha como se fosse para você.",
+    "Faltou um item? Siga a regra da loja para trocar ou avisar o cliente."
+   ]
+  },
+  {
+   "minutes": 3,
+   "id": "limpeza",
+   "name": "Limpeza",
+   "points": [
+    "Nunca misture produtos de limpeza. Alguns soltam gás perigoso.",
+    "Leia o rótulo e use as luvas que a loja oferecer.",
+    "Sinalize o piso molhado antes de começar."
+   ]
+  },
+  {
+   "minutes": 5,
+   "id": "acougue",
+   "name": "Açougue",
+   "points": [
+    "Higiene: prenda o cabelo, tire anéis e lave as mãos ao entrar e a cada troca de tarefa.",
+    "Não misture carnes diferentes na mesma tábua ou faca sem lavar antes.",
+    "Carne fica fora do frio só o tempo do preparo.",
+    "Facas: corte sempre para longe do corpo, com a outra mão protegida.",
+    "Faca caindo não se segura. Afaste-se e deixe cair.",
+    "Leve a faca com a ponta para baixo e nunca a deixe dentro da pia.",
+    "Não use serra, moedor nem fatiador. Isso é da equipe da loja."
+   ]
+  },
+  {
+   "minutes": 3,
+   "id": "embalagem",
+   "name": "Embalagem",
+   "points": [
+    "Confira se a etiqueta é a do produto certo, com peso e validade.",
+    "Embalagem furada ou mal fechada volta para refazer.",
+    "Ao usar estilete, corte para longe do corpo e recolha a lâmina."
+   ]
+  },
+  {
+   "minutes": 3,
+   "id": "producao",
+   "name": "Produção",
+   "points": [
+    "Siga a ordem e as medidas que a loja passar.",
+    "Não ponha a mão em máquina ligada, nem para limpar.",
+    "Prenda o cabelo e não use roupa solta, anéis ou pulseiras perto de máquinas."
+   ]
+  },
+  {
+   "minutes": 3,
+   "id": "carga",
+   "name": "Carga e expedição",
+   "points": [
+    "Dobre os joelhos e mantenha a carga perto do corpo.",
+    "Volume pesado demais? Peça ajuda ou use o carrinho.",
+    "Fique longe da traseira do caminhão enquanto ele manobra.",
+    "Confira o destino de cada volume antes de carregar."
+   ]
+  },
+  {
+   "minutes": 3,
+   "id": "atendimento",
+   "name": "Atendimento",
+   "points": [
+    "Cumprimente antes de a pessoa perguntar.",
+    "Não sabe a resposta? Leve até quem sabe.",
+    "Em caso de conflito, mantenha a calma e chame a gerência."
+   ]
+  },
+  {
+   "minutes": 3,
+   "id": "promotor",
+   "name": "Promoção de vendas",
+   "points": [
+    "Conheça o produto antes de falar dele: preço, uso e validade da oferta.",
+    "Não prometa o que a embalagem ou a loja não garante.",
+    "Ouviu um não? Agradeça e deixe a pessoa seguir."
+   ]
+  },
+  {
+   "minutes": 3,
+   "id": "inventario",
+   "name": "Inventário",
+   "points": [
+    "Conte uma área por vez e marque o que já foi contado.",
+    "Anote o que viu, não o que deveria ter.",
+    "Deu diferença? Conte de novo antes de avisar a loja."
+   ]
+  },
+  {
+   "minutes": 3,
+   "id": "precos",
+   "name": "Pesquisa de preços",
+   "points": [
+    "Anote o preço, a marca e o tamanho exatos.",
+    "Veja se é oferta e até quando vale.",
+    "Fotografe só onde for permitido e sem mostrar pessoas."
+   ]
+  },
+  {
+   "minutes": 3,
+   "id": "seguranca",
+   "name": "Segurança na loja",
+   "points": [
+    "Use calçado fechado e antiderrapante.",
+    "Levante peso dobrando os joelhos, com a coluna reta.",
+    "Viu piso molhado? Sinalize e avise a loja."
+   ]
+  },
+  {
+   "minutes": 4,
+   "id": "higiene",
+   "name": "Higiene de alimentos",
+   "points": [
+    "Prenda o cabelo e tire anéis e pulseiras.",
+    "Lave as mãos ao trocar de tarefa.",
+    "Separe alimentos crus dos prontos."
+   ]
+  }
+ ],
+ "dicas": [
+  {
+   "id": "d1",
+   "about": "chegada",
+   "title": "Descubra a entrada antes",
+   "text": "Muitas lojas têm entrada de serviço. Veja o endereço e as instruções da missão antes de sair de casa."
+  },
+  {
+   "id": "d2",
+   "about": "trabalho",
+   "title": "Pergunte a prioridade",
+   "text": "Ao começar, pergunte o que precisa ficar pronto primeiro. Evita refazer e mostra atenção."
+  },
+  {
+   "id": "d3",
+   "about": "dinheiro",
+   "title": "Anote o transporte",
+   "text": "Em Ganhos, na aba Gastos, anote a passagem de cada missão. Fica claro quais valem mais a pena."
+  },
+  {
+   "id": "d4",
+   "about": "cuidado",
+   "title": "Água na mochila",
+   "text": "Leve uma garrafa. Em função que exige força, um gole a cada pausa faz diferença."
+  },
+  {
+   "id": "d5",
+   "about": "chegada",
+   "title": "Guarde o nome de quem recebe",
+   "text": "Saber quem procurar na chegada poupa tempo e ajuda se o código do check-in falhar."
+  },
+  {
+   "id": "d6",
+   "about": "trabalho",
+   "title": "Terminou? Avise",
+   "text": "Antes do check-out, mostre o que ficou pronto e o que faltou. A loja confere as horas mais fácil."
+  },
+  {
+   "id": "d7",
+   "about": "dinheiro",
+   "title": "Separe uma parte",
+   "text": "Você trabalha por conta própria. Guardar um pouco de cada Pix ajuda com impostos e imprevistos."
+  },
+  {
+   "id": "d8",
+   "about": "cuidado",
+   "title": "Peso é com as pernas",
+   "text": "Dobre os joelhos e mantenha a carga perto do corpo. Se for demais, peça ajuda."
+  },
+  {
+   "id": "d9",
+   "about": "chegada",
+   "title": "Celular carregado",
+   "text": "O check-in e o check-out passam por ele. Saia com bateria ou leve o carregador."
+  },
+  {
+   "id": "d10",
+   "about": "trabalho",
+   "title": "Não sabe? Pergunte",
+   "text": "Ninguém nasce sabendo onde fica cada coisa. Perguntar é mais rápido que consertar."
+  },
+  {
+   "id": "d11",
+   "about": "dinheiro",
+   "title": "Compare pela hora",
+   "text": "Duas missões com o mesmo valor podem ter tempos diferentes. Olhe quanto paga cada hora."
+  },
+  {
+   "id": "d12",
+   "about": "cuidado",
+   "title": "Descanse entre missões",
+   "text": "Duas seguidas podem cansar mais do que rendem. Em Agenda, dá para marcar dias de folga."
+  }
+ ],
+ "frases": [
+  {
+   "id": "f1",
+   "text": "Chegar com calma já é começar bem."
+  },
+  {
+   "id": "f2",
+   "text": "Um trabalho bem feito fala por você."
+  },
+  {
+   "id": "f3",
+   "text": "Quem pergunta aprende mais rápido."
+  },
+  {
+   "id": "f4",
+   "text": "Descansar também faz parte do plano."
+  },
+  {
+   "id": "f5",
+   "text": "Um bom dia de verdade muda o dia de alguém."
+  },
+  {
+   "id": "f6",
+   "text": "O seu tempo tem valor. Escolha bem onde ele vai."
+  },
+  {
+   "id": "f7",
+   "text": "Hoje você sabe um pouco mais do que ontem."
+  },
+  {
+   "id": "f8",
+   "text": "Ninguém carrega tudo sem ajuda. Peça."
+  },
+  {
+   "id": "f9",
+   "text": "Cuidar de você é o primeiro compromisso do dia."
+  },
+  {
+   "id": "f10",
+   "text": "Dizer não a uma missão também é uma escolha boa."
+  },
+  {
+   "id": "f11",
+   "text": "Feito com atenção, o simples fica bonito."
+  },
+  {
+   "id": "f12",
+   "text": "Um passo por vez também chega."
+  },
+  {
+   "id": "f13",
+   "text": "Errou? Avise, arrume e siga."
+  },
+  {
+   "id": "f14",
+   "text": "Guarde um pouco de energia para quem espera você em casa."
+  }
+ ],
+ "versiculos": [
+  {
+   "id": "v1",
+   "ref": "Salmos 121:2",
+   "text": "O meu socorro vem do Senhor, que fez o céu e a terra."
+  },
+  {
+   "id": "v2",
+   "ref": "Filipenses 4:13",
+   "text": "Posso todas as coisas naquele que me fortalece."
+  },
+  {
+   "id": "v3",
+   "ref": "Mateus 11:28",
+   "text": "Vinde a mim, todos os que estais cansados e oprimidos, e eu vos aliviarei."
+  },
+  {
+   "id": "v4",
+   "ref": "Salmos 23:1",
+   "text": "O Senhor é o meu pastor, nada me faltará."
+  },
+  {
+   "id": "v5",
+   "ref": "Salmos 118:24",
+   "text": "Este é o dia que fez o Senhor: regozijemo-nos, e alegremo-nos nele."
+  },
+  {
+   "id": "v6",
+   "ref": "1 Coríntios 16:14",
+   "text": "Todas as vossas coisas sejam feitas com caridade."
+  },
+  {
+   "id": "v7",
+   "ref": "Salmos 37:5",
+   "text": "Entrega o teu caminho ao Senhor; confia nele, e ele o fará."
+  },
+  {
+   "id": "v8",
+   "ref": "Gálatas 6:9",
+   "text": "E não nos cansemos de fazer bem, porque a seu tempo ceifaremos, se não houvermos desfalecido."
+  },
+  {
+   "id": "v9",
+   "ref": "Salmos 126:5",
+   "text": "Os que semeiam em lágrimas segarão com alegria."
+  },
+  {
+   "id": "v10",
+   "ref": "Provérbios 12:25",
+   "text": "A solicitude no coração do homem o abate, mas uma boa palavra o alegra."
+  },
+  {
+   "id": "v11",
+   "ref": "Salmos 46:1",
+   "text": "Deus é o nosso refúgio e fortaleza, socorro bem presente na angústia."
+  },
+  {
+   "id": "v12",
+   "ref": "Provérbios 17:17",
+   "text": "Em todo o tempo ama o amigo; e para a angústia nasce o irmão."
+  },
+  {
+   "id": "v13",
+   "ref": "Eclesiastes 4:9",
+   "text": "Melhores são dois do que um, porque têm melhor paga do seu trabalho."
+  },
+  {
+   "id": "v14",
+   "ref": "Lamentações 3:23",
+   "text": "Novas são cada manhã; grande é a tua fidelidade."
+  }
+ ],
+ "assuntos": {
+  "autonomo": {
+   "suporte": [
+    "Pagamento",
+    "Cadastro",
+    "Aplicativo",
+    "Outro assunto"
+   ],
+   "problema": [
+    "Horas erradas",
+    "Falta de segurança",
+    "Fui maltratado",
+    "A loja cancelou"
+   ]
+  },
+  "empresa": {
+   "suporte": [
+    "Pagamento",
+    "Cadastro",
+    "Aplicativo",
+    "Outro assunto"
+   ],
+   "problema": [
+    "Ninguém reservou",
+    "A pessoa não veio",
+    "Horas erradas",
+    "Conduta ou segurança"
+   ]
+  }
+ },
+ "novidades": {
+  "versao": "0.1.0",
+  "autonomo": [
+   "Início com a missão do momento e a sua semana.",
+   "Check-in e check-out com o código da loja.",
+   "Menu do seu jeito, no computador e no celular.",
+   "Preferências que escolhem quais missões aparecem.",
+   "Pedidos de suporte com conversa e situação."
+  ],
+  "empresa": [
+   "Linha do dia com cada missão no próprio horário.",
+   "Horas confirmadas de toda a equipe em um toque.",
+   "Unidades e gestores em um lugar só.",
+   "Limite de gasto por mês.",
+   "Pedidos de suporte com conversa e situação."
+  ]
+ },
+ "duvidas": {
+  "trabalhar": [
+   {
+    "q": "Posso escolher onde trabalhar?",
+    "a": "Sim. Você vê a função, a distância, o horário e o valor, e só reserva o que quiser."
+   },
+   {
+    "q": "Quando eu recebo?",
+    "a": "O Pix cai {repasse}, com as horas que a loja já confirmou. O valor conta do check-in ao check-out."
+   },
+   {
+    "q": "Posso receber antes?",
+    "a": "Sim. Depois que a loja confirma as horas, você escolhe as missões e antecipa pelo aplicativo. {antecipar} A conta aparece antes de você confirmar."
+   },
+   {
+    "q": "Vou ter carteira assinada?",
+    "a": "O Ponto União não assina carteira. Você trabalha por sua conta e risco, missão por missão, e cuida do seu INSS e dos seus impostos."
+   },
+   {
+    "q": "Preciso ter experiência?",
+    "a": "Depende da missão. Algumas pedem curso, nota mínima ou uma conquista. Se você já trabalhou na função, pode enviar a carteira de trabalho digital no lugar do curso."
+   },
+   {
+    "q": "E se eu não puder ir?",
+    "a": "Você pode cancelar {cancelar_ate}, e outra pessoa ocupa o lugar. Quem falta sem cancelar fica um tempo sem reservar: {faltas}, conforme as faltas {faltas_janela}."
+   },
+   {
+    "q": "Preciso confirmar que vou?",
+    "a": "Sim, {confirmar_entre} antes. {sem_confirmar} Não conta como falta."
+   },
+   {
+    "q": "Com quanto tempo posso reservar?",
+    "a": "Você vê e reserva missões de hoje até {reservar_dias} à frente. {seguidas}"
+   },
+   {
+    "q": "E se eu esquecer o check-in?",
+    "a": "A missão fica em análise. Você informa os horários, a loja confirma, e só então o valor entra no Pix. Isso pode atrasar o pagamento."
+   },
+   {
+    "q": "Tem seguro de acidentes?",
+    "a": "Ainda vai ser definido. Quando houver, a cobertura e o jeito de acionar vão aparecer aqui."
+   },
+   {
+    "q": "Como baixo o aplicativo?",
+    "a": "Nesta página, na parte “Leve o Ponto União no bolso”. No Android, toque em baixar e confirme. No iPhone, são três toques, e a página mostra cada um."
+   },
+   {
+    "q": "Quanto custa criar a conta?",
+    "a": "Nada. Você cria a conta e vê as missões de graça."
+   }
+  ],
+  "empresa": [
+   {
+    "q": "Quem define o horário?",
+    "a": "A sua empresa. Você escolhe o dia, a hora e quantas pessoas precisa."
+   },
+   {
+    "q": "O que muda com a escala 5x2?",
+    "a": "Quem tem carteira assinada passou a ter duas folgas por semana, com exceções. O Ponto União traz reforço quando o movimento aumenta. Ele não substitui a sua equipe."
+   },
+   {
+    "q": "Quais funções posso pedir?",
+    "a": "Operador de caixa, reposição, estoque, padaria, açougue, limpeza, embalagem, carga e outras funções feitas na loja."
+   },
+   {
+    "q": "Como eu pago?",
+    "a": "{pagar} O valor é separado quando você publica. O que não for usado, por lugar vazio, falta ou hora não trabalhada, volta para o saldo."
+   },
+   {
+    "q": "Quanto custa?",
+    "a": "{taxa} O valor das pessoas e o total aparecem junto."
+   },
+   {
+    "q": "Como sei quem vem?",
+    "a": "Você vê quem reservou e como outras lojas avaliaram o trabalho dessa pessoa."
+   },
+   {
+    "q": "Quem trabalha passa por conferência?",
+    "a": "Sim. A pessoa envia documento e selfie, e só reserva depois da aprovação. Você também pode pedir treinamento para a função."
+   },
+   {
+    "q": "Como a chegada é registrada?",
+    "a": "A pessoa lê o QR Code da loja ao chegar. No fim, a sua equipe confirma as horas."
+   },
+   {
+    "q": "E se a pessoa sair antes?",
+    "a": "Você paga pelo tempo trabalhado, do check-in ao check-out. O resto volta para o saldo, com a taxa."
+   },
+   {
+    "q": "E se alguém cancelar?",
+    "a": "A pessoa pode cancelar {cancelar_ate}. O lugar reabre, e outra pode reservar. O mesmo acontece se ela não confirmar a presença até {confirmar_ate} antes. Falta não é cobrada."
+   },
+   {
+    "q": "Como baixo o aplicativo?",
+    "a": "Nesta página, na parte “Leve o Ponto União no bolso”. No Android, toque em baixar e confirme. No iPhone, são três toques, e a página mostra cada um."
+   },
+   {
+    "q": "Com quanta antecedência publico?",
+    "a": "Quando quiser. As reservas abrem {reservar_dias} antes de cada missão, e você vê o dia. {seguidas}"
+   },
+   {
+    "q": "Posso usar em mais de uma loja?",
+    "a": "Sim. As unidades ficam na mesma conta, e cada uma pode ter o seu gestor."
+   },
+   {
+    "q": "Posso escolher quem recebo?",
+    "a": "Você pode pedir requisitos ligados ao trabalho e deixar de receber uma pessoa. Nada disso pode servir para discriminar."
+   }
+  ]
+ },
+ "emergencia": [
+  {
+   "id": "samu",
+   "name": "SAMU",
+   "text": "Acidente ou mal-estar.",
+   "number": "192"
+  },
+  {
+   "id": "bombeiros",
+   "name": "Bombeiros",
+   "text": "Fogo ou resgate.",
+   "number": "193"
+  },
+  {
+   "id": "policia",
+   "name": "Polícia",
+   "text": "Ameaça ou violência.",
+   "number": "190"
+  }
+ ],
+ "seguro": {
+  "valendo": false,
+  "aviso": "Ainda não está valendo. Nenhum seguro foi contratado.",
+  "cobre": [
+   "Acidente dentro da loja, durante a missão.",
+   "Acidente no caminho de ida ou de volta.",
+   "De 2 horas antes do início até 2 horas depois do fim."
+  ],
+  "naoCobre": [
+   "Missão cancelada ou que você não reservou.",
+   "Desvio do caminho para resolver outra coisa.",
+   "Doença que não veio de um acidente.",
+   "Celular, roupa e outros objetos."
+  ],
+  "passos": [
+   "Cuide de você primeiro. Se for grave, ligue 192.",
+   "Avise quem é responsável na loja, ou peça para alguém avisar.",
+   "Guarde fotos, nomes de quem viu e os papéis do atendimento.",
+   "Registre o pedido aqui e conte o que aconteceu.",
+   "A seguradora analisa e responde. O prazo ainda será definido."
+  ],
+  "passoEmpresa": "A pessoa registra o pedido no aplicativo dela.",
+  "dados": [
+   [
+    "Seguradora",
+    "Exemplo, a definir"
+   ],
+   [
+    "Valores",
+    "Exemplo, a definir"
+   ],
+   [
+    "Contato",
+    "Exemplo, a definir"
+   ]
+  ],
+  "nota": "As regras acima são um exemplo. Vale o que estiver no contrato do seguro, quando ele existir."
+ },
+ "camiseta": {
+  "local": "Local de retirada: exemplo, a definir.",
+  "etapas": {
+   "retirada": [
+    [
+     "pedida",
+     "Pedida",
+     "Dá para cancelar até aqui."
+    ],
+    [
+     "separada",
+     "Separada",
+     "A sua já tem dono."
+    ],
+    [
+     "pronta",
+     "Pronta para retirar",
+     "O local ainda será definido."
+    ],
+    [
+     "entregue",
+     "Com você",
+     "Use quando quiser."
+    ]
+   ],
+   "entrega": [
+    [
+     "pedida",
+     "Pedida",
+     "Dá para cancelar até aqui."
+    ],
+    [
+     "separada",
+     "Separada",
+     "A sua já tem dono."
+    ],
+    [
+     "pronta",
+     "A caminho",
+     "Vai para o seu endereço."
+    ],
+    [
+     "entregue",
+     "Com você",
+     "Use quando quiser."
+    ]
+   ]
+  }
+ },
+ "contatos": {
+  "whatsapp": "",
+  "whatsappMensagem": "Oi! Preciso de ajuda com o Ponto União.",
+  "telefone": "",
+  "email": "",
+  "horario": "",
+  "endereco": "",
+  "redes": []
+ },
+ "empresa": {
+  "razao": "",
+  "cnpj": "",
+  "endereco": "",
+  "rodape": "Quem trabalha pelo Ponto União atua por conta própria.",
+  "papel": "Este documento não é nota fiscal.",
+  "nomeDaTaxa": "Taxa do Ponto União"
+ },
+ "privacidade": {
+  "encarregado": "",
+  "email": ""
+ },
+ "remetente": {
+  "nome": "Ponto União",
+  "resposta": ""
+ },
+ "sitemeta": {
+  "inicio": {
+   "titulo": "Ponto União | Trabalho por missão, perto de você",
+   "descricao": "Lojas publicam missões com função, horário e valor. Você escolhe a sua e trabalha por conta própria."
+  },
+  "autonomo": {
+   "titulo": "Baixar o aplicativo | Ponto União",
+   "descricao": "Veja missões, faça o check-in e acompanhe o seu Pix pelo celular."
+  },
+  "empresa": {
+   "titulo": "Baixar o aplicativo para empresas | Ponto União",
+   "descricao": "Publique missões, veja quem chegou e confirme as horas pelo celular."
+  },
+  "imagem": ""
+ },
+ "telas": {},
+ "legal": {
+  "versao": "0.2",
+  "data": "25 de dezembro de 2026",
+  "minuta": true,
+  "mudancas": {
+   "autonomo": [
+    [
+     "Confirmar a presença ficou mais importante",
+     "Confirme {confirmar_entre} antes. {sem_confirmar} Não conta como falta."
+    ],
+    [
+     "Falta suspende na hora",
+     "O tempo depende das faltas {faltas_janela}: {faltas}. As outras reservas são liberadas."
+    ],
+    [
+     "Reservas mais perto da data",
+     "Você vê e reserva missões de hoje até {reservar_dias} à frente. {seguidas}"
+    ],
+    [
+     "Repasse e antecipação",
+     "O Pix cai {repasse}. {antecipar}"
+    ],
+    [
+     "Carteira de trabalho digital",
+     "Se quiser, envie para comprovar experiência. Só a nossa equipe vê."
+    ],
+    [
+     "Onde ficam os seus arquivos",
+     "Na Cloudflare, cifrados por nós antes de sair daqui. Podem ficar fora do Brasil."
+    ],
+    [
+     "Regra nova não muda o que já foi feito",
+     "Uma reserva segue a regra do dia em que você reservou."
+    ]
+   ],
+   "empresa": [
+    [
+     "Como a empresa paga",
+     "{pagar} O valor é separado ao publicar, e o que não for usado volta."
+    ],
+    [
+     "Taxa por missão",
+     "Ela entra por cima do valor das pessoas. {taxa}"
+    ],
+    [
+     "Quando a missão abre",
+     "As reservas começam {reservar_dias} antes. {seguidas}"
+    ],
+    [
+     "Quem não confirma perde o lugar",
+     "A confirmação fecha {confirmar_ate} antes, e a missão volta para a lista."
+    ],
+    [
+     "Onde ficam os arquivos",
+     "Na Cloudflare, cifrados por nós antes de sair daqui. Podem ficar fora do Brasil."
+    ],
+    [
+     "Falta não é cobrada",
+     "O valor e a taxa voltam para o saldo."
+    ],
+    [
+     "Regra nova não muda o que já foi feito",
+     "Uma missão segue a regra do dia em que foi publicada."
+    ]
+   ]
+  },
+  "textos": {
+   "termos": {
+    "title": "Termos de uso",
+    "lead": "As regras para usar o Ponto União, para quem trabalha e para quem contrata.",
+    "summary": [
+     "O Ponto União liga lojas a pessoas que trabalham por conta própria.",
+     "Função, horário, local e valor aparecem antes de você reservar.",
+     "O valor é pago pelo tempo trabalhado, do check-in ao check-out.",
+     "Quem reservou confirma a presença até {confirmar_ate} antes. {sem_confirmar}",
+     "Você pode cancelar uma reserva {cancelar_ate}.",
+     "Faltar sem cancelar suspende as reservas.",
+     "Você pode encerrar a sua conta quando quiser."
+    ],
+    "sections": [
+     {
+      "id": "quem-somos",
+      "title": "Quem somos",
+      "body": [
+       "Estes termos valem entre você e {razao_social}, CNPJ {cnpj}, com sede em {endereco}, responsável pelo Ponto União.",
+       "O Ponto União é uma plataforma. Nela, empresas publicam missões, que são trabalhos com função, data, horário, local e valor definidos. Profissionais que trabalham por conta própria escolhem quais querem fazer.",
+       "Ao criar uma conta, você confirma que leu e aceita estes termos."
+      ]
+     },
+     {
+      "id": "conta",
+      "title": "Sua conta",
+      "body": [
+       "Para usar o Ponto União, você precisa:",
+       [
+        "ter 18 anos ou mais;",
+        "informar dados verdadeiros e manter tudo atualizado;",
+        "enviar os documentos pedidos para confirmar quem você é, também depois da aprovação, se faltar algum;",
+        "usar a conta só você, sem emprestar nem vender o acesso."
+       ],
+       "Quem cadastra uma empresa declara que pode agir em nome dela e responde pelos gestores que convidar. Cada gestor só faz o que o papel dele permite.",
+       "Avise pelo canal de suporte se perceber que outra pessoa usou a sua conta."
+      ]
+     },
+     {
+      "id": "missoes",
+      "title": "Missões e reservas",
+      "body": [
+       "A empresa define a função, a data, o horário, o endereço, o número de lugares e o valor. Tudo isso aparece antes da reserva, com os adicionais e os benefícios que a empresa oferecer.",
+       "Quem trabalha escolhe livremente quais missões reservar. Não reservar uma missão não gera punição.",
+       "Uma missão aceita reservas de hoje até {reservar_dias} à frente. A empresa pode publicar antes, e a missão mostra quando abre. A mesma pessoa não reserva duas missões no mesmo horário.",
+       "{seguidas} [[revisar com advogado]]",
+       "A reserva é um compromisso entre a empresa e a pessoa para aquela missão. Ela não garante novas missões depois.",
+       "Algumas missões pedem treinamento, experiência comprovada, nota mínima ou uma conquista. A carteira de trabalho digital, se a pessoa quiser enviar, serve só para comprovar experiência e pode dispensar o curso. O requisito aparece na missão e precisa ter relação com o trabalho.",
+       "A pessoa pode deixar de ver as missões de uma empresa, e a empresa pode deixar de receber uma pessoa. O bloqueio não pode ser usado para discriminar ninguém. O que já foi reservado continua valendo. Limites do bloqueio: [[revisar com advogado]]."
+      ]
+     },
+     {
+      "id": "autonomo",
+      "title": "Quem trabalha",
+      "body": [
+       "Quem reserva missões trabalha por conta própria, por sua conta e risco. A pessoa decide quando, onde e para quem trabalhar, e pode usar outras plataformas ou ter outros trabalhos.",
+       "Ao reservar, você se compromete a:",
+       [
+        "chegar no horário e fazer o que está descrito na missão;",
+        "seguir as regras de segurança do local;",
+        "tratar todos com respeito;",
+        "cuidar do seu deslocamento, dos seus impostos e da sua contribuição ao INSS."
+       ],
+       "Trabalhar por conta e risco não tira da empresa o dever de oferecer um lugar seguro, nem retira direitos que a lei garante. Estes termos descrevem o combinado, mas não decidem sozinhos se existe ou não vínculo de emprego: [[texto do advogado]].",
+       "A página Trabalho por conta própria explica estes cuidados com mais detalhes e faz parte destes termos."
+      ]
+     },
+     {
+      "id": "empresa",
+      "title": "Empresas",
+      "body": [
+       "Ao publicar uma missão, a empresa se compromete a:",
+       [
+        "descrever a função, o local e os riscos de forma correta;",
+        "oferecer um lugar seguro e os equipamentos de proteção que a atividade exigir;",
+        "pedir só o que está descrito na missão;",
+        "confirmar as horas de forma honesta e no prazo;",
+        "não discriminar ninguém na escolha, na avaliação ou no tratamento;",
+        "manter saldo para as missões que publicar e pagar em dia o que dever."
+       ],
+       "Quem define as condições dos equipamentos de proteção: [[decidir com advogado]].",
+       "A empresa usa o nome, a foto, as avaliações e os horários de quem reservou só para cuidar da missão."
+      ]
+     },
+     {
+      "id": "presenca",
+      "title": "Presença, check-in e horas",
+      "body": [
+       "Quem reservou confirma a presença {confirmar_entre} antes do início. {sem_confirmar} A missão volta para a lista. Isso não conta como falta. Quem reserva a menos de {confirmar_de} do início já fica com a presença confirmada. [[confirmar o tempo de suspensão]]",
+       "Ao chegar, a pessoa lê o QR Code da loja ou digita o código para registrar a entrada. Ao terminar, registra a saída. Se o código falhar, a loja pode liberar.",
+       "Conta o tempo entre a entrada e a saída, dentro do horário combinado. Chegar antes ou sair depois não aumenta o valor, a não ser que haja hora extra aceita.",
+       "{tolerancia} [[confirmar a tolerância]]",
+       "A empresa pode pedir hora extra, de no máximo {hora_extra}. Ela só vale se a pessoa aceitar: [[confirmar o limite]].",
+       "Se a loja não deixar entrar quem chegou no horário, a pessoa avisa pelo aplicativo e a loja responde. O caso pode ir para revisão e, até lá, não conta como falta.",
+       "A empresa confirma as horas em até [[prazo]]. Se houver diferença entre o registro e a confirmação, a missão fica em análise e os dois lados podem explicar o que aconteceu."
+      ]
+     },
+     {
+      "id": "cancelamento",
+      "title": "Cancelamento e falta",
+      "body": [
+       "Quem reservou pode cancelar {cancelar_ate}. O lugar volta a ficar livre para outra pessoa.",
+       "Quem falta sem cancelar fica um tempo sem reservar, contado da hora em que a falta é registrada. O tempo depende das faltas {faltas_janela}: {faltas}. [[confirmar os prazos]]",
+       "Com a falta, as outras reservas da pessoa são liberadas. Os valores a receber continuam valendo.",
+       "Se houve um motivo sério, como doença ou acidente, envie uma justificativa pelo aplicativo. A equipe analisa e pode retirar a suspensão.",
+       "A empresa pode cancelar antes do início, e o valor separado volta para o saldo dela. Para quem já tinha reservado, vale esta regra: [[prazo e compensação]]."
+      ]
+     },
+     {
+      "id": "pagamento",
+      "title": "Pagamento",
+      "body": [
+       "Quem trabalha recebe pelo tempo trabalhado e confirmado, em repasse semanal, por Pix, em conta no próprio nome. O repasse sai {repasse}: [[confirmar o dia]]. Até a empresa confirmar as horas, o valor aparece como a confirmar.",
+       "{pagar} O valor da missão é separado ao publicar. Lugar vazio, falta e hora não trabalhada voltam para o saldo. A recarga só entra depois que a nossa equipe confirma o pagamento.",
+       "Sem saldo, a empresa não publica novas missões. As já publicadas continuam valendo, e a situação da empresa não muda o repasse de quem trabalhou: [[confirmar]]. Devolução do saldo em dinheiro: [[regra]]. Multa e juros por atraso, quando houver: [[percentuais]].",
+       "Um valor pode ficar retido enquanto se confere uma suspeita de fraude. A pessoa vê o motivo e pode contestar. Prazo da análise: [[prazo]].",
+       "O Ponto União cobra da empresa uma taxa pelo uso da plataforma. Ela entra por cima do valor da missão, e a empresa vê quanto é antes de publicar: [[revisar com advogado e contador, inclusive a nota fiscal]]. O valor que aparece na missão para quem trabalha é o valor que a pessoa recebe, antes dos impostos dela.",
+       "{antecipar} Quem quiser escolhe missões inteiras já confirmadas e vê o custo, o valor líquido e o prazo antes de aceitar. [[confirmar a taxa]]"
+      ]
+     },
+     {
+      "id": "avaliacoes",
+      "title": "Avaliações",
+      "body": [
+       "Ao fim da missão, a empresa e a pessoa podem avaliar uma à outra. Outras empresas veem as avaliações de quem reserva com elas. A avaliação precisa ser verdadeira e tratar só da missão.",
+       "Você pode pedir a revisão de uma avaliação que considerar injusta ou ofensiva."
+      ]
+     },
+     {
+      "id": "seguro",
+      "title": "Seguro de acidentes",
+      "body": [
+       "Haverá seguro, com qual seguradora, cobertura e período: [[a definir]]. Enquanto isso não estiver definido, não conte com um seguro do Ponto União.",
+       "Em um acidente, procure atendimento primeiro. Depois, avise a loja e o suporte."
+      ]
+     },
+     {
+      "id": "proibido",
+      "title": "O que não é permitido",
+      "body": [
+       [
+        "Usar documentos ou dados de outra pessoa;",
+        "registrar presença sem estar no local;",
+        "publicar missões falsas, ilegais ou que ofereçam risco não informado;",
+        "assediar, ameaçar ou discriminar;",
+        "tentar invadir, copiar ou atrapalhar o funcionamento da plataforma."
+       ]
+      ]
+     },
+     {
+      "id": "encerramento",
+      "title": "Suspensão e encerramento",
+      "body": [
+       "Você pode encerrar a sua conta quando quiser, pelo perfil ou pelo suporte.",
+       "O Ponto União pode suspender, desativar ou encerrar uma conta que descumpra estes termos. Você recebe o motivo e pode contestar em até [[prazo]]. Em caso de risco à segurança de alguém, a suspensão pode ser imediata.",
+       "Com a conta desativada, você ainda recebe o que ganhou ou paga o que deve, baixa os seus dados e pode pedir que uma pessoa reveja a decisão.",
+       "Encerrar a conta não cancela valores que você já tem a receber ou a pagar."
+      ]
+     },
+     {
+      "id": "responsabilidade",
+      "title": "Responsabilidades",
+      "body": [
+       "O Ponto União cuida do funcionamento da plataforma, da segurança dos dados e dos repasses descritos aqui.",
+       "A empresa responde pelo local, pela descrição da missão e pela conduta da sua equipe. Quem trabalha responde pelo que faz durante a missão.",
+       "Nada nestes termos retira direitos que a lei garante a você."
+      ]
+     },
+     {
+      "id": "mudancas",
+      "title": "Mudanças e contato",
+      "body": [
+       "As regras podem mudar, e a tela Regras mostra a versão atual e o que mudou. Missão já publicada e reserva já feita seguem a regra do dia em que foram feitas. Se estes termos mudarem, avisamos com pelo menos [[número]] dias de antecedência. Se a mudança for importante, pedimos um novo aceite, com um resumo do que mudou. Sem ele, a área fica fechada até a resposta. Os repasses e as cobranças que já existem continuam valendo: [[confirmar com advogado]].",
+       "Dúvidas e reclamações: {contato}.",
+       "Valem as leis do Brasil. Foro: [[definir com advogado]], sem prejuízo do direito de usar o foro da sua cidade quando a lei permitir."
+      ]
+     }
+    ]
+   },
+   "privacidade": {
+    "title": "Política de privacidade",
+    "lead": "Quais dados o Ponto União usa, para quê e como você controla isso.",
+    "summary": [
+     "Pedimos só os dados necessários para as missões acontecerem.",
+     "Não vendemos os seus dados.",
+     "A localização é usada só para as missões, nunca o tempo todo.",
+     "Você pode ver, corrigir ou pedir para apagar os seus dados."
+    ],
+    "sections": [
+     {
+      "id": "responsavel",
+      "title": "Quem cuida dos seus dados",
+      "body": [
+       "A responsável é {razao_social}, CNPJ {cnpj}. Ela segue a Lei Geral de Proteção de Dados (Lei 13.709/2018).",
+       "Encarregado pelos dados: {encarregado}, no e-mail {encarregado_email}."
+      ]
+     },
+     {
+      "id": "dados",
+      "title": "Dados que usamos",
+      "body": [
+       "De quem trabalha:",
+       [
+        "nome, CPF, RG, data de nascimento e endereço;",
+        "e-mail e telefone;",
+        "foto do documento e selfie, para confirmar a identidade;",
+        "chave Pix, para o repasse;",
+        "missões, horários de entrada e saída, faltas, avaliações e treinamentos;",
+        "lojas que você não quer ver e missões que você acompanha;",
+        "carteira de trabalho digital, se você enviar, para comprovar experiência;",
+        "contato de emergência, se você informar;",
+        "conversas com o suporte."
+       ],
+       "De empresas:",
+       [
+        "CNPJ, razão social e endereço das unidades;",
+        "nome, cargo, e-mail e telefone dos gestores;",
+        "missões publicadas, com quem publicou e quando;",
+        "avaliações, favoritos e pessoas que a empresa não recebe;",
+        "saldo, recargas, cobranças e movimentos;",
+        "conversas com o suporte."
+       ],
+       "De todos, registramos o acesso à plataforma: data, hora, endereço IP e tipo de aparelho."
+      ]
+     },
+     {
+      "id": "uso",
+      "title": "Para que usamos",
+      "body": [
+       [
+        "Criar a conta, mostrar missões e fazer os repasses: para cumprir o que combinamos com você.",
+        "Emitir documentos fiscais e guardar registros: para cumprir a lei.",
+        "Calcular o tempo trabalhado e o valor de cada missão: para pagar o que foi combinado.",
+        "Confirmar identidade e evitar fraudes: para proteger você e a plataforma.",
+        "Enviar avisos de missões: você escolhe quais quer receber.",
+        "Enviar novidades: só com a sua autorização, que você pode retirar."
+       ]
+      ]
+     },
+     {
+      "id": "sensiveis",
+      "title": "Localização e selfie",
+      "body": [
+       "A localização serve para mostrar missões perto de você e, se necessário, confirmar a chegada. O aparelho pede a sua permissão antes.",
+       "A selfie é comparada com o documento para confirmar que é você. Se a comparação for feita por reconhecimento facial, isso é um dado sensível e segue regras mais rígidas: [[definir ferramenta e base legal]]."
+      ]
+     },
+     {
+      "id": "compartilhamento",
+      "title": "Com quem compartilhamos",
+      "body": [
+       [
+        "Com a loja da missão: nome, foto, treinamentos e horário de entrada e saída de quem reservou.",
+        "Com empresas em que a pessoa reservar: as notas e os comentários que outras lojas deram.",
+        "Com quem reservou: nome e endereço da loja.",
+        "Com empresas que nos prestam serviço, como hospedagem e pagamento: [[lista de fornecedores]].",
+        "Com autoridades, quando a lei obrigar."
+       ],
+       "CPF, documentos, carteira de trabalho e chave Pix não aparecem para as lojas.",
+       "As lojas que você não quer ver ficam só com você. Os favoritos e as pessoas que uma empresa não recebe ficam só com ela. Limites destas listas: [[revisar com advogado]].",
+       "Fotos, documentos, carteira de trabalho e anexos do suporte ficam guardados na Cloudflare, uma empresa de armazenamento. Nós ciframos cada arquivo antes de enviar, e só a nossa plataforma consegue abrir. [[revisar com advogado: contrato com o fornecedor]]",
+       "Os arquivos podem ficar em servidores fora do Brasil, porque a Cloudflare não oferece hoje a escolha de guardar aqui. Se um fornecedor guardar dados fora do país, seguimos as regras da lei para isso: [[confirmar países]]."
+      ]
+     },
+     {
+      "id": "prazo",
+      "title": "Por quanto tempo guardamos",
+      "body": [
+       "Guardamos os dados enquanto a conta existir. Depois, só o que a lei exigir:",
+       [
+        "registros de acesso: pelo menos 6 meses, como pede o Marco Civil da Internet;",
+        "documentos fiscais e de pagamento: [[prazo definido pelo contador]];",
+        "conversas com o suporte e listas de bloqueio: [[prazo]]."
+       ],
+       "Quando você exclui a conta, apagamos as suas fotos, os seus documentos e a sua carteira de trabalho. [[revisar com advogado: prazo]]",
+       "Os anexos do suporte de quem trabalha também são apagados com a conta. Os da empresa, com o contrato e a logo, ficam enquanto a empresa existir, mesmo que quem enviou saia. [[revisar com advogado: prazo]]"
+      ]
+     },
+     {
+      "id": "direitos",
+      "title": "Seus direitos",
+      "body": [
+       "Você pode, sem custo:",
+       [
+        "saber se usamos os seus dados e receber uma cópia;",
+        "corrigir o que estiver errado;",
+        "pedir para apagar ou bloquear dados desnecessários;",
+        "levar os seus dados para outro serviço;",
+        "saber com quem compartilhamos;",
+        "retirar uma autorização;",
+        "pedir a revisão de decisões tomadas só por sistemas automáticos."
+       ],
+       "Peça na sua conta, em Documentos e dados, ou pelo e-mail {encarregado_email}. Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD)."
+      ]
+     },
+     {
+      "id": "seguranca",
+      "title": "Segurança",
+      "body": [
+       "Os dados trafegam com criptografia, e só quem precisa deles para trabalhar tem acesso.",
+       "Se acontecer um incidente que possa trazer risco a você, avisamos você e a ANPD."
+      ]
+     },
+     {
+      "id": "cookies",
+      "title": "Cookies e armazenamento",
+      "body": [
+       "O site guarda no seu aparelho as suas escolhas de aparência e, enquanto estiver em demonstração, os dados que você digita na área logada. Não usamos cookies de publicidade.",
+       "Se isso mudar, por exemplo para medir visitas, atualizamos esta página e pedimos a sua autorização quando for necessário."
+      ]
+     },
+     {
+      "id": "menores",
+      "title": "Menores de idade",
+      "body": [
+       "O Ponto União é só para maiores de 18 anos. Se descobrirmos uma conta de menor, ela é encerrada e os dados são apagados, exceto o que a lei mandar guardar."
+      ]
+     },
+     {
+      "id": "mudancas",
+      "title": "Mudanças nesta política",
+      "body": [
+       "Quando esta política mudar, avisamos na plataforma e mostramos a nova data no alto da página. Se a mudança for importante, pedimos um novo aceite."
+      ]
+     }
+    ]
+   },
+   "conta-propria": {
+    "title": "Trabalho por conta própria",
+    "lead": "O que muda quando você trabalha para você, e do que é bom cuidar.",
+    "summary": [
+     "Você escolhe quando, onde e para quem trabalhar.",
+     "O trabalho é por sua conta e risco, sem férias nem 13º pagos pelo Ponto União.",
+     "Você recebe pelo tempo trabalhado, do check-in ao check-out.",
+     "Impostos e INSS ficam por sua conta.",
+     "Se algo parecer arriscado, você pode parar."
+    ],
+    "sections": [
+     {
+      "id": "significado",
+      "title": "O que isso quer dizer",
+      "body": [
+       "Pelo Ponto União, você aceita missões avulsas. Ninguém define uma jornada para você, e não existe número mínimo de missões.",
+       "Você pode trabalhar para várias lojas, usar outras plataformas e ficar o tempo que quiser sem reservar.",
+       "{seguidas}",
+       "Por outro lado, você não recebe salário fixo, férias, 13º nem FGTS do Ponto União ou das lojas.",
+       "Trabalhar por conta e risco quer dizer que os custos e as escolhas são seus. Isso não retira direitos que a lei garante, e este texto não decide sozinho se existe ou não vínculo de emprego: [[texto do advogado]]."
+      ]
+     },
+     {
+      "id": "tempo",
+      "title": "Seu tempo e seu valor",
+      "body": [
+       "Confirme a presença {confirmar_entre} antes. {sem_confirmar} Não conta como falta.",
+       "O valor conta do check-in ao check-out, dentro do horário combinado. Quem chega depois ou sai antes recebe pelos minutos trabalhados.",
+       "Faltar sem cancelar suspende as suas reservas: {faltas}, conforme as faltas {faltas_janela}. Você pode justificar.",
+       "O Pix cai {repasse}, com o que a loja já confirmou. {antecipar}"
+      ]
+     },
+     {
+      "id": "seguranca",
+      "title": "Sua segurança",
+      "body": [
+       [
+        "Leia a descrição e veja se a função combina com você.",
+        "Pergunte à loja sobre os riscos e os equipamentos de proteção antes de começar.",
+        "Use roupa e calçado adequados.",
+        "Não faça uma tarefa que não estava na missão ou que pareça arriscada."
+       ],
+       "Parar por segurança não conta como falta. Avise a loja e o suporte."
+      ]
+     },
+     {
+      "id": "deslocamento",
+      "title": "Seu deslocamento",
+      "body": [
+       "A ida e a volta são por sua conta. Antes de reservar, veja a distância e some o tempo e o custo do transporte. Assim você sabe quanto a missão rende de verdade."
+      ]
+     },
+     {
+      "id": "impostos",
+      "title": "Impostos e INSS",
+      "body": [
+       "O valor que você recebe é renda e pode ter imposto. Guarde uma parte de cada repasse e os comprovantes.",
+       "Contribuir para o INSS é o que dá acesso a benefícios como aposentadoria e auxílio por doença. Você pode contribuir como autônomo ou, se a sua atividade permitir, como MEI.",
+       "Na dúvida, procure um contador. Orientação oficial do Ponto União sobre o assunto: [[definir com contador]]."
+      ]
+     },
+     {
+      "id": "loja",
+      "title": "O que a loja pode pedir",
+      "body": [
+       "A loja pode explicar a tarefa, mostrar o local e cobrar o que está descrito na missão.",
+       "Ela também pode perguntar se você quer ficar mais, até {hora_extra}. Você decide, e o tempo a mais é pago.",
+       "A loja não pode exigir exclusividade, obrigar você a aceitar outra missão nem a ficar além do horário combinado.",
+       "Se você não quiser voltar a uma loja, pode deixar de ver as missões dela. A loja também pode deixar de receber você."
+      ]
+     },
+     {
+      "id": "ajuda",
+      "title": "Se algo der errado",
+      "body": [
+       "Em uma emergência, ligue primeiro para o SAMU (192), os Bombeiros (193) ou a Polícia (190).",
+       "Depois, avise a loja e o suporte do Ponto União: {contato}.",
+       "Seguro contra acidentes durante a missão: [[decidir se haverá, com qual seguradora e cobertura]]. Até lá, não conte com um seguro do Ponto União."
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

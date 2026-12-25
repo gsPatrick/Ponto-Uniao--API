@@ -4,7 +4,8 @@ import { Evento, sequelize } from "../../models/index.js";
 import { agora } from "../../utils/relogio.js";
 import { semAnaliseSql } from "./em-analise.service.js";
 import { mudou } from "../avisos/avisar.service.js";
-import { resumoMissao } from "../participacao/missao-textos.service.js";
+import { montarEvento } from "../avisos/avisos-textos.service.js";
+import { missaoEscrita } from "../participacao/missao-textos.service.js";
 
 const POR_VEZ = 100; // o recado do banco (pg_notify) tem tamanho máximo
 
@@ -24,7 +25,7 @@ export async function avisarQueAbriu(missao, transaction, { menos = null } = {})
       AND ${semAnaliseSql("l.conta_id")}`,
   { bind: { missao: missao.id, empresa: missao.empresaId, menos }, type: QueryTypes.SELECT, transaction });
   if (!esperam.length) return;
-  const texto = resumoMissao(missao, "O lugar é de quem reservar primeiro.");
-  await Evento.bulkCreate(esperam.map(({ conta }) => ({ contaId: conta, tipo: "abriu", titulo: "Abriu um lugar", texto, missaoId: missao.id, em: agora() })), { transaction });
+  const aviso = await montarEvento("abriu", { missao: missaoEscrita(missao) }, transaction);
+  await Evento.bulkCreate(esperam.map(({ conta }) => ({ contaId: conta, ...aviso, missaoId: missao.id, em: agora() })), { transaction });
   for (let i = 0; i < esperam.length; i += POR_VEZ) await mudou({ missao: missao.id, contas: esperam.slice(i, i + POR_VEZ).map((e) => e.conta) }, transaction);
 }

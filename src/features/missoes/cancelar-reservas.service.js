@@ -17,10 +17,8 @@ const NAO_DEU = {
   "ja-comecou": "Esta missão já começou.",
   erro: "Não foi possível cancelar agora. Tente de novo.",
 };
-const avisos = () => ({
-  pessoa: ["Sua reserva foi cancelada", "Isso não conta como falta. Se tiver dúvida, fale com o suporte."],
-  loja: ["Um lugar ficou livre", "Ele já voltou para a lista de missões."],
-});
+/** A loja só sabe que o lugar ficou livre: nem quem saiu, nem por quê. */
+const AVISOS = { pessoa: "reserva-cancelada", loja: "lugar-livre" };
 
 /** As que ainda dá para cancelar, para a equipe escolher. */
 export async function reservasFuturas(contaId, transaction) {
@@ -52,7 +50,7 @@ export async function cancelarReservas(equipe, contaId, { reservas, motivo }, ip
       if (partes.has(id)) porque = await comMissao(partes.get(id), async (m, transaction) => {
         const p = m.participacoes.find((x) => x.id === id), nao = porQueNao(m, p);
         if (nao) return nao;
-        await tirarDaMissao(m, [p], { origem: EQUIPE, acao: "reserva.cancelada", por: equipe.id, avisos, menos: contaId }, transaction);
+        await tirarDaMissao(m, [p], { origem: EQUIPE, acao: "reserva.cancelada", por: equipe.id, avisos: AVISOS, menos: contaId }, transaction);
         await Auditoria.create({ contaId: equipe.id, acao: "reserva.cancelar", alvo: contaId, detalhe: { reserva: id, missao: m.id, motivo }, ip }, { transaction });
         return null;
       });

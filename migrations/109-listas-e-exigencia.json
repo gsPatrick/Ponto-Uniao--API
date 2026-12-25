@@ -1,0 +1,438 @@
+{
+ "motivos": {
+  "acertoDeHoras": [
+   {
+    "id": "esqueci",
+    "nome": "Esqueci",
+    "ligado": true
+   },
+   {
+    "id": "codigo",
+    "nome": "O código não funcionou",
+    "ligado": true
+   },
+   {
+    "id": "responsavel",
+    "nome": "Não achei o responsável",
+    "ligado": true
+   },
+   {
+    "id": "celular",
+    "nome": "Fiquei sem celular ou internet",
+    "ligado": true
+   },
+   {
+    "id": "outro",
+    "nome": "Outro motivo",
+    "ligado": true
+   }
+  ],
+  "entradaNegada": [
+   {
+    "id": "cheio",
+    "nome": "Disseram que o lugar já foi ocupado",
+    "ligado": true
+   },
+   {
+    "id": "cadastro",
+    "nome": "Não acharam meu nome",
+    "ligado": true
+   },
+   {
+    "id": "funcao",
+    "nome": "Queriam outra função",
+    "ligado": true
+   },
+   {
+    "id": "roupa",
+    "nome": "Roupa ou documento",
+    "ligado": true
+   },
+   {
+    "id": "outro",
+    "nome": "Outro motivo",
+    "ligado": true
+   }
+  ],
+  "ganho": [
+   {
+    "id": "horas",
+    "nome": "Horas a menos",
+    "ligado": true
+   },
+   {
+    "id": "valor",
+    "nome": "Valor por hora errado",
+    "ligado": true
+   },
+   {
+    "id": "falta",
+    "nome": "Missão que falta",
+    "ligado": true
+   },
+   {
+    "id": "outro",
+    "nome": "Outro motivo",
+    "ligado": true
+   }
+  ],
+  "fatura": [
+   {
+    "id": "horas",
+    "nome": "Horas a mais",
+    "ligado": true
+   },
+   {
+    "id": "nao-veio",
+    "nome": "A pessoa não veio",
+    "ligado": true
+   },
+   {
+    "id": "valor",
+    "nome": "Valor errado",
+    "ligado": true
+   },
+   {
+    "id": "duas-vezes",
+    "nome": "Cobrada duas vezes",
+    "ligado": true
+   },
+   {
+    "id": "outro",
+    "nome": "Outro",
+    "ligado": true
+   }
+  ],
+  "falta": [
+   {
+    "id": "saude",
+    "nome": "Problema de saúde",
+    "ligado": true
+   },
+   {
+    "id": "transporte",
+    "nome": "Transporte",
+    "ligado": true
+   },
+   {
+    "id": "familia",
+    "nome": "Emergência na família",
+    "ligado": true
+   },
+   {
+    "id": "loja",
+    "nome": "A loja me dispensou",
+    "ligado": true
+   },
+   {
+    "id": "erro",
+    "nome": "Eu fui trabalhar",
+    "ligado": true
+   },
+   {
+    "id": "outro",
+    "nome": "Outro motivo",
+    "ligado": true
+   }
+  ],
+  "nota": [
+   {
+    "id": "nao-trabalhei",
+    "nome": "Não trabalhei neste dia",
+    "ligado": true
+   },
+   {
+    "id": "engano",
+    "nome": "A nota foi por engano",
+    "ligado": true
+   },
+   {
+    "id": "nao-verdade",
+    "nome": "O comentário não é verdade",
+    "ligado": true
+   },
+   {
+    "id": "maltratado",
+    "nome": "Fui tratado mal",
+    "ligado": true
+   }
+  ],
+  "notaDaLoja": [
+   {
+    "id": "nao-trabalhou",
+    "nome": "A pessoa não trabalhou neste dia",
+    "ligado": true
+   },
+   {
+    "id": "engano",
+    "nome": "A nota foi por engano",
+    "ligado": true
+   },
+   {
+    "id": "nao-verdade",
+    "nome": "O comentário não é verdade",
+    "ligado": true
+   },
+   {
+    "id": "ofende",
+    "nome": "O comentário ofende alguém",
+    "ligado": true
+   }
+  ]
+ },
+ "opcoes": {
+  "gastos": [
+   {
+    "id": "transporte",
+    "nome": "Transporte",
+    "ligado": true
+   },
+   {
+    "id": "alimentacao",
+    "nome": "Alimentação",
+    "ligado": true
+   },
+   {
+    "id": "uniforme",
+    "nome": "Uniforme",
+    "ligado": true
+   },
+   {
+    "id": "celular",
+    "nome": "Celular",
+    "ligado": true
+   },
+   {
+    "id": "outro",
+    "nome": "Outro",
+    "ligado": true
+   }
+  ],
+  "oferece": [
+   {
+    "id": "refeicao",
+    "nome": "Refeição",
+    "ligado": true
+   },
+   {
+    "id": "lanche",
+    "nome": "Lanche",
+    "ligado": true
+   },
+   {
+    "id": "transporte",
+    "nome": "Ajuda de transporte",
+    "ligado": true
+   },
+   {
+    "id": "estacionamento",
+    "nome": "Estacionamento",
+    "ligado": true
+   },
+   {
+    "id": "armario",
+    "nome": "Armário",
+    "ligado": true
+   },
+   {
+    "id": "uniforme",
+    "nome": "Uniforme emprestado",
+    "ligado": true
+   }
+  ],
+  "segmentos": [
+   {
+    "id": "mercado",
+    "nome": "Mercado",
+    "ligado": true
+   },
+   {
+    "id": "atacado",
+    "nome": "Atacado",
+    "ligado": true
+   },
+   {
+    "id": "padaria",
+    "nome": "Padaria",
+    "ligado": true
+   },
+   {
+    "id": "farmacia",
+    "nome": "Farmácia",
+    "ligado": true
+   },
+   {
+    "id": "loja",
+    "nome": "Loja",
+    "ligado": true
+   },
+   {
+    "id": "outro",
+    "nome": "Outro",
+    "ligado": true
+   }
+  ],
+  "transporte": [
+   {
+    "id": "pe",
+    "nome": "A pé",
+    "ligado": true
+   },
+   {
+    "id": "bicicleta",
+    "nome": "Bicicleta",
+    "ligado": true
+   },
+   {
+    "id": "onibus",
+    "nome": "Transporte público",
+    "ligado": true
+   },
+   {
+    "id": "moto",
+    "nome": "Moto",
+    "ligado": true
+   },
+   {
+    "id": "carro",
+    "nome": "Carro",
+    "ligado": true
+   }
+  ],
+  "experiencias": [
+   {
+    "id": "atendimento",
+    "nome": "Atendimento",
+    "ligado": true
+   },
+   {
+    "id": "supermercado",
+    "nome": "Supermercado",
+    "ligado": true
+   },
+   {
+    "id": "restaurante",
+    "nome": "Restaurante",
+    "ligado": true
+   },
+   {
+    "id": "limpeza",
+    "nome": "Limpeza",
+    "ligado": true
+   },
+   {
+    "id": "estoque",
+    "nome": "Estoque",
+    "ligado": true
+   },
+   {
+    "id": "vendas",
+    "nome": "Vendas",
+    "ligado": true
+   },
+   {
+    "id": "eventos",
+    "nome": "Eventos",
+    "ligado": true
+   },
+   {
+    "id": "entregas",
+    "nome": "Entregas",
+    "ligado": true
+   }
+  ]
+ },
+ "documentos": {
+  "autonomo": [
+   {
+    "id": "identidade",
+    "nome": "Documento com foto",
+    "ajuda": "RG ou CNH, com tudo legível.",
+    "texto": "RG ou CNH, frente e verso, com tudo legível.",
+    "tipo": "Documento de identidade",
+    "soFoto": false,
+    "uso": "exigido"
+   },
+   {
+    "id": "selfie",
+    "nome": "Selfie",
+    "ajuda": "Seu rosto de frente, sem boné nem óculos escuros.",
+    "texto": "Seu rosto de frente, sem boné nem óculos escuros.",
+    "tipo": "Foto do rosto",
+    "soFoto": true,
+    "uso": "exigido"
+   },
+   {
+    "id": "endereco",
+    "nome": "Comprovante de endereço",
+    "ajuda": "Conta de luz, água ou telefone dos últimos três meses.",
+    "texto": "Conta de luz, água ou telefone dos últimos três meses.",
+    "tipo": "Comprovante de endereço",
+    "soFoto": false,
+    "uso": "opcional"
+   },
+   {
+    "id": "alimentos",
+    "nome": "Curso de manipulação de alimentos",
+    "ajuda": "O certificado com o seu nome.",
+    "texto": "Se você já tem o certificado, envie. Algumas lojas pedem.",
+    "tipo": "Certificado",
+    "soFoto": false,
+    "uso": "opcional"
+   }
+  ],
+  "empresa": [
+   {
+    "id": "contrato-social",
+    "nome": "Contrato social",
+    "ajuda": "A última versão registrada.",
+    "texto": "A última versão registrada.",
+    "tipo": "Contrato social",
+    "soFoto": false,
+    "uso": "exigido"
+   },
+   {
+    "id": "responsavel",
+    "nome": "Documento do responsável",
+    "ajuda": "RG ou CNH de quem assina pela empresa.",
+    "texto": "RG ou CNH de quem assina pela empresa.",
+    "tipo": "Documento de identidade",
+    "soFoto": false,
+    "uso": "exigido"
+   },
+   {
+    "id": "procuracao",
+    "nome": "Procuração",
+    "ajuda": "Se quem usa a conta não for sócio da empresa.",
+    "texto": "Só se quem usa a conta não for sócio da empresa.",
+    "tipo": "Procuração",
+    "soFoto": false,
+    "uso": "exigido"
+   }
+  ]
+ },
+ "situacoes": {
+  "enviado": "Enviado",
+  "atendimento": "Em atendimento",
+  "respondido": "Respondido",
+  "encerrado": "Encerrado"
+ },
+ "bloqueio": {
+  "divida": "A conta está bloqueada. Para voltar a publicar, pague as faturas vencidas.",
+  "equipe": "A conta está bloqueada. {motivo} Para voltar a publicar, fale com o suporte.",
+  "motivo": "Motivo: {texto}",
+  "vencida": "Também há fatura vencida em aberto."
+ },
+ "limites": {
+  "justificativa": 400,
+  "contestacaoDaNota": 400,
+  "pedidoDosDados": 500,
+  "acertoDeHoras": 400,
+  "entradaNegada": 400,
+  "contestacaoDoGanho": 400,
+  "contestacaoDaFatura": 400,
+  "mensagemDoSuporte": 800,
+  "apresentacao": 160,
+  "experiencias": 20
+ }
+}

@@ -1,15 +1,17 @@
 /** Gera o código para pagar uma fatura ou pôr saldo. Quem diz que foi pago é o banco. */
 import { randomUUID } from "node:crypto";
 import { Op } from "sequelize";
+import { regra } from "../../config/regras.js";
 import { Arquivo, Cobranca, Empresa, Fatura, Unidade, sequelize } from "../../models/index.js";
-import { criarCobranca, esperaEquipe } from "../../providers/pagamentos/index.js";
+import { gatewayAtual } from "../../providers/pagamentos/efi/aberta.js";
+import { COM_BANCO, provedorDe } from "../../providers/pagamentos/index.js";
 import { conflito, foraDoAr, naoExiste, naoPermitido } from "../../utils/app-error.js";
 import { reais } from "../../utils/horas.js";
 import { emReais } from "../../utils/moeda.js";
 import { log } from "../../utils/log.js";
+import { regraSql } from "../../utils/regra-sql.js";
 import { agora, daqui } from "../../utils/relogio.js";
 import { diaEm, instante, somarDias } from "../../utils/tempo.js";
-import { BOLETO_DIAS, INFORMADA_DIAS, PIX_HORAS, RECARGA_NA_TELA_DIAS } from "../faturas/faturas.constants.js";
 import { regrasAgora } from "../regras/regras.service.js";
 import { faseDe, papelDaRecarga } from "../saldo/recarga-fase.js";
 import { regraDaRecarga } from "../saldo/recarga-regra.js";
@@ -20,9 +22,9 @@ export const cobrancaTela = (c) => ({
   ...(c.faturaId && { bill: c.faturaId }), ...(c.unidadeId && { unit: c.unidadeId }), ...(c.pagaEm && { pagaEm: c.pagaEm }),
 });
 const fimDoDia = (dia) => new Date(instante(somarDias(dia, 1), 0) - 1000);
-function prazo(metodo, vencimento) {
-  if (metodo === "pix") return daqui({ minutos: PIX_HORAS * 60 });
-  const minimo = somarDias(diaEm(agora()), BOLETO_DIAS);
+function prazo(metodo, vencimento, valores) {
+  if (metodo === "pix") return daqui({ minutos: valores.FATURA_PIX_H * 60 });
+  const minimo = somarDias(diaEm(agora()), valores.BOLETO_DIAS);
   return fimDoDia(vencimento > minimo ? vencimento : minimo);
 }
 const nova = (dados, gestor, transaction) => { const id = randomUUID(); return Cobranca.create({ id, idExterno: `cob-${id}`, empresaId: gestor.empresaId, codigo: "", situacao: "aberta", pedidaPor: gestor.id, pedidaPorNome: gestor.nome, ...dados }, { transaction }); };
@@ -30,13 +32,15 @@ const nova = (dados, gestor, transaction) => { const id = randomUUID(); return C
 async function pedirCodigo(cobranca, descricao) {
   if (cobranca.codigo) return cobrancaTela(cobranca);
   try {
-    const { codigo } = await criarCobranca({ id: cobranca.idExterno, metodo: cobranca.metodo, centavos: cobranca.centavos, venceEm: cobranca.venceEm, descricao });
+    const { codigo } = await provedorDe(cobranca).criarCobranca({ id: cobranca.idExterno, metodo: cobranca.metodo, centavos: cobranca.centavos, venceEm: cobranca.venceEm, descricao });
     return cobrancaTela(await cobranca.update({ codigo }));
   } catch (e) {
     log.error({ cobranca: cobranca.id, motivo: e.message }, "banco não gerou o código");
     throw foraDoAr("O banco está fora do ar. Tente de novo em instantes.");
   }
 }
+/** Alguém disse que já pagou, e ainda está no tempo de espera que valia quando a cobrança foi gerada. */
+const informadaHaPouco = () => sequelize.literal(`informada_em > ${sequelize.escape(agora())}::timestamptz - ${regraSql("PAGAMENTO_INFORMADO_DIAS", "regra_versao")} * interval '1 day'`);
 /** Abrir a folha de pagar várias vezes devolve o mesmo código enquanto ele vale. */
 export async function cobrarFatura(gestor, faturaId, metodo) {
   const [cobranca, fatura] = await sequelize.transaction(async (transaction) => {
@@ -44,14 +48,15 @@ export async function cobrarFatura(gestor, faturaId, metodo) {
     const f = await Fatura.findOne({ where: { id: faturaId, empresaId: gestor.empresaId, ...(gestor.unidadeId && { unidadeId: gestor.unidadeId }) }, transaction });
     if (!f) throw naoExiste("Não encontramos esta fatura.");
     if (f.situacao === "paga") throw conflito("ja-paga", "Esta fatura já foi paga.");
-    const paga = await Cobranca.findOne({ where: { faturaId, situacao: "aberta", informadaEm: { [Op.gt]: daqui({ dias: -INFORMADA_DIAS }) } }, transaction });
+    const paga = await Cobranca.findOne({ where: { faturaId, situacao: "aberta", [Op.and]: informadaHaPouco() }, transaction });
     if (paga) throw conflito("pagamento-informado", `${paga.informadaPor} informou que já pagou esta fatura. Espere o banco confirmar.`);
+    const { versao, valores } = await regrasAgora(transaction);
     const viva = await Cobranca.findOne({ where: { faturaId, metodo, situacao: "aberta", centavos: f.totalCentavos, venceEm: { [Op.gt]: agora() } }, transaction });
-    return [viva ?? await nova({ faturaId, metodo, centavos: f.totalCentavos, venceEm: prazo(metodo, f.vencimento), regraVersao: (await regrasAgora(transaction)).versao }, gestor, transaction), f];
+    return [viva ?? await nova({ faturaId, metodo, centavos: f.totalCentavos, venceEm: prazo(metodo, f.vencimento, valores), regraVersao: versao }, gestor, transaction), f];
   });
   return pedirCodigo(cobranca, fatura.competencia.replace("-", " "));
 }
-/** Em modo manual não há código: a empresa paga ao Ponto União e a equipe confere. */
+/** No manual não há código: a empresa paga ao Ponto União e a equipe confere. No automático, o pedido nasce na conta do gateway que vale agora, e termina nela. */
 export async function cobrarRecarga(gestor, { unit, centavos, metodo = "pix" }) {
   if (gestor.unidadeId && gestor.unidadeId !== unit) throw naoExiste("Não encontramos esta unidade.");
   if (!(await Unidade.count({ where: { id: unit, empresaId: gestor.empresaId, removidaEm: null } }))) throw naoExiste("Não encontramos esta unidade.");
@@ -61,11 +66,13 @@ export async function cobrarRecarga(gestor, { unit, centavos, metodo = "pix" }) 
     const regra = await regraDaRecarga(transaction);
     if (centavos < regra.minimo * 100) throw naoPermitido("valor", `O mínimo é ${emReais(regra.minimo * 100)}.`, { campo: "value" });
     if (centavos > regra.maximo * 100) throw naoPermitido("valor", `O máximo é ${emReais(regra.maximo * 100)}.`, { campo: "value" });
+    if (regra.automatico && metodo !== "pix") throw naoPermitido("so-pix", "Por enquanto, só dá para recarregar por Pix.", { campo: "metodo" });
+    const conta = regra.automatico ? await gatewayAtual(transaction).catch(() => { throw foraDoAr("Não conseguimos gerar o Pix agora. Tente de novo mais tarde."); }) : { modo: "manual" };
     // Quem volta à folha continua no mesmo pedido.
-    const viva = await Cobranca.findOne({ where: { unidadeId: unit, faturaId: null, metodo, centavos, pedidaPor: gestor.id, situacao: "aberta", informadaEm: null, venceEm: { [Op.gt]: agora() } }, transaction });
-    return viva ?? await nova({ unidadeId: unit, metodo, centavos, venceEm: daqui({ dias: regra.dias }), minimoCentavos: regra.minimo * 100, receber: regra.receber, regraVersao: regra.versao }, gestor, transaction);
+    const viva = await Cobranca.findOne({ where: { unidadeId: unit, faturaId: null, ...conta, metodo, centavos, pedidaPor: gestor.id, situacao: "aberta", informadaEm: null, venceEm: { [Op.gt]: agora() } }, transaction });
+    return viva ?? await nova({ ...conta, unidadeId: unit, metodo, centavos, venceEm: daqui({ dias: regra.dias }), minimoCentavos: regra.minimo * 100, receber: regra.receber, regraVersao: regra.versao }, gestor, transaction);
   });
-  if (!esperaEquipe()) await pedirCodigo(cobranca, "SALDO");
+  if (!provedorDe(cobranca).esperaEquipe) await pedirCodigo(cobranca, "SALDO");
   return { ...recargaTela(cobranca), comprovante: false };
 }
 async function achar(gestor, id, opcoes) {
@@ -92,10 +99,12 @@ export function recargaTela(c) {
     minimo: c.minimoCentavos ? reais(c.minimoCentavos) : null, pix: ["aguardando", "conferencia", "vencida", "recusada"].includes(fase) ? c.receber ?? null : null,
   };
 }
+/** A que depende de um banco e ainda está sem código não aparece: não há o que pagar. */
+const SEM_CODIGO_PRONTO = () => sequelize.literal(`NOT (codigo = '' AND coalesce(provedor, ${sequelize.escape(provedorDe().nome)}) IN (${COM_BANCO().map((n) => sequelize.escape(n)).join(", ")}))`);
 /** As em andamento, sempre; as resolvidas e as vencidas, por um tempo. O pedido igual e sem pagamento aparece uma vez. */
 export async function recargas(gestor) {
   const lista = await Cobranca.findAll({ where: { empresaId: gestor.empresaId, faturaId: null, unidadeId: gestor.unidadeId ?? { [Op.ne]: null }, [Op.or]: [
-    { situacao: "aberta", informadaEm: { [Op.ne]: null } }, { venceEm: { [Op.gt]: daqui({ dias: -RECARGA_NA_TELA_DIAS }) }, ...(!esperaEquipe() && { codigo: { [Op.ne]: "" } }) },
+    { situacao: "aberta", informadaEm: { [Op.ne]: null } }, { venceEm: { [Op.gt]: daqui({ dias: -regra.RECARGA_NA_TELA_DIAS }) }, [Op.and]: SEM_CODIGO_PRONTO() },
   ] }, order: [["criadoEm", "DESC"]], limit: 50 });
   const comArquivo = new Set((await Arquivo.findAll({ where: { papel: lista.map((c) => papelDaRecarga(c.id)), situacao: "pronto" }, attributes: ["papel"] })).map((a) => a.papel));
   const vistos = new Set();

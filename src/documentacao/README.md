@@ -9,6 +9,7 @@ Comece por aqui.
 | [Travas.md](Travas.md) | A ordem das travas do banco, para duas ações não se prenderem |
 | [Registo_Migracoes.md](Registo_Migracoes.md) | O que cada migração mudou |
 | [features/Acesso.md](features/Acesso.md) | Criar conta, código, entrar, senha, sair, CEP e CNPJ |
+| [features/Efi.md](features/Efi.md) | O gateway de pagamento: credenciais, certificado e o passo a passo do dono |
 | [features/Conta.md](features/Conta.md) | Preferências, aparelhos, duas etapas, contato |
 | [features/Cadastro.md](features/Cadastro.md) | Cadastro completo, arquivos, convites e análise da equipe |
 | [features/Biometria.md](features/Biometria.md) | Entrar e confirmar com Face ID, Touch ID ou digital |
@@ -41,7 +42,7 @@ O mapa completo, com o que ainda vai ser construído, fica em `Maturacao/11-api-
 
 A base responde 304 a quem já tem a versão atual (`If-None-Match`). Ainda não há `?desde=`, que traria só o que mudou.
 
-**Ainda não é real:** pagamento, WhatsApp, e antivírus dos arquivos. A distância é em linha reta, pelo CEP: veja `features/Distancia.md`. Sair e encerrar: `features/Encerramento.md`. E-mails por SMTP, desligados até preencher `SMTP_*`: `features/Emails.md`.
+**Ainda não é real:** pagamento e antivírus dos arquivos. A distância é em linha reta, pelo CEP: veja `features/Distancia.md`. Sair e encerrar: `features/Encerramento.md`. E-mails por SMTP, desligados até preencher `SMTP_*`: `features/Emails.md`.
 
 ## Erros
 

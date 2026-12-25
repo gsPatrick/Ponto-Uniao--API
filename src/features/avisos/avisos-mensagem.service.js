@@ -11,8 +11,8 @@ export function enderecoDe(area, tipo, missaoId) {
   const caminho = tipoDe(area, tipo).caminho ?? (missaoId ? "/missoes" : "");
   return `${env.WEB_ORIGENS[0] ?? ""}/${area}${caminho}${missaoId && caminho === "/missoes" ? `?missao=${missaoId}` : ""}`;
 }
-export function mensagemPush({ area, tipo, titulo, texto, missaoId, id }, { numero = 0, teste = false } = {}) {
-  const { botao, urgente } = tipoDe(area, tipo);
+export function mensagemPush({ area, tipo, titulo, texto, botao, missaoId, id }, { numero = 0, teste = false } = {}) {
+  const { urgente } = tipoDe(area, tipo);
   const corpo = semSegredo(texto, "Toque para ver.");
   // O novo troca o antigo do mesmo assunto; aviso solto nunca apaga outro.
   const etiqueta = tipo === "evento" || !missaoId ? `${area}-${tipo}-${id}` : `${area}-${tipo}-${missaoId}`;
@@ -25,8 +25,9 @@ export function mensagemPush({ area, tipo, titulo, texto, missaoId, id }, { nume
     ponto: { action: botao, urgent: !!urgente },
   };
 }
-export const mensagemJunta = (area, quantos, numero) => ({
+/** `aviso`: { texto, botao }, do modelo "varios". */
+export const mensagemJunta = (area, aviso, numero) => ({
   web_push: 8030,
-  notification: { title: APLICATIVO[area], body: `Você tem ${quantos} avisos novos.`, lang: "pt-BR", dir: "ltr", tag: `${area}-varios`, navigate: `${env.WEB_ORIGENS[0] ?? ""}/${area}`, silent: false, ...(numero > 0 && { app_badge: String(numero) }) },
-  ponto: { action: "Ver avisos", urgent: false },
+  notification: { title: APLICATIVO[area], body: aviso.texto, lang: "pt-BR", dir: "ltr", tag: `${area}-varios`, navigate: `${env.WEB_ORIGENS[0] ?? ""}/${area}`, silent: false, ...(numero > 0 && { app_badge: String(numero) }) },
+  ponto: { action: aviso.botao, urgent: false },
 });

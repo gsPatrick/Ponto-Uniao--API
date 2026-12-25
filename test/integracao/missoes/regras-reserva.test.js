@@ -141,8 +141,8 @@ test("o autônomo nunca recebe a taxa: lista, detalhe, base, listas, avisos, gan
   const chaves = (o, p = "") => (o && typeof o === "object" ? Object.entries(o).flatMap(([k, v]) => [p + k, ...chaves(v, `${p}${k}.`)]) : []);
   for (const { corpo } of respostas) {
     assert.deepEqual(chaves(corpo).filter((k) => /taxa|feeRate|\bfee\b|settled|prepaid|comTaxa|custo/i.test(k.split(".").at(-1))), []);
-    // R$ 80 da pessoa, R$ 88 da empresa: nem como número, nem escrito.
-    assert.doesNotMatch(JSON.stringify(corpo), /(?<![\d-])(88|8800|22|2200)(?![\d-])(?!h)(?=[,}\]"])|88,00|22,00/);
+    // R$ 80 da pessoa, R$ 88 da empresa: nem como número, nem escrito. Marca de versão, como "c7a22", não conta.
+    assert.doesNotMatch(JSON.stringify(corpo), /(?<![\da-f-])(88|8800|22|2200)(?![\d-])(?!h)(?=[,}\]"])|88,00|22,00/);
   }
   assert.equal((await c.dono.get(`${E}/${aberta.id}`)).corpo.taxa, 10, "a empresa vê");
 });

@@ -10,6 +10,8 @@ export const PODERES = {
   financeiro: ["dinheiro"],
 };
 export const pode = (gestor, permissao) => PODERES[gestor.papel].includes(permissao);
+/** O limite do mês é da empresa inteira: só vê quem cuida do dinheiro de todas as unidades. */
+export const veOLimite = (gestor) => pode(gestor, "dinheiro") && !gestor.unidadeId;
 const PENDENTE = () => proibido("Termine o seu cadastro para entrar.", "cadastro-pendente");
 
 export const autonomo = catchAsync(async (req, res, next) => {
@@ -25,6 +27,8 @@ export const gestor = catchAsync(async (req, res, next) => {
   next();
 });
 export const empresaAtiva = (req, res, next) => next(req.empresa.situacao === "desativada" ? proibido("A conta da empresa está desativada.", "conta-desativada") : undefined);
+/** Os dados de cobrança valem para todas as unidades: quem cuida de uma só não troca. */
+export const daEmpresaToda = (req, res, next) => next(req.gestor.unidadeId ? proibido("Isto vale para a empresa inteira. Peça a quem cuida de todas as unidades.") : undefined);
 export const permite = (permissao) => (req, res, next) => next(pode(req.gestor, permissao) ? undefined : proibido());
 /** Gestor de uma unidade só enxerga a dela. As outras não existem para ele. */
 export const noAlcance = (g, unidadeId) => { if (g.unidadeId && g.unidadeId !== unidadeId) throw naoExiste(); };

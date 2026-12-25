@@ -17,7 +17,7 @@ export let FRAUDE_BLOQUEIA_CONTA = true; // [C] suspeita marcada pela equipe tra
 export let FRAUDE_BLOQUEIA_EMPRESA = true; // [C] suspeita em documento de empresa trava publicações novas; só a equipe vê esta regra
 export let PROCURADOR_PRECISA_PROCURACAO = true; // [C] quem abriu a conta com procuração só publica com ela aprovada; só a equipe vê esta regra
 export let VERIFICACAO_ENTRA_TURMA = true; // [EX] conta em verificação se inscreve em curso presencial; só a equipe vê esta regra
-export const IDADE_MINIMA = 18;
+export const IDADE_MINIMA = 18; // fixa de propósito: menor de idade não pode trabalhar assim, e nenhum ajuste do painel muda isso
 export const SENHA_MIN = 8;
 export const SENHA_MAX = 200; // Argon2 custa memória: ninguém manda um livro
 export const ARQUIVO_MB = 10;
@@ -42,9 +42,9 @@ export let FALTA_DESFAZER_H = 48; // [C] contadas de quando a loja marcou a falt
 export let EXTRA_MAX_H = 2; // [EX]
 export let ADICIONAIS = [0, 10, 20, 30, 50]; // [EX]
 export let NOTAS_MINIMAS = [0, 4, 4.5]; // [EX]
-export const OFERECE = ["refeicao", "lanche", "transporte", "estacionamento", "armario", "uniforme"];
 export let HORAS_MIN = 1, HORAS_MAX = 8, VAGAS_MAX = 20, MESES_A_FRENTE = 3; // [EX]
-export const ATRASOS = [10, 20, 30, 45];
+/** [EX] Quem decide o valor da hora: "fixo" vale a tabela, "minimo" a empresa pode pagar mais, "sugerido" a empresa muda como quiser. Em R$, antes do adicional; 0 é sem piso e sem teto. */
+export let VALOR_HORA_TIPO = "fixo", VALOR_HORA_PISO = 0, VALOR_HORA_TETO = 0;
 export const CODIGO_LOJA_TENTATIVAS = 5;
 export const FILA_HORAS = 24; // [EX] até quando vale a hora que o celular informou
 export let PRIMEIRA_PONTUACAO = 70; // [A]
@@ -66,25 +66,51 @@ export let RECARGA_DIAS = 3; // [EX] prazo para pagar uma recarga pedida
 /** [C] A empresa paga antes, com saldo. A fatura mensal fica pronta, mas desligada. */
 export let FATURA_LIGADA = false;
 export let SALDO_BAIXO = 200; // [EX] em reais: abaixo disto, a unidade recebe um aviso por recarga
-/** [C] Vida fica de fora. O código e o que a pessoa guardou continuam; mude para `true` e ela volta. */
-export const VIDA_LIGADA = false;
-
 /** [EX] Chave Pix trocada há menos dias que isto aparece com alerta para a equipe antes de pagar. 0: só a troca feita depois do pedido. */
 export let CHAVE_PIX_RECENTE_DIAS = 7;
 
+/**
+ * [EX], menos a Vida. Estas não têm `let`: leia `regra.NOME`, sempre dentro da função, com o mesmo cuidado das de cima.
+ * O que é lei, segurança ou limite técnico não entra aqui.
+ */
+const OUTRAS = {
+  // Dinheiro
+  FATURA_PIX_H: 24, BOLETO_DIAS: 3, PAGAMENTO_INFORMADO_DIAS: 5, FATURA_AVISA_DIAS: 3, FATURA_LIBERADA_DIAS: 7, RECARGAS_PRONTAS: [200, 500, 1000, 5000],
+  RECARGA_NA_TELA_DIAS: 30, LIMITE_AVISO_PCT: 80,
+  // Publicar
+  MADRUGADA_DE_H: 22, MADRUGADA_ATE_H: 5, ADICIONAL_NOITE_PCT: 20, ADICIONAL_DOMINGO_PCT: 20, ADICIONAL_FACULTATIVO_PCT: 20, ADICIONAL_FERIADO_PCT: 50, VAGA_VAZIA_H: 24,
+  // Reserva
+  ATRASOS: [10, 20, 30, 45],
+  // Pontuação e conquistas
+  PESO_NOTA: 40, PESO_PRESENCA: 40, PESO_EXPERIENCIA: 20, EXPERIENCIA_MISSOES: 25, PONTUACAO_VALE: "todos", SELO_CONFIANCA_NOTA: 4.5, SELO_CONFIANCA_MISSOES: 10,
+  SELO_PONTUAL_PCT: 95, SELO_PONTUAL_MISSOES: 5, META_MISSOES: [1, 10, 25, 50, 100], META_FUNCOES: 3, META_PIX: 5, META_NOTA: 4.8, META_CINCO: [10, 30], META_CURSOS: [1, 3],
+  // Seguro, antes e depois da missão
+  SEGURO_ANTES_H: 2, SEGURO_DEPOIS_H: 2,
+  // Contas
+  GUARDA_ACESSO_MESES: 6, RASCUNHO_DIAS: 180, AVISO_VALE_H: 24, TROCA_EMPRESA_PEDE_ACEITE: true,
+  // Dinheiro automático: só o dono troca, com a senha
+  MODO_FINANCEIRO: "manual", COBRANCA_TAXA: "adicional_empresa", GATEWAY_TESTE_VALE_H: 24, GATEWAY_ANTIGA_DIAS: 30, GATEWAY_AVISA_DIAS: [1, 7, 15, 30],
+  TARIFA_GATEWAY: "ponto_uniao", SAIDA_TENTA_MIN: 60,
+  // Partes do aplicativo que ligam e desligam. A Vida fica de fora por decisão do cliente [C]; o que a pessoa guardou continua
+  // A Comunidade espera o advogado aprovar os termos dela: quem liga é a equipe, no painel. Na demonstração do front, ela aparece ligada
+  VIDA_LIGADA: false, COMUNIDADE_LIGADA: false, CAMISETA_LIGADA: true, SEGURO_LIGADO: true, CURSOS_LIGADOS: true, TURMAS_LIGADAS: true, ANTECIPACAO_LIGADA: true,
+};
 /** Os valores da versão 1. */
 export const REGRAS_PADRAO = Object.freeze({
   CONFIRMA_DE_H, CONFIRMA_ATE_H, CANCELA_ATE_H, ENTRADA_ANTES_MIN, SAIDA_ATE_MIN, TOLERANCIA_MIN, SUSPENSAO_DIAS, FALTAS_JANELA_DIAS, FALTA_DESFAZER_H, SUSPENSAO_SEM_CONFIRMAR_H, EXTRA_MAX_H,
-  RESERVA_DIAS, SEGUIDAS_MAX, SEGUIDAS_ESCOPO, SEGUIDAS_PAUSA_DIAS, ADICIONAIS, NOTAS_MINIMAS, HORAS_MIN, HORAS_MAX, VAGAS_MAX, MESES_A_FRENTE, PRIMEIRA_PONTUACAO, PERTO_KM, CARTEIRA_ANALISE_DIAS,
+  RESERVA_DIAS, SEGUIDAS_MAX, SEGUIDAS_ESCOPO, SEGUIDAS_PAUSA_DIAS, ADICIONAIS, NOTAS_MINIMAS, HORAS_MIN, HORAS_MAX, VAGAS_MAX, MESES_A_FRENTE, VALOR_HORA_TIPO, VALOR_HORA_PISO, VALOR_HORA_TETO, PRIMEIRA_PONTUACAO, PERTO_KM, CARTEIRA_ANALISE_DIAS,
   TAXA_MISSAO_PCT, REPASSE_DIA_SEMANA, TAXA_ANTECIPACAO_PCT, ANTECIPACAO_DIAS_UTEIS, ANTECIPACAO_ATE_H, RECARGA_MIN, RECARGA_MAX, RECARGA_DIAS, SALDO_BAIXO,
-  FATURA_LIGADA, FATURA_VENCE_DIA, FATURA_BLOQUEIA_DIAS, CONVITE_DIAS, TURMA_LUGARES, TURMA_CANCELA_ATE_H, FRAUDE_BLOQUEIA_CONTA, FRAUDE_BLOQUEIA_EMPRESA, PROCURADOR_PRECISA_PROCURACAO, VERIFICACAO_ENTRA_TURMA, CHAVE_PIX_RECENTE_DIAS,
+  FATURA_LIGADA, FATURA_VENCE_DIA, FATURA_BLOQUEIA_DIAS, CONVITE_DIAS, TURMA_LUGARES, TURMA_CANCELA_ATE_H, FRAUDE_BLOQUEIA_CONTA, FRAUDE_BLOQUEIA_EMPRESA, PROCURADOR_PRECISA_PROCURACAO, VERIFICACAO_ENTRA_TURMA, CHAVE_PIX_RECENTE_DIAS, ...OUTRAS,
 });
+/** Todas as que valem agora, por nome. */
+export const regra = { ...REGRAS_PADRAO };
 /** Para onde a empresa manda o dinheiro da recarga. Vazio não bloqueia nada: ela combina o pagamento por fora. */
 export const RECEBER_PADRAO = Object.freeze({ chave: "", titular: "", banco: "", instrucao: "" });
 export function aplicarRegras(valores) {
+  Object.assign(regra, REGRAS_PADRAO, valores);
   ({
   CONFIRMA_DE_H, CONFIRMA_ATE_H, CANCELA_ATE_H, ENTRADA_ANTES_MIN, SAIDA_ATE_MIN, TOLERANCIA_MIN, SUSPENSAO_DIAS, FALTAS_JANELA_DIAS, FALTA_DESFAZER_H, SUSPENSAO_SEM_CONFIRMAR_H, EXTRA_MAX_H,
-  RESERVA_DIAS, SEGUIDAS_MAX, SEGUIDAS_ESCOPO, SEGUIDAS_PAUSA_DIAS, ADICIONAIS, NOTAS_MINIMAS, HORAS_MIN, HORAS_MAX, VAGAS_MAX, MESES_A_FRENTE, PRIMEIRA_PONTUACAO, PERTO_KM, CARTEIRA_ANALISE_DIAS,
+  RESERVA_DIAS, SEGUIDAS_MAX, SEGUIDAS_ESCOPO, SEGUIDAS_PAUSA_DIAS, ADICIONAIS, NOTAS_MINIMAS, HORAS_MIN, HORAS_MAX, VAGAS_MAX, MESES_A_FRENTE, VALOR_HORA_TIPO, VALOR_HORA_PISO, VALOR_HORA_TETO, PRIMEIRA_PONTUACAO, PERTO_KM, CARTEIRA_ANALISE_DIAS,
   TAXA_MISSAO_PCT, REPASSE_DIA_SEMANA, TAXA_ANTECIPACAO_PCT, ANTECIPACAO_DIAS_UTEIS, ANTECIPACAO_ATE_H, RECARGA_MIN, RECARGA_MAX, RECARGA_DIAS, SALDO_BAIXO,
   FATURA_LIGADA, FATURA_VENCE_DIA, FATURA_BLOQUEIA_DIAS, CONVITE_DIAS, TURMA_LUGARES, TURMA_CANCELA_ATE_H, FRAUDE_BLOQUEIA_CONTA, FRAUDE_BLOQUEIA_EMPRESA, PROCURADOR_PRECISA_PROCURACAO, VERIFICACAO_ENTRA_TURMA, CHAVE_PIX_RECENTE_DIAS,
   } = { ...REGRAS_PADRAO, ...valores });

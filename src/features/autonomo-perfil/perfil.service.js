@@ -1,6 +1,7 @@
 import { funcao } from "../../config/funcoes.js";
 import { Arquivo, sequelize } from "../../models/index.js";
 import { mudou } from "../avisos/avisar.service.js";
+import { conferirLimite, escolher } from "../conteudo/listas.service.js";
 import { posicionar } from "../consultas/posicao.service.js";
 import { enderecoFoto } from "../fotos/foto-endereco.service.js";
 import { PAPEL } from "../fotos/fotos.constants.js";
@@ -9,7 +10,10 @@ import { fichaDe } from "../missoes/requisitos.service.js";
 import { funcoesLivres } from "../reputacao/pontuacao.service.js";
 import { perfilBase } from "./perfil-base.service.js";
 
-export async function salvarPerfil(autonomo, conta, mudancas) {
+export async function salvarPerfil(autonomo, conta, pedido) {
+  const mudancas = { ...pedido };
+  if (mudancas.transporte) mudancas.transporte = (await escolher("opcoes", "transporte", mudancas.transporte, { campo: "transporte", erro: "Escolha uma das opções.", atual: autonomo.transporte })).id;
+  await conferirLimite("apresentacao", mudancas.bio, "bio"); await conferirLimite("experiencias", mudancas.experiencias, "experiencias");
   // A posição era a do endereço antigo: distância errada é pior que nenhuma.
   const outroEndereco = mudancas.endereco !== undefined && mudancas.endereco !== autonomo.endereco;
   const cep = mudancas.cep ?? (outroEndereco ? "" : autonomo.cep);

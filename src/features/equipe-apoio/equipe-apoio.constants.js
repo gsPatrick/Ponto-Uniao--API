@@ -1,12 +1,20 @@
-/** O formato de cada conteúdo que a equipe pode trocar. Chave fora daqui não existe. */
+/** O formato de cada conteúdo que a equipe pode trocar. Chave fora daqui não existe. O que vale para todo texto (sem HTML, sem a taxa escrita à mão, só {chaves} que existem) está em conteudo/conteudos-conferir.service.js. */
 import { z } from "zod";
+import { AVISOS, CANAIS_AVISO, desligaveis, PORQUE_FIXO, TAMANHO_AVISO } from "../../config/conteudo/avisos.js";
+import { CAMISETA } from "../../config/conteudo/camiseta.js";
+import { REDES } from "../../config/conteudo/campos.js";
+import { EXIGENCIA, SEMPRE_EXIGIDOS } from "../../config/conteudo/documentos.js";
+import { estaLigado, FAIXA_DO_LIMITE, FIXOS } from "../../config/conteudo/listas.js";
+import { EMAILS } from "../../config/conteudo/emails.js";
 import TRAININGS from "../../config/conteudo/cursos.js";
+import { PAPEIS } from "../../config/conteudo/papeis.js";
 import { SUBJECTS } from "../../config/conteudo/dicas.js";
 import { FUNCOES, FUNCOES_PADRAO } from "../../config/funcoes.js";
 import { VERSAO_LEGAL } from "../../config/regras.js";
-import { texto } from "../../utils/campos.js";
-import { semChaveErrada } from "./chaves-do-texto.js";
-import { REGRAS } from "./equipe-regras.constants.js";
+import { email, texto } from "../../utils/campos.js";
+import { digitos, ehCnpj, ehTelefone, limparCnpj } from "../../utils/documentos.js";
+import { FORMATO_DA_COMUNIDADE } from "./formato-da-comunidade.js";
+import { REGRAS, REGRAS_DA_FUNCAO } from "./equipe-regras.constants.js";
 
 export const ASSUNTOS_DA_DICA = SUBJECTS.map(([id]) => id).filter((id) => id !== "todas");
 const frase = (max) => texto(max).min(1, "Preencha todos os textos.");
@@ -21,22 +29,63 @@ const linhas = z.array(frase(200)).min(1).max(10);
 const pares = z.array(z.tuple([frase(80), frase(300)])).min(1).max(12);
 const documento = z.strictObject({ title: frase(80), lead: frase(300), summary: z.array(frase(300)).min(1).max(15),
   sections: semRepetir({ title: frase(100), body: z.array(z.union([frase(3000), z.array(frase(1000)).min(1).max(30)])).min(1).max(40) }, 60) });
-const numeroDe = (v) => v.split(".").map(Number);
+/** "0.2.4-31" também é uma versão: valem os dois primeiros números. */
+const numeroDe = (v) => v.split(".").map((n) => parseInt(n, 10));
 const maior = (a, b) => { const [x, y] = [numeroDe(a), numeroDe(b)]; return x[0] !== y[0] ? x[0] > y[0] : x[1] > y[1]; };
 
+const EXEMPLO = /@(?:[^@]*\.)?(?:exemplo|example|teste?)\.|^(?:teste?|exemplo)@/i, vazio = z.literal("");
+const emailOuVazio = z.union([vazio, email.refine((v) => !EXEMPLO.test(v), "Este e-mail é de exemplo. Use o de verdade.")], { error: (i) => i.errors?.at(-1)?.[0]?.message ?? "Confira o e-mail." });
+/** Com ou sem 55 e máscara. Guarda com 55, que é como o wa.me abre. */
+const semPais = (v) => digitos(v).replace(/^55(?=\d{10,11}$)/, "");
+const repetido = (n) => /^(\d)\1+$/.test(n.slice(2));
+const whatsapp = texto(20).refine((v) => !v || (ehTelefone(semPais(v)) && !repetido(semPais(v))), "Confira o WhatsApp: DDD e número.").transform((v) => (v ? `55${semPais(v)}` : ""));
+const telefone = texto(20).refine((v) => !v || /^0800\d{6,7}$/.test(digitos(v)) || (ehTelefone(semPais(v)) && !repetido(semPais(v))), "Confira o telefone: DDD e número, ou 0800.").transform((v) => (digitos(v).startsWith("0800") ? digitos(v) : semPais(v)));
+const cnpj = texto(18).transform(limparCnpj).refine((v) => !v || ehCnpj(v), "Este CNPJ não existe. Confira os números.");
+/** Só a própria rede: link trocado levaria o cliente a uma página falsa. */
+const daRede = ({ rede: nome, url }) => { try { const u = new URL(url); return u.protocol === "https:" && !u.username && !u.password && !u.port && REDES[nome].some((d) => u.hostname === d || u.hostname.endsWith(`.${d}`)); } catch { return false; } };
+const rede = z.strictObject({ rede: z.enum(Object.keys(REDES), "Escolha a rede na lista."), url: frase(200) }).refine(daRede, "Use o endereço da própria rede, começando com https://.");
+/** O id e a ordem das etapas são do código. */
+const etapas = z.array(z.tuple([z.string(), frase(40), frase(100)])).refine((l) => l.map(([id]) => id).join() === CAMISETA.etapas.retirada.map(([id]) => id).join(), "As etapas não mudam. Troque só o nome e o texto.");
+
+/** Canal de aviso obrigatório não entra nem para dizer que está ligado: assim a recusa explica o motivo. */
+const canaisDe = (a) => Object.fromEntries(Object.keys(CANAIS_AVISO).map((c) => [c, desligaveis(a).includes(c) ? z.boolean("Diga se este canal fica ligado.")
+  : z.undefined(a.fixo ? `Este aviso é de ${PORQUE_FIXO[a.fixo]}: não dá para desligar.` : "Este aviso não sai por aqui.").optional()]));
+
+const igual = (v) => v.toLocaleLowerCase("pt-BR");
+/** Uma lista do painel. O nome também não se repete: o aplicativo pode mandar por ele. */
+const lista = (chaveDe, nomeDe, campos = {}) => z.array(z.strictObject({ id: chave, nome: frase(60), ...(campos.uso ? {} : { ligado: z.boolean("Diga se este item fica ligado.") }), ...campos })).max(60, "Use até 60 itens.").superRefine((l, ctx) => {
+  const erro = (path, message) => ctx.addIssue({ code: "custom", path, message });
+  l.forEach((x, i) => { if (l.findIndex((y) => y.id === x.id) < i) erro([i, "id"], "Há dois itens com o mesmo id."); if (l.findIndex((y) => igual(y.nome) === igual(x.nome)) < i) erro([i, "nome"], "Há dois itens com o mesmo nome."); });
+  if (campos.uso) l.forEach((x, i) => {
+    if (SEMPRE_EXIGIDOS[nomeDe].includes(x.id) && x.uso !== "exigido") erro([i, "uso"], `"${x.nome}" é sempre exigido: é com ele que se confere quem a pessoa é e se ela tem a idade mínima.`);
+    if (x.id === "procuracao" && x.uso === "desligado") erro([i, "uso"], "A procuração pode ser exigida ou opcional. Desligada, quem representa a empresa não teria como enviar.");
+  });
+  for (const id of FIXOS[chaveDe][nomeDe]) { const i = l.findIndex((x) => x.id === id); if (!l[i]?.ligado) erro(i < 0 ? [] : [i, "ligado"], `"${l[i]?.nome ?? id}" não pode sair nem ser desligado. Troque só o texto.`); }
+  if (!l.some(estaLigado)) erro([], "Deixe pelo menos um item ligado.");
+});
+const doDocumento = { ajuda: frase(160), texto: frase(200), tipo: frase(60), soFoto: z.boolean("Diga se só vale foto."), uso: z.enum(Object.keys(EXIGENCIA), "Escolha exigido, opcional ou desligado.") };
+const listasDe = (chaveDe, campos) => z.strictObject(Object.fromEntries(Object.keys(FIXOS[chaveDe]).map((l) => [l, lista(chaveDe, l, campos)])));
+
 export const POR_CHAVE = {
+  motivos: listasDe("motivos"), opcoes: listasDe("opcoes"), documentos: listasDe("documentos", doDocumento), lgpd: listasDe("lgpd", { texto: texto(160) }),
+  recusas: listasDe("recusas", { grupo: z.enum(["envio", "fraude"], "Escolha envio ou fraude."), texto: frase(200) })
+    .refine(({ itens }) => ["envio", "fraude"].every((g) => itens.some((i) => i.grupo === g && i.ligado)), { path: ["itens"], error: "Deixe ligado pelo menos um motivo de envio e um de fraude." }),
+  bloqueio: z.strictObject({ divida: frase(200), equipe: frase(200), motivo: frase(60), vencida: frase(120) }),
+  situacoes: z.strictObject({ enviado: frase(40), atendimento: frase(40), respondido: frase(40), encerrado: frase(40) }),
+  limites: z.strictObject(Object.fromEntries(Object.entries(FAIXA_DO_LIMITE).map(([k, [, , min, max]]) => { const erro = `Use um número de ${min} a ${max}.`; return [k, z.number(erro).int(erro).min(min, erro).max(max, erro)]; }))),
   // Missão antiga aponta para a função pelo id: dá para desligar, e não para tirar.
   funcoes: semRepetir({ nome: frase(40).regex(/^[\p{L}\d ]+$/u, "No nome, use só letras, números e espaço."), centavos: z.number("Diga o valor da hora em centavos.").int().min(100, "O valor da hora é baixo demais.").max(100_000, "O valor da hora é alto demais."),
-    curso: z.boolean().optional(), conquista: z.enum(["confianca", "pontual"]).optional(), ativa: z.boolean().optional() }, 60)
+    curso: z.boolean().optional(), conquista: z.enum(["confianca", "pontual"]).optional(), ativa: z.boolean().optional(), nota: z.number().min(0).max(5).refine((v) => Math.abs(v * 10 - Math.round(v * 10)) < 1e-6, "Use uma casa depois da vírgula.").optional(), texto: z.union([z.literal(""), frase(280)]).optional(),
+    regras: REGRAS_DA_FUNCAO.optional() }, 60)
     .refine((l) => [...FUNCOES_PADRAO, ...FUNCOES].every((f) => l.some((x) => x.id === f.id)), "Não dá para tirar uma função que já existe. Desligue com ativa: false.")
-    .refine((l) => l.some((f) => f.ativa !== false), "Deixe pelo menos uma função ligada."),
+    .refine((l) => l.some((f) => f.ativa !== false), "Deixe pelo menos uma função ligada.")
+    .transform((l) => l.map(({ regras, ...f }) => ({ ...f, ...(regras && Object.keys(regras).length && { regras }) }))),
   regras: REGRAS,
   legal: z.strictObject({
     versao: z.string().regex(/^\d{1,3}\.\d{1,3}$/, "Versão no formato 1.0.").refine((v) => maior(v, VERSAO_LEGAL), { error: () => `Use uma versão maior que a ${VERSAO_LEGAL}.` }),
-    data: frase(40), mudancas: z.strictObject({ autonomo: pares, empresa: pares }), textos: z.strictObject({ termos: documento, privacidade: documento, "conta-propria": documento }),
+    data: frase(40), minuta: z.boolean(), mudancas: z.strictObject({ autonomo: pares, empresa: pares }), textos: z.strictObject({ termos: documento, privacidade: documento, "conta-propria": documento }),
     // Em JSON, lista dentro de lista também começa com [[, mas é seguida de aspas.
-  }).refine((l) => !/\[\[(?!["[])/.test(JSON.stringify(l)), "Ainda há partes entre [[ e ]] para preencher.")
-    .superRefine(semChaveErrada((l) => [[l.textos], [l.mudancas.autonomo], [l.mudancas.empresa, "empresa"]])),
+  }).refine((l) => l.minuta || !/\[\[(?!["[])/.test(JSON.stringify(l)), "Ainda há partes entre [[ e ]] para preencher. Preencha, ou deixe marcado que é minuta."),
   // A reserva procura o curso pelo id: sem um deles, a missão que pede o curso ficaria travada.
   cursos: semRepetir({ name: frase(60), minutes: z.number().int().min(1).max(120), points: z.array(frase(300)).min(1).max(12) }, 60)
     .refine((l) => [...TRAININGS, ...FUNCOES.filter((f) => f.curso)].every((t) => l.some((x) => x.id === t.id)), "Não dá para tirar um curso que já existe. Mude o texto dele."),
@@ -45,10 +94,22 @@ export const POR_CHAVE = {
   versiculos: semRepetir({ ref: frase(60), text: frase(400) }, 400),
   assuntos: z.strictObject({ autonomo: area, empresa: area }),
   novidades: z.strictObject({ versao: z.string().regex(/^\d+\.\d+\.\d+$/, "Versão no formato 1.2.3."), autonomo: novidades, empresa: novidades }),
-  duvidas: z.strictObject({ trabalhar: perguntas, empresa: perguntas }).superRefine(semChaveErrada((d) => [[d.trabalhar], [d.empresa, "empresa"]])),
+  duvidas: z.strictObject({ trabalhar: perguntas, empresa: perguntas }),
   emergencia: semRepetir({ name: frase(30), text: frase(80), number: z.string().regex(/^\d{3,11}$/, "Só os números do telefone.") }, 8),
-  whatsapp: z.strictObject({ number: z.string().regex(/^(\d{10,13})?$/, "Só números, com DDD."), sample: frase(20) }),
+  contatos: z.strictObject({ whatsapp, whatsappMensagem: texto(160), telefone, email: emailOuVazio, horario: texto(80), endereco: texto(200),
+    redes: z.array(rede).max(6, "Use até 6 redes.").refine((l) => new Set(l.map((r) => r.rede)).size === l.length, "Cada rede aparece uma vez só.") }),
+  empresa: z.strictObject({ razao: texto(120), cnpj, endereco: texto(200), rodape: texto(160), papel: texto(200), nomeDaTaxa: frase(40) }),
+  papeis: z.strictObject(Object.fromEntries(Object.keys(PAPEIS).map((id) => [id, z.strictObject({ titulo: frase(60), observacao: texto(300) })]))),
+  privacidade: z.strictObject({ encarregado: texto(80), email: emailOuVazio }),
+  // O nome vai no cabeçalho do e-mail: aspas, sinais e quebra de linha mudariam quem envia.
+  remetente: z.strictObject({ nome: frase(60).regex(/^[^<>"@\\\n]+$/, "No nome, não use @, aspas nem os sinais < e >."), resposta: emailOuVazio }),
+  // Sem o que não pode sair: quem confere os {dados} é conteudos-conferir.service.js.
+  emails: z.strictObject(Object.fromEntries(Object.entries(EMAILS).map(([modelo, { partes }]) => [modelo, z.strictObject(Object.fromEntries(partes.map(([campo, , , { max, vazio: podeFaltar }]) => [campo, podeFaltar ? texto(max) : frase(max)])))]))),
+  avisos: z.strictObject(Object.fromEntries(Object.entries(AVISOS).map(([id, a]) => [id, z.strictObject({ ...Object.fromEntries(Object.keys(a.textos).map((k) => [k, frase(TAMANHO_AVISO[k])])), ...canaisDe(a) })
+    .refine((v) => !a.umFica || a.canais.some((c) => v[c]), { path: ["sino"], error: "Este aviso muda o dia de quem recebe. Deixe pelo menos um canal ligado, como o sino." })]))),
+  // A imagem espera o envio pelo painel (migração 103).
   seguro: z.strictObject({ valendo: z.boolean(), aviso: texto(200), cobre: linhas, naoCobre: linhas, passos: linhas, passoEmpresa: frase(200), dados: z.array(z.tuple([frase(40), frase(160)])).min(1).max(8), nota: texto(300) }),
-  localCamiseta: frase(200),
+  camiseta: z.strictObject({ local: frase(200), etapas: z.strictObject({ retirada: etapas, entrega: etapas }) }),
+  comunidade: FORMATO_DA_COMUNIDADE,
 };
 export const CHAVES = Object.keys(POR_CHAVE);

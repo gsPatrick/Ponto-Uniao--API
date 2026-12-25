@@ -1,0 +1,847 @@
+{
+ "abriu": {
+  "titulo": "Abriu um lugar",
+  "texto": "{missao}. O lugar é de quem reservar primeiro.",
+  "botao": "Ver missão",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "presenca": {
+  "titulo": "Confirme sua presença",
+  "texto": "{missao}. Sem isso, o lugar é liberado.",
+  "botao": "Confirmar",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "lembrete": {
+  "titulo": "Sua missão começa em {falta}",
+  "texto": "{funcao}, {loja}.",
+  "botao": "Ver missão",
+  "celular": true,
+  "email": true
+ },
+ "perto": {
+  "titulo": "Missão perto de você",
+  "texto": "{missao}.",
+  "botao": "Ver missão",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "missao-cancelada": {
+  "titulo": "A loja cancelou a missão",
+  "texto": "{missao}.",
+  "botao": "Ver missões",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "reserva-cancelada": {
+  "titulo": "Sua reserva foi cancelada",
+  "texto": "{missao}. Isso não conta como falta. Se tiver dúvida, fale com o suporte.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "reserva-caiu": {
+  "titulo": "Sua reserva caiu",
+  "texto": "{missao}. Com a falta, as suas reservas são desfeitas. Esta não conta como outra falta.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "perdeu-lugar": {
+  "titulo": "Você perdeu o lugar",
+  "texto": "{missao}. Faltou confirmar a presença até {prazo} antes. Não conta como falta.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "suspensa-falta": {
+  "titulo": "Suas reservas estão suspensas",
+  "texto": "{missao}. Você faltou à missão. Você volta a reservar em {ate}.",
+  "botao": "Ver a suspensão",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "suspensa-sem-confirmar": {
+  "titulo": "Suas reservas estão suspensas",
+  "texto": "{missao}. Faltou confirmar a presença, e o lugar foi liberado. Não conta como falta. Você volta a reservar em {ate}.",
+  "botao": "Ver a suspensão",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "suspensao-terminou": {
+  "titulo": "Suas reservas foram liberadas",
+  "texto": "A suspensão terminou. Você já pode reservar.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "sem-check-in": {
+  "titulo": "Faltou o check-in",
+  "texto": "{missao}. Informe seus horários para receber.",
+  "botao": "Responder"
+ },
+ "sem-check-out": {
+  "titulo": "Faltou o check-out",
+  "texto": "{missao}. Informe seus horários para receber.",
+  "botao": "Responder"
+ },
+ "horas-confirmadas": {
+  "titulo": "A loja confirmou suas horas",
+  "texto": "{missao}. O valor entra no próximo Pix.",
+  "botao": "Ver ganhos"
+ },
+ "horas-sozinhas": {
+  "titulo": "Suas horas foram confirmadas",
+  "texto": "{missao}. O valor entra no próximo Pix.",
+  "botao": "Ver ganhos"
+ },
+ "horas-informadas": {
+  "titulo": "A loja informou seus horários",
+  "texto": "{missao}. O valor entra no próximo Pix.",
+  "botao": "Ver ganhos"
+ },
+ "outro-horario": {
+  "titulo": "A loja informou outro horário",
+  "texto": "{missao}. Veja e responda.",
+  "botao": "Responder"
+ },
+ "entrada-liberada": {
+  "titulo": "A loja liberou sua entrada",
+  "texto": "{missao}. Boa missão!",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "saida-registrada": {
+  "titulo": "A loja registrou sua saída",
+  "texto": "{missao}.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "mais-tempo": {
+  "titulo": "A loja pediu mais tempo",
+  "texto": "{missao}. Você decide se fica.",
+  "botao": "Responder",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "veio-confirmado": {
+  "titulo": "A loja confirmou que você veio",
+  "texto": "{missao}. Não conta como falta.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "veio-discordou": {
+  "titulo": "A loja discordou",
+  "texto": "{missao}. O caso foi para revisão.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "falta-desfeita-loja": {
+  "titulo": "A loja desfez a falta",
+  "texto": "{missao}. {situacao} {reservas}",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "falta-desfeita-equipe": {
+  "titulo": "A equipe desfez a falta",
+  "texto": "{missao}. {motivo} {situacao} {reservas}",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "horas-revisadas": {
+  "titulo": "Seus horários foram revisados",
+  "texto": "{missao}. {motivo}",
+  "botao": "Ver ganhos"
+ },
+ "negada-sem-falta": {
+  "titulo": "O caso foi revisado. Não conta como falta",
+  "texto": "{missao}. {motivo}",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "negada-com-falta": {
+  "titulo": "A entrada negada foi revisada",
+  "texto": "{missao}. {motivo}",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "justificativa-aceita": {
+  "titulo": "Sua justificativa foi aceita",
+  "texto": "{missao}. {motivo}",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "justificativa-negada": {
+  "titulo": "Sua justificativa não foi aceita",
+  "texto": "{missao}. {motivo}",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "pix": {
+  "titulo": "Seu Pix foi enviado",
+  "texto": "Toque para ver o que entrou nele.",
+  "botao": "Ver ganhos"
+ },
+ "antecipacao": {
+  "titulo": "Sua antecipação foi paga",
+  "texto": "O Pix já saiu. Toque para ver as missões dele.",
+  "botao": "Ver ganhos"
+ },
+ "pix-voltou": {
+  "titulo": "O Pix voltou",
+  "texto": "Confira a sua chave Pix em Ganhos. O valor não se perdeu.",
+  "botao": "Conferir a chave"
+ },
+ "chave-pix": {
+  "titulo": "Sua chave Pix mudou",
+  "texto": "O Pix que ainda não saiu também vai para ela. Se não foi você, fale com o suporte agora.",
+  "botao": "Ver"
+ },
+ "chave-pix-equipe": {
+  "titulo": "Sua chave Pix mudou",
+  "texto": "A equipe trocou a pedido seu, pelo suporte. O Pix que ainda não saiu também vai para a chave nova. Se não foi você, fale com o suporte agora.",
+  "botao": "Ver"
+ },
+ "valor-em-analise": {
+  "titulo": "Valor em análise",
+  "texto": "{funcao}, {loja}, {dia}. Veja o motivo em Ganhos.",
+  "botao": "Ver"
+ },
+ "valor-com-desconto": {
+  "titulo": "Análise terminada",
+  "texto": "{funcao}, {loja}, {dia}. Houve desconto. Veja o motivo em Ganhos.",
+  "botao": "Ver"
+ },
+ "valor-liberado": {
+  "titulo": "Valor liberado",
+  "texto": "{funcao}, {loja}, {dia}. Ele volta para o próximo Pix.",
+  "botao": "Ver"
+ },
+ "carteira-aceita": {
+  "titulo": "Função liberada",
+  "texto": "{funcoes}. A sua carteira de trabalho foi aceita.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "carteira-aceita-varias": {
+  "titulo": "Funções liberadas",
+  "texto": "{funcoes}. A sua carteira de trabalho foi aceita.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "carteira-voltou": {
+  "titulo": "O arquivo novo não foi aceito",
+  "texto": "A carteira de trabalho que já estava aceita voltou a valer. Veja o motivo em Cursos.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "carteira-recusada": {
+  "titulo": "Sua carteira de trabalho não foi aceita",
+  "texto": "Veja o motivo em Cursos e envie de novo, se quiser.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "carteira-suporte": {
+  "titulo": "Sua carteira de trabalho não foi aceita",
+  "texto": "Fale com o suporte para saber o que fazer.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "turma-horario": {
+  "titulo": "Sua turma mudou de horário",
+  "texto": "{turma}: {quando}, em {lugar}. Se não puder ir, cancele a inscrição.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "turma-lugar": {
+  "titulo": "Sua turma mudou de lugar",
+  "texto": "{turma}: {quando}, em {lugar}. Se não puder ir, cancele a inscrição.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "turma-cancelada": {
+  "titulo": "Sua turma foi cancelada",
+  "texto": "{turma}, {quando}. {motivo}",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "turma-desmarcada": {
+  "titulo": "Corrigimos a sua presença",
+  "texto": "{turma}: a conclusão foi desmarcada. Se for engano, fale com o suporte.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "curso-concluido": {
+  "titulo": "Curso concluído",
+  "texto": "{turma}. O curso {curso} já está no seu perfil.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "turma-concluida": {
+  "titulo": "Curso concluído",
+  "texto": "{turma}. Sua presença foi confirmada.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "turma-conta-desativada": {
+  "titulo": "Você saiu da turma {turma}",
+  "texto": "{quando}. A sua conta foi desativada, e o lugar ficou livre para outra pessoa. Se ela voltar, você pode se inscrever de novo, se houver lugar.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "turma-exclusao": {
+  "titulo": "Você saiu da turma {turma}",
+  "texto": "{quando}. Você pediu para excluir a conta, e o lugar ficou livre para outra pessoa.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "dica-publicada": {
+  "titulo": "Sua dica está no mural",
+  "texto": "Outras pessoas já podem ver. O seu nome não aparece.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "dica-recusada": {
+  "titulo": "Sua dica não entrou no mural",
+  "texto": "Ela continua guardada nas suas sugestões.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "camiseta-separada": {
+  "titulo": "Sua camiseta foi separada",
+  "texto": "Acompanhe em Camiseta.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "camiseta-a-caminho": {
+  "titulo": "Sua camiseta está a caminho",
+  "texto": "Ela vai para o seu endereço.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "camiseta-pronta": {
+  "titulo": "Sua camiseta está pronta",
+  "texto": "Veja em Camiseta como retirar.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "camiseta-entregue": {
+  "titulo": "Camiseta entregue",
+  "texto": "Use quando quiser.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "camiseta-recusada": {
+  "titulo": "Não deu para enviar sua camiseta",
+  "texto": "Veja o motivo em Camiseta.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "documento-falta": {
+  "titulo": "Falta enviar um documento",
+  "texto": "Envie até {ate}, em Documentos e dados.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "documento-venceu": {
+  "titulo": "O prazo do documento terminou",
+  "texto": "Envie assim que puder, em Documentos e dados.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "nota-retirada": {
+  "titulo": "A avaliação foi retirada",
+  "texto": "{missao}. Veja a resposta no seu Perfil.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "nota-mantida": {
+  "titulo": "A avaliação foi mantida",
+  "texto": "{missao}. Veja a resposta no seu Perfil.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "conta-exclusao-segue": {
+  "titulo": "Sua conta vai ser excluída",
+  "texto": "A análise terminou, e o seu pedido de exclusão vai ser concluído.",
+  "botao": "Ver"
+ },
+ "conta-em-verificacao": {
+  "titulo": "Sua conta está em verificação",
+  "texto": "Por enquanto não dá para reservar. Se precisar, fale com o suporte.",
+  "botao": "Ver"
+ },
+ "conta-verificada": {
+  "titulo": "Verificação concluída",
+  "texto": "Sua conta voltou a reservar missões.",
+  "botao": "Ver"
+ },
+ "sino-analise": {
+  "titulo": "Horários em análise"
+ },
+ "sino-conferindo": {
+  "titulo": "A loja está conferindo suas horas"
+ },
+ "sino-proximo-pix": {
+  "titulo": "Próximo Pix em {data}",
+  "texto": "{valor} com as horas já confirmadas."
+ },
+ "sino-pix": {
+  "titulo": "Pix enviado",
+  "texto": "{valor} em {data}."
+ },
+ "vagas": {
+  "titulo": "Ainda falta gente",
+  "texto": "{missao}. Unidade {unidade}.",
+  "botao": "Ver missão",
+  "celular": true,
+  "email": true
+ },
+ "atraso": {
+  "titulo": "{pessoa} vai se atrasar",
+  "texto": "{missao}. Chega cerca de {minutos} minutos depois.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "nao-entrou": {
+  "titulo": "{pessoa} não conseguiu entrar",
+  "texto": "{missao}. Conte o que aconteceu.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "aceitou-ficar": {
+  "titulo": "{pessoa} aceitou ficar",
+  "texto": "{missao}.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "nao-pode-ficar": {
+  "titulo": "{pessoa} não pode ficar",
+  "texto": "{missao}.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "cancelou": {
+  "titulo": "{pessoa} cancelou",
+  "texto": "{missao}. O lugar voltou para a lista de missões.",
+  "botao": "Ver missão",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "nao-confirmou": {
+  "titulo": "{pessoa} não confirmou",
+  "texto": "{missao}. O lugar voltou para a lista de missões.",
+  "botao": "Ver missão",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "lugar-livre": {
+  "titulo": "Um lugar ficou livre",
+  "texto": "{missao}. Ele já voltou para a lista de missões.",
+  "botao": "Ver missão",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "reserva-caiu-loja": {
+  "titulo": "A reserva de {pessoa} caiu",
+  "texto": "{missao}. O lugar voltou para a lista de missões.",
+  "botao": "Ver missão",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "chegou": {
+  "titulo": "{pessoa} chegou",
+  "texto": "{missao}.",
+  "botao": "Ver equipe",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "check-in-atrasado": {
+  "titulo": "{pessoa} fez check-in sem internet",
+  "texto": "{missao}. O registro chegou depois da falta. Confira.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "horas-para-confirmar": {
+  "titulo": "Horas para confirmar",
+  "texto": "{missao}.",
+  "botao": "Conferir"
+ },
+ "horarios-informados": {
+  "titulo": "Confira os horários informados",
+  "texto": "{missao}.",
+  "botao": "Conferir"
+ },
+ "faltou-check-in": {
+  "titulo": "{pessoas} sem check-in",
+  "texto": "{missao}. Confira os horários.",
+  "botao": "Conferir"
+ },
+ "faltou-check-out": {
+  "titulo": "{pessoas} sem check-out",
+  "texto": "{missao}. Confira os horários.",
+  "botao": "Conferir"
+ },
+ "faltaram-os-dois": {
+  "titulo": "{pessoas} sem check-in e {saidas} sem check-out",
+  "texto": "{missao}. Confira os horários.",
+  "botao": "Conferir"
+ },
+ "falta-desfeita": {
+  "titulo": "A falta de {pessoa} foi desfeita",
+  "texto": "{missao}. {motivo}",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "falta-registrada": {
+  "titulo": "A falta de {pessoa} foi registrada",
+  "texto": "{missao}. {motivo}",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "falta-mantida": {
+  "titulo": "A falta de {pessoa} foi mantida",
+  "texto": "{missao}. {motivo}",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "falta-justificada": {
+  "titulo": "A falta de {pessoa} foi justificada",
+  "texto": "{missao}. {motivo}",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "horarios-revisados": {
+  "titulo": "Os horários de {pessoa} foram revisados",
+  "texto": "{missao}. {motivo}",
+  "botao": "Ver"
+ },
+ "negada-revisada": {
+  "titulo": "A entrada negada foi revisada",
+  "texto": "{missao}. {motivo}",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "recarga-confirmada": {
+  "titulo": "Saldo adicionado",
+  "texto": "A recarga foi confirmada e já pode ser usada.",
+  "botao": "Ver saldo"
+ },
+ "recarga-recusada": {
+  "titulo": "A recarga não foi confirmada",
+  "texto": "Não achamos o pagamento. Confira e fale com o suporte.",
+  "botao": "Ver saldo"
+ },
+ "recarga-recusada-motivo": {
+  "titulo": "A recarga não foi confirmada",
+  "texto": "{motivo}",
+  "botao": "Ver saldo"
+ },
+ "saldo-adicionado": {
+  "titulo": "Saldo adicionado",
+  "texto": "O Ponto União adicionou saldo. Toque para ver.",
+  "botao": "Ver saldo"
+ },
+ "saldo-corrigido": {
+  "titulo": "Saldo corrigido",
+  "texto": "O Ponto União corrigiu o seu saldo. Toque para ver o motivo.",
+  "botao": "Ver saldo"
+ },
+ "saldo-baixo": {
+  "titulo": "Saldo baixo",
+  "texto": "Unidade {unidade}. Recarregue para continuar publicando.",
+  "botao": "Recarregar"
+ },
+ "limite-perto": {
+  "titulo": "Perto do limite do mês",
+  "texto": "Toque para ver os gastos, com as reservas.",
+  "botao": "Ver gastos"
+ },
+ "limite-passou": {
+  "titulo": "Limite do mês passou",
+  "texto": "Toque para ver os gastos, com as reservas.",
+  "botao": "Ver gastos"
+ },
+ "convite-venceu": {
+  "titulo": "O convite de {pessoa} venceu",
+  "texto": "Para mandar outro, abra Conta, Gestores.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "procuracao": {
+  "titulo": "Precisamos da procuração",
+  "texto": "{explicacao}",
+  "botao": "Ver"
+ },
+ "empresa-encerrando": {
+  "titulo": "A empresa vai ser encerrada",
+  "texto": "Veja o que ainda falta em Conta.",
+  "botao": "Ver"
+ },
+ "conta-voltou-bloqueada": {
+  "titulo": "Sua conta voltou, mas não pode publicar",
+  "texto": "{explicacao}",
+  "botao": "Ver"
+ },
+ "empresa-em-verificacao": {
+  "titulo": "A conta da empresa está em verificação",
+  "texto": "Por enquanto não dá para publicar. Se precisar, fale com o suporte.",
+  "botao": "Ver"
+ },
+ "empresa-verificada": {
+  "titulo": "Verificação concluída",
+  "texto": "A empresa já pode publicar.",
+  "botao": "Ver"
+ },
+ "empresa-conferida": {
+  "titulo": "Verificação concluída",
+  "texto": "A conta da empresa foi conferida.",
+  "botao": "Ver"
+ },
+ "nota-retirada-loja": {
+  "titulo": "A avaliação foi retirada",
+  "texto": "{missao}. Veja a resposta em Conta.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "nota-mantida-loja": {
+  "titulo": "A avaliação foi mantida",
+  "texto": "{missao}. Veja a resposta em Conta.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "sino-falta-uma": {
+  "titulo": "Falta 1 pessoa",
+  "sino": true
+ },
+ "sino-faltam": {
+  "titulo": "Faltam {pessoas}",
+  "sino": true
+ },
+ "sino-chegaram": {
+  "titulo": "{pessoas} chegaram",
+  "sino": true
+ },
+ "sino-confirmar-horas": {
+  "titulo": "Confirme as horas de {pessoas}"
+ },
+ "sino-limite-perto": {
+  "titulo": "Perto do limite do mês",
+  "texto": "{valor} de {limite}, com as reservas."
+ },
+ "sino-limite-passou": {
+  "titulo": "Limite do mês passou",
+  "texto": "{valor} de {limite}, com as reservas."
+ },
+ "sino-fatura": {
+  "titulo": "Fatura em aberto",
+  "texto": "{mes}, {valor}."
+ },
+ "conta-desativada": {
+  "titulo": "Sua conta foi desativada",
+  "texto": "Entre no Ponto União para ver o motivo e pedir revisão.",
+  "botao": "Ver"
+ },
+ "conta-voltou": {
+  "titulo": "Sua conta voltou",
+  "texto": "Você já pode usar o Ponto União de novo.",
+  "botao": "Ver"
+ },
+ "suporte-respondeu": {
+  "titulo": "O suporte respondeu",
+  "texto": "Abra a conversa para ler.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "revisao-respondeu": {
+  "titulo": "Sua revisão foi respondida",
+  "texto": "Abra a conversa para ler.",
+  "botao": "Ver"
+ },
+ "revisao-negada": {
+  "titulo": "Sua revisão foi respondida",
+  "texto": "Abra a conversa em Ajuda.",
+  "botao": "Ver"
+ },
+ "seguro-respondeu": {
+  "titulo": "Seu pedido de seguro foi respondido",
+  "texto": "Abra a conversa para ler.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "pedido-atendimento": {
+  "titulo": "Seu pedido está em atendimento",
+  "texto": "Acompanhe em Ajuda.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "pedido-encerrado": {
+  "titulo": "Seu pedido foi encerrado",
+  "texto": "Acompanhe em Ajuda.",
+  "botao": "Ver",
+  "sino": true,
+  "celular": true,
+  "email": true
+ },
+ "lgpd-respondeu": {
+  "titulo": "Seu pedido sobre os dados foi respondido",
+  "texto": "Abra a conversa para ler.",
+  "botao": "Ver"
+ },
+ "lgpd-atendimento": {
+  "titulo": "Seu pedido está em atendimento",
+  "texto": "Acompanhe em Ajuda.",
+  "botao": "Ver"
+ },
+ "lgpd-encerrado": {
+  "titulo": "Seu pedido foi encerrado",
+  "texto": "Acompanhe em Ajuda.",
+  "botao": "Ver"
+ },
+ "contestacao-aceita": {
+  "titulo": "Sua contestação foi respondida",
+  "texto": "Você tinha razão. Veja a resposta.",
+  "botao": "Ver"
+ },
+ "contestacao-negada": {
+  "titulo": "Sua contestação foi respondida",
+  "texto": "Veja a resposta da equipe.",
+  "botao": "Ver"
+ },
+ "varios": {
+  "texto": "Você tem {quantos} avisos novos.",
+  "botao": "Ver avisos"
+ },
+ "pode-reservar": {
+  "texto": "Você já pode reservar de novo."
+ },
+ "outra-suspensao": {
+  "texto": "Outra suspensão vale até {ate}."
+ },
+ "reserva-desfeita": {
+  "texto": "Esta reserva caiu com a falta: {reservas}."
+ },
+ "reservas-desfeitas": {
+  "texto": "Estas reservas caíram com a falta: {reservas}."
+ },
+ "reservar-de-novo": {
+  "texto": "Se ainda houver lugar, você pode reservar de novo."
+ }
+}

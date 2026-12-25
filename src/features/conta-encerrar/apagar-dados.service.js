@@ -3,19 +3,24 @@
  * A linha da conta continua, vazia, porque esses registros apontam para ela.
  */
 import { Op, QueryTypes } from "sequelize";
+import { trocarSessoesPorRegistros } from "../registros-acesso/registros-acesso.service.js";
 import { anexosDaConta } from "../suporte/anexos-apagar.service.js";
 import { Arquivo, Autonomo, Documento, sequelize } from "../../models/index.js";
 
 export const NOME = "Conta excluída";
 const SEMPRE = [
   "DELETE FROM eventos WHERE conta_id = :id", "DELETE FROM entregas WHERE conta_id = :id", "DELETE FROM avisos_lidos WHERE conta_id = :id",
-  "DELETE FROM sessoes WHERE conta_id = :id", "DELETE FROM chaves_acesso WHERE conta_id = :id", "DELETE FROM desafios WHERE conta_id = :id", "DELETE FROM codigos WHERE conta_id = :id", "DELETE FROM idempotencias WHERE conta_id = :id",
+  "DELETE FROM chaves_acesso WHERE conta_id = :id", "DELETE FROM desafios WHERE conta_id = :id", "DELETE FROM codigos WHERE conta_id = :id", "DELETE FROM idempotencias WHERE conta_id = :id",
   "DELETE FROM notas_app WHERE conta_id = :id", "UPDATE aceites SET ip = '' WHERE conta_id = :id", "UPDATE auditoria SET ip = '' WHERE conta_id = :id",
 ];
 const SEM_TEXTO = (campo) => `${campo} = CASE WHEN ${campo} ? 'text' THEN jsonb_set(${campo}, '{text}', '""') ELSE ${campo} END`;
 const DO_AUTONOMO = [
+  // As publicações levam junto os comentários delas; a denúncia que a pessoa fez fica, sem dizer de quem.
+  "UPDATE comunidade_denuncias SET conta_id = NULL, texto = '' WHERE conta_id = :id", "DELETE FROM comunidade_perfis WHERE conta_id = :id",
+  // O perfil sai primeiro: quem escreve trava ele, e a mensagem que estava no meio sai na linha seguinte.
+  "DELETE FROM comunidade_pontos WHERE conta_id = :id", "DELETE FROM comunidade_bloqueios WHERE :id IN (conta_id, alvo_id)", "DELETE FROM comunidade_itens WHERE conta_id = :id",
   "DELETE FROM reacoes WHERE conta_id = :id OR dica IN (SELECT id::text FROM dicas WHERE conta_id = :id)", "DELETE FROM dicas WHERE conta_id = :id",
-  "DELETE FROM pedidos WHERE conta_id = :id", "DELETE FROM camisetas WHERE conta_id = :id", "DELETE FROM carteiras WHERE conta_id = :id", "DELETE FROM gastos WHERE conta_id = :id", "DELETE FROM cursos_feitos WHERE conta_id = :id", "DELETE FROM turma_inscricoes WHERE conta_id = :id", "DELETE FROM alertas WHERE conta_id = :id",
+  "DELETE FROM pedidos WHERE conta_id = :id", "DELETE FROM camisetas WHERE conta_id = :id", "DELETE FROM carteiras WHERE conta_id = :id", "DELETE FROM gastos WHERE conta_id = :id", "DELETE FROM cursos_feitos WHERE conta_id = :id", "DELETE FROM conquistas_ganhas WHERE conta_id = :id", "DELETE FROM turma_inscricoes WHERE conta_id = :id", "DELETE FROM alertas WHERE conta_id = :id",
   "DELETE FROM listas_pessoa WHERE conta_id = :id", "DELETE FROM relacoes WHERE conta_id = :id", "DELETE FROM cadastros WHERE conta_id = :id",
   "UPDATE suspensoes SET justificativa = NULL, recusada = NULL WHERE conta_id = :id", "UPDATE repasses SET chave_mascarada = '' WHERE conta_id = :id", "UPDATE contestacoes SET texto = '' WHERE conta_id = :id",
   `UPDATE participacoes SET nota_pessoa_texto = '', nota_loja_texto = '', ${SEM_TEXTO("negada")}, ${SEM_TEXTO("acerto")} WHERE conta_id = :id`,
@@ -42,6 +47,7 @@ export async function apagarDados(conta, gestor, transaction) {
   await rodar(conta.tipo === "autonomo" ? DO_AUTONOMO : DO_GESTOR);
   // Saiu antes de ter empresa: o CNPJ não pode ficar preso a uma conta que não existe.
   if (conta.tipo === "gestor" && !gestor) await rodar(["UPDATE cadastros SET cnpj = NULL WHERE conta_id = :id"]);
+  await trocarSessoesPorRegistros(id, transaction); // a sessão para de valer já; o registro de acesso fica pelo prazo da política
   await rodar(SEMPRE);
   if (conta.tipo === "autonomo") await Autonomo.update(VAZIO, { where: { contaId: id }, transaction });
   return saem;

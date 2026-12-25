@@ -29,9 +29,9 @@ export async function listarContas({ area, situacao, origem, busca, limite, curs
   ]);
   return emPartes(itens, total, { limite, cursor });
 }
-const TEXTO = {
-  desativada: ["Sua conta foi desativada", "Entre no Ponto União para ver o motivo e pedir revisão.", "conta-desativada"],
-  ativa: ["Sua conta voltou", "Você já pode usar o Ponto União de novo.", "conta-voltou"],
+/** O mesmo nome no aviso e no e-mail. */
+const MODELO = {
+  desativada: "conta-desativada", ativa: "conta-voltou",
 };
 /** Muda dentro da transação de quem chama. Devolve o e-mail a enviar depois e como a conta ficou. Empresa que parou bloqueada volta bloqueada. */
 async function aplicar(equipe, area, id, { situacao, motivo = "" }, ip, transaction) {
@@ -48,8 +48,8 @@ async function aplicar(equipe, area, id, { situacao, motivo = "" }, ip, transact
   const presa = situacao === "ativa" && alvo.situacao === "bloqueada", aviso = presa ? (await textoBloqueio(alvo, transaction)).texto : "";
   await Auditoria.create({ contaId: equipe.id, acao: situacao === "ativa" ? "conta.reativar" : "conta.desativar", alvo: id, detalhe: { area, de, motivo, ...(presa && { voltou: "bloqueada", origem: alvo.bloqueioOrigem, motivoDoBloqueio: alvo.motivo }), ...(divida && !presa && { dividaPaga: true }) }, ip }, { transaction });
   // Reativada depois de pedir para sair: não volta a ser usada, a exclusão continua.
-  const [titulo, texto, modelo] = situacao === "ativa" && alvo.exclusaoPedidaEm ? ["Sua conta vai ser excluída", "A análise terminou, e o seu pedido de exclusão vai ser concluído.", "conta-exclusao-segue"] : presa ? ["Sua conta voltou, mas não pode publicar", aviso, "conta-voltou-bloqueada"] : TEXTO[situacao];
-  await avisar({ ...(area === "empresa" ? { empresa: id, permissao: "conta" } : { conta: id }), tipo: "evento", titulo, texto }, transaction);
+  const modelo = situacao === "ativa" && alvo.exclusaoPedidaEm ? "conta-exclusao-segue" : presa ? "conta-voltou-bloqueada" : MODELO[situacao];
+  await avisar({ ...(area === "empresa" ? { empresa: id, permissao: "conta" } : { conta: id }), modelo, dados: { explicacao: aviso } }, transaction);
   if (area === "autonomo" && situacao === "desativada") await sairDasTurmas(id, { motivo: "conta-desativada", por: equipe.id }, ip, transaction);
   return { para: alvo.email, modelo, area, ficou: { situacao: alvo.situacao, motivo: alvo.motivo, ...(empresa && { origem: presa ? alvo.bloqueioOrigem : null, voltouBloqueada: presa, avisoDoBloqueio: aviso }) } };
 }
@@ -70,7 +70,7 @@ export async function decidirRevisao(equipe, pedidoId, { aceita, resposta }, ip)
     await Auditoria.create({ contaId: equipe.id, acao: aceita ? "revisao.aceitar" : "revisao.negar", alvo: p.contaId, detalhe: { pedido: p.id }, ip }, { transaction });
     const g = await Gestor.findOne({ where: { contaId: p.contaId }, transaction });
     if (aceita) return aplicar(equipe, g ? "empresa" : "autonomo", g ? g.empresaId : p.contaId, { situacao: "ativa" }, ip, transaction);
-    await avisar({ conta: p.contaId, tipo: "evento", titulo: "Sua revisão foi respondida", texto: "Abra a conversa em Ajuda." }, transaction);
+    await avisar({ conta: p.contaId, modelo: "revisao-negada" }, transaction);
     const { email: para } = await Conta.findByPk(p.contaId, { attributes: ["email"], transaction });
     return { para, modelo: "revisao-respondida", area: g ? "empresa" : "autonomo" };
   });

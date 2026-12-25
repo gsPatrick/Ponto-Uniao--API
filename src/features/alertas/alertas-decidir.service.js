@@ -8,6 +8,7 @@ import { avisar, mudou } from "../avisos/avisar.service.js";
 import { aceitarRecusada, soltarRecusada } from "../cursos/carteira-decidir.service.js";
 import { aceitarDocumento, soltarDocumento } from "../equipe-apoio/documento-alerta.service.js";
 import { procuradorParado } from "../documentos/procuracao.service.js";
+import { nomeNaEpoca } from "../conteudo/listas.service.js";
 import { conferirNota, contaEmVerificacao, empresaEmVerificacao, travarPessoa } from "./alertas.service.js";
 
 /**
@@ -17,8 +18,9 @@ import { conferirNota, contaEmVerificacao, empresaEmVerificacao, travarPessoa } 
  */
 export const ORIGENS = { carteira: { aceitar: aceitarRecusada, soltar: soltarRecusada }, documento: { aceitar: aceitarDocumento, soltar: soltarDocumento } };
 
-export const verAlerta = (a, nome = "") => ({
-  id: a.id, area: a.empresaId ? "empresa" : "autonomo", conta: a.contaId, empresa: a.empresaId, nome, origem: a.origem, alvo: a.alvo, doc: a.doc, recusa: a.recusa, nota: a.nota, situacao: a.situacao, trava: a.trava, regraVersao: a.regraVersao,
+/** `docNome` e `recusaNome`: como estavam escritos quando o alerta foi aberto. */
+export const verAlerta = async (a, nome = "") => ({
+  id: a.id, area: a.empresaId ? "empresa" : "autonomo", conta: a.contaId, empresa: a.empresaId, nome, origem: a.origem, alvo: a.alvo, doc: a.doc, docNome: a.doc && await nomeNaEpoca("documentos", a.empresaId ? "empresa" : "autonomo", a.doc, a.conteudoVersao), recusa: a.recusa, recusaNome: await nomeNaEpoca("recusas", "itens", a.recusa, a.conteudoVersao), nota: a.nota, situacao: a.situacao, trava: a.trava, regraVersao: a.regraVersao,
   abertoPor: a.abertoPor, abertoEm: a.abertoEm, decididoPor: a.decididoPor, decididoEm: a.decididoEm, decisaoNota: a.decisaoNota,
 });
 /** Do mais antigo ao mais novo enquanto esperam; depois, o mais novo primeiro. `conta` mostra os de uma pessoa ou de uma empresa. */
@@ -27,13 +29,13 @@ export async function listarAlertas({ situacao, conta, limite = 20, cursor = 0 }
   const { rows, count } = await Alerta.findAndCountAll({ where, order: [["abertoEm", situacao === "aberto" ? "ASC" : "DESC"], ["id", "ASC"]], limit: limite, offset: cursor });
   const [pessoas, empresas] = await Promise.all([Autonomo.findAll({ where: { contaId: rows.map((a) => a.contaId) }, attributes: ["contaId", "nome"] }), Empresa.findAll({ where: { id: rows.map((a) => a.empresaId).filter(Boolean) }, attributes: ["id", "nome"] })]);
   const nomes = new Map([...pessoas.map((a) => [a.contaId, a.nome]), ...empresas.map((e) => [e.id, e.nome])]);
-  return emPartes(rows.map((a) => verAlerta(a, nomes.get(a.empresaId ?? a.contaId))), count, { limite, cursor });
+  return emPartes(await Promise.all(rows.map((a) => verAlerta(a, nomes.get(a.empresaId ?? a.contaId)))), count, { limite, cursor });
 }
 /** Limpar a verificação não tira o bloqueio nem aprova a procuração: só promete publicar a quem pode. */
 const avisoDeFim = async ({ contaId, empresaId }, transaction) => {
-  if (!empresaId) return { conta: contaId, texto: "Sua conta voltou a reservar missões." };
+  if (!empresaId) return { conta: contaId, modelo: "conta-verificada" };
   const e = await Empresa.findByPk(empresaId, { attributes: ["situacao", "encerramentoPedidoEm"], transaction });
-  return { empresa: empresaId, texto: e.situacao === "ativa" && !e.encerramentoPedidoEm && !(await procuradorParado(empresaId, transaction)) ? "A empresa já pode publicar." : "A conta da empresa foi conferida." };
+  return { empresa: empresaId, modelo: e.situacao === "ativa" && !e.encerramentoPedidoEm && !(await procuradorParado(empresaId, transaction)) ? "empresa-verificada" : "empresa-conferida" };
 };
 /**
  * decisao: "confirmar" mantém a trava. "limpar" solta na hora, também o que já estava confirmado; com `aceitar: true`, aceita o arquivo no mesmo passo
@@ -52,7 +54,7 @@ export const decidirAlerta = (equipe, id, { decisao, nota, aceitar = false, func
     const { aceitar: aceita, soltar } = ORIGENS[a.origem];
     if (aceitar && !aceita) throw naoPermitido("sem-aceite", "Limpe o alerta e responda o arquivo na fila dele.");
     await (aceitar ? aceita : soltar)?.(equipe, a, { funcoes }, ip, transaction);
-    if (estava && !(await presa())) await avisar({ tipo: "evento", chave: `verificada:${id}`, titulo: "Verificação concluída", ...(await avisoDeFim(a, transaction)) }, transaction);
+    if (estava && !(await presa())) await avisar({ chave: `verificada:${id}`, ...(await avisoDeFim(a, transaction)) }, transaction);
     else await mudou(a.empresaId ? { empresa: a.empresaId } : { conta: contaId }, transaction);
   }
   return verAlerta(a);

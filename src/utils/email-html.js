@@ -1,5 +1,6 @@
-/** Monta os e-mails de src/templates/email: um HTML curto por assunto, com a mesma moldura (_base.html). */
+/** Monta os e-mails de src/templates/email: um HTML curto por assunto, com a mesma moldura (_base.html). Os textos entram em [[campo]] e vêm da chave `emails`. */
 import { readFileSync } from "node:fs";
+import { EMAILS, TEXTOS_EMAIL } from "../config/conteudo/emails.js";
 import { env } from "../config/env.js";
 
 const PASTA = new URL("../templates/email/", import.meta.url);
@@ -64,22 +65,42 @@ function abrir(nome) {
   return { corpo, ...Object.fromEntries(topo.trim().split("\n").map((l) => { const i = l.indexOf(": "); return [l.slice(0, i), l.slice(i + 2)]; })) };
 }
 
-/** Devolve `{ assunto, texto, html }`. Dado que falta é erro: melhor não enviar do que mandar um buraco. */
-export function montarEmail(nome, dados = {}) {
+/** Os textos que valem para este modelo. Faltou um, saiu dele um dado sem o qual o e-mail não serve, ou entrou um que não é dele, como o código no assunto: vale o inicial. */
+export function textosDe(modelo, textos = {}) {
+  const inicial = TEXTOS_EMAIL[modelo], dele = textos[modelo] ?? {}, { chaves: deTodos = [], partes = [] } = EMAILS[modelo] ?? {};
+  return Object.fromEntries(partes.map(([campo, , , { vazio: podeFaltar, pede = [], chaves = [] } = {}]) => {
+    const t = dele[campo], serve = typeof t === "string" && (t || podeFaltar) && pede.every((k) => t.includes(`{${k}}`)) && [...t.matchAll(/\{([a-z]+)\}/gi)].every(([, k]) => deTodos.includes(k) || chaves.includes(k));
+    return [campo, serve ? t : inicial[campo]];
+  }));
+}
+const UM = { dias: "dia", horas: "hora", minutos: "minuto", meses: "mês" };
+/** "{dias} dias" com 1 vira "1 dia", também no texto que a equipe escreveu. */
+const noSingular = (textos, dados) => Object.fromEntries(Object.entries(textos).map(([campo, t]) => [campo, t.replace(/\{(\w+)\} (dias|horas|minutos|meses)\b/g, (tudo, k, varios) => (Number(dados[k]) === 1 ? `{${k}} ${UM[varios]}` : tudo))]));
+/** Parágrafo que a equipe deixou vazio some, com a etiqueta. */
+const semVazias = (corpo, textos) => corpo.replace(/<(p|nota|item)(?: [^>]*)?>\[\[(\w+)[^\]]*\]\]<\/\1>\n?/g, (tudo, _, campo) => (textos[campo] === "" ? "" : tudo)).replace(/<lista>\s*<\/lista>\n?/g, "");
+/** [[campo]] vira o texto, com {dado} no lugar de {{dado}}. Em [[campo empresa]], {empresa} sai em negrito. Tudo o que foi digitado é escapado aqui: nunca vira etiqueta. */
+const comTextos = (modelo, textos, html) => modelo.replace(/\[\[(\w+)([^\]]*)\]\]/g, (_, campo, fortes) => (textos[campo] ?? "").split(/(\{[a-z]+\})/).map((parte, i) => {
+  const limpo = parte.replace(/[{}]/g, "");
+  if (i % 2) return html && fortes.split(" ").includes(limpo) ? `<b>{{${limpo}}}</b>` : `{{${limpo}}}`;
+  return html ? escapar(limpo) : limpo;
+}).join(""));
+
+/** Devolve `{ assunto, texto, html }`. Dado que falta é erro: melhor não enviar do que mandar um buraco. `textos`: a chave `emails`; sem ela, os iniciais. `contato`: a frase pronta para o rodapé. */
+export function montarEmail(nome, dados = {}, { textos, contato = "" } = {}) {
   const area = dados.area ?? "autonomo", site = env.WEB_ORIGENS[0] ?? "";
   const seguranca = area === "equipe" ? "" : `${site}/${area}/configuracoes?topico=seguranca`; // a equipe ainda não tem painel
   const tudo = { ...dados, area, site, seguranca, autonomo: area === "autonomo", empresaArea: area === "empresa" };
-  const m = abrir(nome);
-  const cru = (t) => preencher(t, tudo, String);
-  const assunto = cru(m.assunto).replace(/\s+/g, " ").trim();
+  const m = abrir(nome), t = noSingular(textosDe(nome, textos), tudo), base = textosDe("moldura", textos), corpo = semVazias(m.corpo, t);
+  const cru = (x) => preencher(x, tudo, String), escrito = (campo) => cru(comTextos(`[[${campo}]]`, t));
+  const assunto = escrito("assunto").replace(/\s+/g, " ").trim();
   const cor = m.cor === "area" ? (area === "empresa" ? "laranja" : "azul") : m.cor;
   const moldura = {
-    ...tudo, assunto, previa: cru(m.previa), motivo: cru(m.motivo), cena: cru(m.cena), cor, corPainel: PAINEL[cor],
+    ...tudo, assunto, contato, previa: escrito("previa"), motivo: escrito("motivo"), cena: cru(m.cena), cor, corPainel: PAINEL[cor],
     marca: cor === "laranja" ? "empresa" : "autonomo", avisos: m.avisos ? `${site}/${area}/configuracoes?topico=avisos` : "",
   };
   // Antes de preencher: assim o que a pessoa escreveu nunca vira etiqueta.
-  const conteudo = preencher(vestir(m.corpo), tudo, escapar);
-  const [antes, depois] = ler("_base").replace("{{espaco}}", "&#847;&zwnj;&nbsp;".repeat(60)).split("{{{conteudo}}}");
-  const texto = `${preencher(emTexto(m.corpo), tudo, String).replace(/\n{3,}/g, "\n\n").trim()}\n\n${moldura.motivo}`;
+  const conteudo = preencher(comTextos(vestir(corpo), t, true), tudo, escapar);
+  const [antes, depois] = comTextos(ler("_base"), base, true).replace("{{espaco}}", "&#847;&zwnj;&nbsp;".repeat(60)).split("{{{conteudo}}}");
+  const texto = `${preencher(comTextos(emTexto(corpo), t), tudo, String).replace(/\n{3,}/g, "\n\n").trim()}\n\n${moldura.motivo}${contato && `\n\n${preencher(comTextos("[[contato]]", base), moldura, String)}`}`;
   return { assunto, texto, html: preencher(antes, moldura, escapar) + inteiro(conteudo + preencher(depois, moldura, escapar)) };
 }

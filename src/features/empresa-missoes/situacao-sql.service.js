@@ -10,7 +10,7 @@ import { contem, palavras, semAcento, semAcentoSql } from "../../utils/busca.js"
 import { regraSql } from "../../utils/regra-sql.js";
 import { COMBINADO, COMBINADO_CENTAVOS, DENTRO, FEITA, GANHO, VAGA } from "../../utils/valor-sql.js";
 
-const SEM_SAIDA = `(p.situacao = 'presente' AND m.inicio_em + (${COMBINADO} + ${regraSql("SAIDA_ATE_MIN", "m.regra_versao")}) * interval '1 minute' <= :agora)`;
+const SEM_SAIDA = `(p.situacao = 'presente' AND m.inicio_em + (${COMBINADO} + ${regraSql("SAIDA_ATE_MIN", "m.regra_versao", "m.funcao")}) * interval '1 minute' <= :agora)`;
 /** Espera uma resposta da loja: horas, horário informado, falta de registro ou entrada negada. */
 const ESPERA = `((p.situacao = 'finalizada' AND p.horas_ok_em IS NULL) OR (p.situacao = 'analise' AND p.acerto->>'stage' = 'loja')
   OR (p.situacao IN ('reservada','confirmada') AND m.fim_em <= :agora) OR (p.situacao = 'barrada' AND p.negada->>'stage' = 'loja') OR ${SEM_SAIDA})`;

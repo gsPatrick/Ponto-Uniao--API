@@ -1,0 +1,222 @@
+{
+ "codigo-cadastro: Ao criar a conta": {
+  "assunto": "Confirme o seu e-mail",
+  "texto": "Confirme o seu e-mail\n\nDigite este código na tela em que você estava, e a sua conta fica pronta.\n\n482913\n\nEle vale por 10 minutos e só funciona uma vez.\n\nNão foi você? Ignore este e-mail. Sem o código, nenhuma conta é criada.\n\nVocê recebeu este e-mail porque alguém pediu um código com este endereço.",
+  "html": "96 Falta um passo para criar a sua conta. ponto união Confirme o seu e-mail Digite este código na tela em que você estava, e a sua conta fica pronta. 482913 Ele vale por 10 minutos e só funciona uma vez. Não foi você? Ignore este e-mail . Sem o código, nenhuma conta é criada. Você recebeu este e-mail porque alguém pediu um código com este endereço. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "codigo-entrar: Ao entrar com as duas etapas ligadas": {
+  "assunto": "Seu código para entrar",
+  "texto": "Seu código para entrar\n\nA senha está certa. Digite este código para terminar de entrar.\n\n482913\n\nEle vale por 10 minutos e só funciona uma vez.\n\nNão foi você? Alguém sabe a sua senha. Não passe o código para ninguém e troque a senha agora.\n\nVocê recebeu este e-mail porque alguém pediu um código com este endereço.",
+  "html": "96 Alguém acertou a sua senha e quer entrar. ponto união Seu código para entrar A senha está certa. Digite este código para terminar de entrar. 482913 Ele vale por 10 minutos e só funciona uma vez. Não foi você? Alguém sabe a sua senha. Não passe o código para ninguém e troque a senha agora. Você recebeu este e-mail porque alguém pediu um código com este endereço. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "codigo-senha: Ao tocar em Esqueci a senha": {
+  "assunto": "Crie uma senha nova",
+  "texto": "Crie uma senha nova\n\nDigite este código na tela em que você estava para escolher outra senha.\n\n482913\n\nEle vale por 10 minutos e só funciona uma vez.\n\nNão foi você? Ignore este e-mail. A sua senha continua a mesma.\n\nVocê recebeu este e-mail porque alguém pediu um código com este endereço.",
+  "html": "96 Use o código deste e-mail para voltar à sua conta. ponto união Crie uma senha nova Digite este código na tela em que você estava para escolher outra senha. 482913 Ele vale por 10 minutos e só funciona uma vez. Não foi você? Ignore este e-mail . A sua senha continua a mesma. Você recebeu este e-mail porque alguém pediu um código com este endereço. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "codigo-contato: Ao trocar o e-mail ou o celular": {
+  "assunto": "Confirme a mudança",
+  "texto": "Confirme a mudança\n\nDigite este código para confirmar o seu contato novo no Ponto União.\n\n482913\n\nEle vale por 10 minutos e só funciona uma vez.\n\nNão foi você? Ignore este e-mail. Sem o código, nada muda.\n\nVocê recebeu este e-mail porque alguém pediu um código com este endereço.",
+  "html": "96 Use o código deste e-mail para confirmar o contato novo. ponto união Confirme a mudança Digite este código para confirmar o seu contato novo no Ponto União. 482913 Ele vale por 10 minutos e só funciona uma vez. Não foi você? Ignore este e-mail . Sem o código, nada muda. Você recebeu este e-mail porque alguém pediu um código com este endereço. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "novo-acesso: Toda vez que alguém entra na conta": {
+  "assunto": "Novo acesso à sua conta",
+  "texto": "Novo acesso à sua conta\n\nAlguém entrou na sua conta do Ponto União. Se foi você, está tudo certo.\n\nAparelho: iPhone, Safari\n\nQuando: 24 de dezembro, 14h32\n\nNão foi você? Troque a senha e saia dos outros aparelhos.\n\nVer minha segurança: (link)\n\nVocê recebeu este e-mail porque ele cuida da segurança da sua conta.",
+  "html": "96 Confira se foi você. ponto união Novo acesso à sua conta Alguém entrou na sua conta do Ponto União. Se foi você, está tudo certo. Aparelho iPhone, Safari Quando 24 de dezembro , 14h32 Não foi você? Troque a senha e saia dos outros aparelhos. Ver minha segurança Você recebeu este e-mail porque ele cuida da segurança da sua conta. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "rosto-ou-digital: Ao ligar a entrada com rosto ou digital": {
+  "assunto": "Entrada com rosto ou digital ligada",
+  "texto": "Rosto ou digital: ligado\n\nAgora dá para entrar na sua conta por este aparelho, sem digitar a senha.\n\nAparelho: iPhone da Marina\n\nSeu rosto e sua digital ficam só no aparelho. O Ponto União não recebe nenhum dos dois.\n\nNão foi você? Troque a senha e remova este aparelho.\n\nVer minha segurança: (link)\n\nVocê recebeu este e-mail porque ele cuida da segurança da sua conta.",
+  "html": "96 Agora dá para entrar sem digitar a senha. ponto união Rosto ou digital: ligado Agora dá para entrar na sua conta por este aparelho, sem digitar a senha. Aparelho iPhone da Marina Seu rosto e sua digital ficam só no aparelho. O Ponto União não recebe nenhum dos dois. Não foi você? Troque a senha e remova este aparelho. Ver minha segurança Você recebeu este e-mail porque ele cuida da segurança da sua conta. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "senha-mudou: Depois que a senha é trocada": {
+  "assunto": "Sua senha mudou",
+  "texto": "Sua senha mudou\n\nA senha da sua conta do Ponto União foi trocada. A partir de agora, entre com a nova.\n\nNão foi você? Crie outra senha agora e fale com o suporte.\n\nCriar outra senha: (link)\n\nVocê recebeu este e-mail porque ele cuida da segurança da sua conta.",
+  "html": "96 Se não foi você, fale com o suporte agora. ponto união Sua senha mudou A senha da sua conta do Ponto União foi trocada. A partir de agora, entre com a nova. Não foi você? Crie outra senha agora e fale com o suporte. Criar outra senha Você recebeu este e-mail porque ele cuida da segurança da sua conta. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "email-mudou: Vai para o endereço antigo, quando o e-mail é trocado": {
+  "assunto": "Seu e-mail mudou",
+  "texto": "Seu e-mail mudou\n\nO e-mail da sua conta do Ponto União foi trocado. Este endereço não entra mais nela nem recebe avisos.\n\nNão foi você? Fale com o suporte agora, para recuperar a conta.\n\nVocê recebeu este e-mail porque ele cuida da segurança da sua conta.",
+  "html": "96 Se não foi você, fale com o suporte agora. ponto união Seu e-mail mudou O e-mail da sua conta do Ponto União foi trocado. Este endereço não entra mais nela nem recebe avisos. Não foi você? Fale com o suporte agora, para recuperar a conta. Você recebeu este e-mail porque ele cuida da segurança da sua conta. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "chave-pix-mudou: Quando a chave Pix é trocada": {
+  "assunto": "Sua chave Pix mudou",
+  "texto": "Sua chave Pix mudou\n\nO Pix que ainda não saiu e os próximos vão para a chave nova.\n\nChave nova: ma•••@exemplo.com\n\nNão foi você? Troque a senha e fale com o suporte agora.\n\nVer minha segurança: (link)\n\nVocê recebeu este e-mail porque ele cuida da segurança da sua conta.",
+  "html": "96 Confira se foi você. ponto união Sua chave Pix mudou O Pix que ainda não saiu e os próximos vão para a chave nova. Chave nova ma•••@exemplo.com Não foi você? Troque a senha e fale com o suporte agora. Ver minha segurança Você recebeu este e-mail porque ele cuida da segurança da sua conta. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "cadastro-aprovado: Quando a equipe aprova o autônomo, autônomo": {
+  "assunto": "Seu cadastro foi aprovado",
+  "texto": "Marina, o seu lugar está pronto\n\nConferimos o seu cadastro, e ele foi aprovado. Já dá para reservar a sua primeira missão.\n\n- Veja as missões perto de você, com o valor à vista.\n\n- Reserve a que combina com o seu dia.\n\n- Trabalhe e receba por Pix.\n\nVer missões: (link)\n\nVocê recebeu este e-mail porque fez um cadastro no Ponto União.",
+  "html": "96 Está tudo pronto para começar. ponto união Marina, o seu lugar está pronto Conferimos o seu cadastro, e ele foi aprovado. Já dá para reservar a sua primeira missão. Veja as missões perto de você, com o valor à vista. Reserve a que combina com o seu dia. Trabalhe e receba por Pix. Ver missões Você recebeu este e-mail porque fez um cadastro no Ponto União. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "cadastro-aprovado: Quando a equipe aprova a empresa, empresa": {
+  "assunto": "Seu cadastro foi aprovado",
+  "texto": "Ana, o seu lugar está pronto\n\nConferimos o cadastro da empresa, e ele foi aprovado. Já dá para publicar a primeira missão.\n\n- Escolha a função, o dia e quantas pessoas.\n\n- Acompanhe quem reservou.\n\n- Confirme as horas no fim.\n\nPublicar missão: (link)\n\nVocê recebeu este e-mail porque fez um cadastro no Ponto União.",
+  "html": "96 Está tudo pronto para começar. ponto união Ana, o seu lugar está pronto Conferimos o cadastro da empresa, e ele foi aprovado. Já dá para publicar a primeira missão. Escolha a função, o dia e quantas pessoas. Acompanhe quem reservou. Confirme as horas no fim. Publicar missão Você recebeu este e-mail porque fez um cadastro no Ponto União. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "cadastro-corrigir: Quando a equipe pede outro arquivo": {
+  "assunto": "Falta um ajuste no seu cadastro",
+  "texto": "Falta um ajuste\n\nConferimos o seu cadastro, e quase tudo está certo. Só precisamos disto:\n\nA foto do documento saiu cortada. Envie a frente e o verso inteiros.\n\nO resto continua salvo. Você envia só o que falta.\n\nCorrigir cadastro: (link)\n\nVocê recebeu este e-mail porque fez um cadastro no Ponto União.",
+  "html": "96 Falta pouco. Veja o que precisa enviar de novo. ponto união Falta um ajuste Conferimos o seu cadastro, e quase tudo está certo. Só precisamos disto: A foto do documento saiu cortada. Envie a frente e o verso inteiros. O resto continua salvo. Você envia só o que falta. Corrigir cadastro Você recebeu este e-mail porque fez um cadastro no Ponto União. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "cadastro-recusado: Quando a equipe não aprova": {
+  "assunto": "Seu cadastro não foi aprovado",
+  "texto": "Seu cadastro não foi aprovado\n\nEste foi o motivo:\n\nO nome do documento não é o mesmo do cadastro.\n\nVocê pode corrigir os dados ou pedir que outra pessoa da equipe confira de novo.\n\nVer o que fazer: (link)\n\nVocê recebeu este e-mail porque fez um cadastro no Ponto União.",
+  "html": "96 Veja o motivo e o que dá para fazer. ponto união Seu cadastro não foi aprovado Este foi o motivo: O nome do documento não é o mesmo do cadastro. Você pode corrigir os dados ou pedir que outra pessoa da equipe confira de novo. Ver o que fazer Você recebeu este e-mail porque fez um cadastro no Ponto União. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "convite-gestor: Quando a empresa convida um gestor": {
+  "assunto": "Mercado Modelo convidou você",
+  "texto": "Rui, tem um lugar para você\n\nMercado Modelo convidou você para cuidar das missões da loja no Ponto União.\n\nPapel: Gerente\n\nUnidade: Centro\n\nCriar meu acesso: (link)\n\nO convite vale por 7 dias e é só seu. Se você não conhece a empresa, ignore este e-mail.\n\nVocê recebeu este e-mail porque Mercado Modelo usou este endereço em um convite.",
+  "html": "96 Crie o seu acesso e entre na equipe. ponto união Rui, tem um lugar para você Mercado Modelo convidou você para cuidar das missões da loja no Ponto União. Papel Gerente Unidade Centro Criar meu acesso O convite vale por 7 dias e é só seu. Se você não conhece a empresa, ignore este e-mail . Você recebeu este e-mail porque Mercado Modelo usou este endereço em um convite. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "pix-enviado: Toda vez que o autônomo recebe": {
+  "assunto": "Seu Pix foi enviado",
+  "texto": "Seu Pix foi enviado\n\nR$ 486,00\n\nData: 24 de dezembro\n\nChave: ma•••@exemplo.com\n\nVer cada missão: (link)\n\nNão caiu? Confira a chave em Ganhos ou fale com o suporte.\n\nVocê recebeu este e-mail porque o comprovante por e-mail está ligado.",
+  "html": "96 O valor das suas missões está a caminho. ponto união Seu Pix foi enviado R$ 486,00 Data 24 de dezembro Chave ma•••@exemplo.com Ver cada missão Não caiu? Confira a chave em Ganhos ou fale com o suporte. Você recebeu este e-mail porque o comprovante por e-mail está ligado. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Escolher o que recebo · Termos de uso · Privacidade"
+ },
+ "fatura-fechada: No começo do mês, para o e-mail da fatura": {
+  "assunto": "Fatura de novembro",
+  "texto": "A fatura de novembro fechou\n\nEsta é a fatura de Mercado Modelo, com todas as horas confirmadas no mês.\n\nR$ 8.420,00\n\nVence em: 28 de dezembro\n\nVer e pagar: (link)\n\nPague sempre pelo Ponto União. Não mandamos boleto nem chave Pix por e-mail.\n\nVocê recebeu este e-mail porque este endereço recebe as faturas de Mercado Modelo.",
+  "html": "96 A fatura do mês fechou. Veja o valor e o vencimento. ponto união A fatura de novembro fechou Esta é a fatura de Mercado Modelo , com todas as horas confirmadas no mês. R$ 8.420,00 Vence em 28 de dezembro Ver e pagar Pague sempre pelo Ponto União. Não mandamos boleto nem chave Pix por e-mail . Você recebeu este e-mail porque este endereço recebe as faturas de Mercado Modelo. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "fatura-lembrete: Alguns dias antes de vencer, perto": {
+  "assunto": "Fatura perto de vencer",
+  "texto": "Fatura perto de vencer\n\nPague até o vencimento para continuar publicando normalmente.\n\nFatura: Novembro\n\nValor: R$ 8.420,00\n\nVence em: 28 de dezembro\n\nVer e pagar: (link)\n\nJá pagou? O boleto pode levar alguns dias úteis para aparecer.\n\nVocê recebeu este e-mail porque cuida do pagamento de Mercado Modelo.",
+  "html": "96 Fatura de Novembro, Mercado Modelo. ponto união Fatura perto de vencer Pague até o vencimento para continuar publicando normalmente. Fatura Novembro Valor R$ 8.420,00 Vence em 28 de dezembro Ver e pagar Já pagou? O boleto pode levar alguns dias úteis para aparecer. Você recebeu este e-mail porque cuida do pagamento de Mercado Modelo. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Escolher o que recebo · Termos de uso · Privacidade"
+ },
+ "fatura-lembrete: Depois do vencimento, vencida": {
+  "assunto": "Fatura vencida",
+  "texto": "Fatura vencida\n\nPague agora para não parar de publicar missões.\n\nFatura: Novembro\n\nValor: R$ 8.420,00\n\nVenceu em: 28 de dezembro\n\nVer e pagar: (link)\n\nJá pagou? O boleto pode levar alguns dias úteis para aparecer.\n\nVocê recebeu este e-mail porque cuida do pagamento de Mercado Modelo.",
+  "html": "96 Fatura de Novembro, Mercado Modelo. ponto união Fatura vencida Pague agora para não parar de publicar missões. Fatura Novembro Valor R$ 8.420,00 Venceu em 28 de dezembro Ver e pagar Já pagou? O boleto pode levar alguns dias úteis para aparecer. Você recebeu este e-mail porque cuida do pagamento de Mercado Modelo. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Escolher o que recebo · Termos de uso · Privacidade"
+ },
+ "aviso: Quando os avisos por e-mail estão ligados, missão cancelada": {
+  "assunto": "A loja cancelou a missão",
+  "texto": "A loja cancelou a missão\n\nOperador de caixa, amanhã, 14h às 18h. Veja outras missões para o mesmo dia.\n\nVer missões: (link)\n\nVocê recebeu este e-mail porque os avisos por e-mail estão ligados.",
+  "html": "96 Operador de caixa, amanhã, 14h às 18h. Veja outras missões para o mesmo dia. ponto união A loja cancelou a missão Operador de caixa, amanhã, 14h às 18h. Veja outras missões para o mesmo dia. Ver missões Você recebeu este e-mail porque os avisos por e-mail estão ligados. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Escolher o que recebo · Termos de uso · Privacidade"
+ },
+ "aviso: Quando os avisos por e-mail estão ligados, horas confirmadas": {
+  "assunto": "Suas horas foram confirmadas",
+  "texto": "Suas horas foram confirmadas\n\nOperador de caixa, 23 de dezembro, 14h às 18h. O valor entra no próximo Pix.\n\nVer ganhos: (link)\n\nVocê recebeu este e-mail porque os avisos por e-mail estão ligados.",
+  "html": "96 Operador de caixa, 23 de dezembro, 14h às 18h. O valor entra no próximo Pix. ponto união Suas horas foram confirmadas Operador de caixa, 23 de dezembro , 14h às 18h. O valor entra no próximo Pix. Ver ganhos Você recebeu este e-mail porque os avisos por e-mail estão ligados. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Escolher o que recebo · Termos de uso · Privacidade"
+ },
+ "aviso: Quando os avisos por e-mail estão ligados, antecipação paga": {
+  "assunto": "Sua antecipação foi paga",
+  "texto": "Sua antecipação foi paga\n\nO Pix já saiu.\n\nVer ganhos: (link)\n\nVocê recebeu este e-mail porque os avisos por e-mail estão ligados.",
+  "html": "96 O Pix já saiu. ponto união Sua antecipação foi paga O Pix já saiu. Ver ganhos Você recebeu este e-mail porque os avisos por e-mail estão ligados. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Escolher o que recebo · Termos de uso · Privacidade"
+ },
+ "aviso: Quando os avisos por e-mail estão ligados, Pix devolvido": {
+  "assunto": "O Pix voltou",
+  "texto": "O Pix voltou\n\nConfira a sua chave Pix em Ganhos. O valor não se perdeu.\n\nConferir a chave: (link)\n\nVocê recebeu este e-mail porque os avisos por e-mail estão ligados.",
+  "html": "96 Confira a sua chave Pix em Ganhos. O valor não se perdeu. ponto união O Pix voltou Confira a sua chave Pix em Ganhos. O valor não se perdeu. Conferir a chave Você recebeu este e-mail porque os avisos por e-mail estão ligados. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Escolher o que recebo · Termos de uso · Privacidade"
+ },
+ "aviso: Quando os avisos por e-mail estão ligados, suspensão por falta": {
+  "assunto": "Suas reservas estão suspensas",
+  "texto": "Suas reservas estão suspensas\n\nOperador de caixa, Hoje, 14h às 18h. Você faltou à missão. Você volta a reservar em 25/12, às 14h.\n\nVer a suspensão: (link)\n\nVocê recebeu este e-mail porque os avisos por e-mail estão ligados.",
+  "html": "96 Operador de caixa, Hoje, 14h às 18h. Você faltou à missão. Você volta a reservar em 25/12, às 14h. ponto união Suas reservas estão suspensas Operador de caixa, Hoje, 14h às 18h. Você faltou à missão. Você volta a reservar em 25/12, às 14h. Ver a suspensão Você recebeu este e-mail porque os avisos por e-mail estão ligados. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Escolher o que recebo · Termos de uso · Privacidade"
+ },
+ "aviso: Quando os avisos por e-mail estão ligados, suspensão por não confirmar": {
+  "assunto": "Suas reservas estão suspensas",
+  "texto": "Suas reservas estão suspensas\n\nOperador de caixa, Hoje, 14h às 18h. Faltou confirmar a presença. Não conta como falta. Você volta a reservar em 25/12, às 12h.\n\nVer a suspensão: (link)\n\nVocê recebeu este e-mail porque os avisos por e-mail estão ligados.",
+  "html": "96 Operador de caixa, Hoje, 14h às 18h. Faltou confirmar a presença. Não conta como falta. Você volta a reservar em 25/12, às 12h. ponto união Suas reservas estão suspensas Operador de caixa, Hoje, 14h às 18h. Faltou confirmar a presença. Não conta como falta. Você volta a reservar em 25/12, às 12h. Ver a suspensão Você recebeu este e-mail porque os avisos por e-mail estão ligados. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Escolher o que recebo · Termos de uso · Privacidade"
+ },
+ "aviso: Quando os avisos por e-mail estão ligados, recarga confirmada": {
+  "assunto": "Saldo adicionado",
+  "texto": "Saldo adicionado\n\nA recarga foi confirmada e já pode ser usada.\n\nVer saldo: (link)\n\nVocê recebeu este e-mail porque os avisos por e-mail estão ligados.",
+  "html": "96 A recarga foi confirmada e já pode ser usada. ponto união Saldo adicionado A recarga foi confirmada e já pode ser usada. Ver saldo Você recebeu este e-mail porque os avisos por e-mail estão ligados. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Escolher o que recebo · Termos de uso · Privacidade"
+ },
+ "aviso: Quando os avisos por e-mail estão ligados, recarga recusada": {
+  "assunto": "A recarga não foi confirmada",
+  "texto": "A recarga não foi confirmada\n\nNão achamos o pagamento. Confira e fale com o suporte.\n\nVer saldo: (link)\n\nVocê recebeu este e-mail porque os avisos por e-mail estão ligados.",
+  "html": "96 Não achamos o pagamento. Confira e fale com o suporte. ponto união A recarga não foi confirmada Não achamos o pagamento. Confira e fale com o suporte. Ver saldo Você recebeu este e-mail porque os avisos por e-mail estão ligados. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Escolher o que recebo · Termos de uso · Privacidade"
+ },
+ "aviso: Quando os avisos por e-mail estão ligados, saldo baixo": {
+  "assunto": "Saldo baixo",
+  "texto": "Saldo baixo\n\nUnidade Centro. Recarregue para continuar publicando.\n\nRecarregar: (link)\n\nVocê recebeu este e-mail porque os avisos por e-mail estão ligados.",
+  "html": "96 Unidade Centro. Recarregue para continuar publicando. ponto união Saldo baixo Unidade Centro. Recarregue para continuar publicando. Recarregar Você recebeu este e-mail porque os avisos por e-mail estão ligados. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Escolher o que recebo · Termos de uso · Privacidade"
+ },
+ "aviso: Quando os avisos por e-mail estão ligados, lugar vazio": {
+  "assunto": "Ainda falta gente",
+  "texto": "Ainda falta gente\n\nOperador de caixa, Centro, amanhã, 14h às 18h.\n\nVer missão: (link)\n\nVocê recebeu este e-mail porque os avisos por e-mail estão ligados.",
+  "html": "96 Operador de caixa, Centro, amanhã, 14h às 18h. ponto união Ainda falta gente Operador de caixa, Centro, amanhã, 14h às 18h. Ver missão Você recebeu este e-mail porque os avisos por e-mail estão ligados. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Escolher o que recebo · Termos de uso · Privacidade"
+ },
+ "avisos-juntos: Quando vários avisos saem de uma vez": {
+  "assunto": "Você tem 4 avisos novos",
+  "texto": "Você tem 4 avisos novos\n\nSuas horas foram confirmadas\nOperador de caixa, 23 de dezembro, 14h às 18h.\n\nA loja informou outro horário\nReposição, 22 de dezembro. Veja e responda.\n\nMissão perto de você\nEmpacotador, amanhã, 9h às 13h.\n\nSeu documento foi aprovado\nVocê não precisa fazer mais nada.\n\nVer avisos: (link)\n\nVocê recebeu este e-mail porque os avisos por e-mail estão ligados.",
+  "html": "96 A loja confirmou suas horas. ponto união Você tem 4 avisos novos Suas horas foram confirmadas Operador de caixa, 23 de dezembro , 14h às 18h. A loja informou outro horário Reposição, 22 de dezembro . Veja e responda. Missão perto de você Empacotador, amanhã, 9h às 13h. Seu documento foi aprovado Você não precisa fazer mais nada. Ver avisos Você recebeu este e-mail porque os avisos por e-mail estão ligados. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Escolher o que recebo · Termos de uso · Privacidade"
+ },
+ "conta-desativada: Quando a equipe desativa a conta": {
+  "assunto": "Sua conta foi desativada",
+  "texto": "Sua conta foi desativada\n\nPor enquanto, não dá para reservar missões. Entre no Ponto União para ver o motivo.\n\nNão concorda? Peça uma revisão. Uma pessoa da equipe lê e responde.\n\nVer o motivo: (link)\n\nVocê recebeu este e-mail porque ele cuida da segurança da sua conta.",
+  "html": "96 Veja o motivo e como pedir revisão. ponto união Sua conta foi desativada Por enquanto, não dá para reservar missões. Entre no Ponto União para ver o motivo. Não concorda? Peça uma revisão. Uma pessoa da equipe lê e responde. Ver o motivo Você recebeu este e-mail porque ele cuida da segurança da sua conta. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "revisao-respondida: Quando a equipe responde o pedido de revisão": {
+  "assunto": "Sua revisão foi respondida",
+  "texto": "Sua revisão foi respondida\n\nA equipe leu o seu pedido e escreveu uma resposta. Ela está na conversa, dentro do Ponto União.\n\nLer a resposta: (link)\n\nVocê recebeu este e-mail porque ele cuida da segurança da sua conta.",
+  "html": "96 A equipe leu o seu pedido e respondeu. ponto união Sua revisão foi respondida A equipe leu o seu pedido e escreveu uma resposta. Ela está na conversa, dentro do Ponto União. Ler a resposta Você recebeu este e-mail porque ele cuida da segurança da sua conta. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "conta-voltou: Quando a equipe reativa a conta": {
+  "assunto": "Sua conta voltou",
+  "texto": "Sua conta voltou\n\nA análise terminou, e você já pode usar o Ponto União de novo. Tudo está onde você deixou.\n\nAbrir o Ponto União: (link)\n\nVocê recebeu este e-mail porque ele cuida da segurança da sua conta.",
+  "html": "96 Você já pode usar o Ponto União de novo. ponto união Sua conta voltou A análise terminou, e você já pode usar o Ponto União de novo. Tudo está onde você deixou. Abrir o Ponto União Você recebeu este e-mail porque ele cuida da segurança da sua conta. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "conta-voltou-bloqueada: Quando a equipe reativa uma empresa que estava bloqueada": {
+  "assunto": "Sua conta voltou, mas não pode publicar",
+  "texto": "Sua conta voltou, mas não pode publicar\n\nA conta da empresa foi reativada. O bloqueio de antes continua, e por isso ainda não dá para publicar missões.\n\nEntre para ver o motivo e o que fazer. As missões já publicadas continuam valendo.\n\nVer o motivo: (link)\n\nVocê recebeu este e-mail porque ele cuida da segurança da sua conta.",
+  "html": "96 Entre para ver o motivo e o que fazer. ponto união Sua conta voltou, mas não pode publicar A conta da empresa foi reativada. O bloqueio de antes continua, e por isso ainda não dá para publicar missões. Entre para ver o motivo e o que fazer. As missões já publicadas continuam valendo. Ver o motivo Você recebeu este e-mail porque ele cuida da segurança da sua conta. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "conta-inativada: Quando alguém suspenso pede para excluir a conta": {
+  "assunto": "Sua conta foi inativada",
+  "texto": "Sua conta foi inativada\n\nRecebemos o seu pedido de exclusão, e ninguém mais entra nesta conta.\n\nComo ela está suspensa até 15 de janeiro, guardamos os dados até lá. Depois disso, eles são apagados sozinhos.\n\nSe quiser uma cópia dos seus dados, fale com o suporte.\n\nO seu lugar em curso presencial ficou livre para outra pessoa: Caixa na prática.\n\nEnquanto isso, não dá para criar outra conta com o mesmo CPF.\n\nVocê recebeu este e-mail porque ele cuida da segurança da sua conta.",
+  "html": "96 Recebemos o seu pedido de exclusão. ponto união Sua conta foi inativada Recebemos o seu pedido de exclusão, e ninguém mais entra nesta conta. Como ela está suspensa até 15 de janeiro , guardamos os dados até lá. Depois disso, eles são apagados sozinhos. Se quiser uma cópia dos seus dados, fale com o suporte. O seu lugar em curso presencial ficou livre para outra pessoa: Caixa na prática. Enquanto isso, não dá para criar outra conta com o mesmo CPF. Você recebeu este e-mail porque ele cuida da segurança da sua conta. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "conta-exclusao-segue: Quando a análise termina e a exclusão continua": {
+  "assunto": "Sua conta vai ser excluída",
+  "texto": "Sua conta vai ser excluída\n\nA análise terminou. Agora vamos concluir o seu pedido de exclusão e apagar os seus dados.\n\nVocê não precisa fazer nada. Mandamos outro e-mail quando terminar.\n\nVocê recebeu este e-mail porque ele cuida da segurança da sua conta.",
+  "html": "96 A análise terminou, e o seu pedido vai ser concluído. ponto união Sua conta vai ser excluída A análise terminou. Agora vamos concluir o seu pedido de exclusão e apagar os seus dados. Você não precisa fazer nada. Mandamos outro e-mail quando terminar. Você recebeu este e-mail porque ele cuida da segurança da sua conta. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "conta-excluida: Quando os dados são apagados": {
+  "assunto": "Sua conta foi excluída",
+  "texto": "Sua conta foi excluída\n\nApagamos os seus dados do Ponto União. Ficam só os registros que a lei pode exigir, sem o seu nome.\n\nObrigado por ter passado por aqui. Se um dia quiser voltar, é só criar outra conta.\n\nEste é o último e-mail desta conta.",
+  "html": "96 Apagamos os seus dados do Ponto União. ponto união Sua conta foi excluída Apagamos os seus dados do Ponto União. Ficam só os registros que a lei pode exigir, sem o seu nome. Obrigado por ter passado por aqui. Se um dia quiser voltar, é só criar outra conta. Este é o último e-mail desta conta. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "aviso-do-dono: Quando alguém mexe nas credenciais do gateway ou o certificado vai vencer": {
+  "assunto": "O certificado da Efí vence em 30 dias",
+  "texto": "O certificado da Efí vence em 30 dias\n\nEnvie um novo certificado no painel antes de 24 de janeiro.\n\nNão esperava por isto? Troque a sua senha e confira as credenciais agora.\n\nVocê recebeu este e-mail porque é dono na equipe do Ponto União.",
+  "html": "96 Envie um novo certificado no painel antes de 24 de janeiro. ponto união O certificado da Efí vence em 30 dias Envie um novo certificado no painel antes de 24 de janeiro . Não esperava por isto? Troque a sua senha e confira as credenciais agora. Você recebeu este e-mail porque é dono na equipe do Ponto União. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "empresa-encerrada: Quando a empresa termina de encerrar": {
+  "assunto": "A empresa foi encerrada",
+  "texto": "A empresa foi encerrada\n\nA conta de Mercado Modelo foi encerrada no Ponto União, e todos os acessos foram desligados.\n\nFicam guardados só os registros que a lei pode exigir. Se a empresa quiser voltar, o CNPJ pode ser cadastrado de novo.\n\nVocê recebeu este e-mail porque era Responsável por Mercado Modelo.",
+  "html": "96 A conta de Mercado Modelo foi encerrada. ponto união A empresa foi encerrada A conta de Mercado Modelo foi encerrada no Ponto União, e todos os acessos foram desligados. Ficam guardados só os registros que a lei pode exigir. Se a empresa quiser voltar, o CNPJ pode ser cadastrado de novo. Você recebeu este e-mail porque era Responsável por Mercado Modelo. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "convite-gestor: Nomes enormes": {
+  "assunto": "Supermercados Reunidos Irmãos Albuquerque de Vasconcellos Comércio de Alimentos e Bebidas Ltda. convidou você",
+  "texto": "Maximiliano Bartolomeu Wolfeschlegelsteinhausenbergerdorff, tem um lugar para você\n\nSupermercados Reunidos Irmãos Albuquerque de Vasconcellos Comércio de Alimentos e Bebidas Ltda. convidou você para cuidar das missões da loja no Ponto União.\n\nPapel: Responsável\n\nUnidade: Unidade Jardim das Laranjeiras do Norte Paulista\n\nCriar meu acesso: (link)\n\nO convite vale por 7 dias e é só seu. Se você não conhece a empresa, ignore este e-mail.\n\nVocê recebeu este e-mail porque Supermercados Reunidos Irmãos Albuquerque de Vasconcellos Comércio de Alimentos e Bebidas Ltda. usou este endereço em um convite.",
+  "html": "96 Crie o seu acesso e entre na equipe. ponto união Maximiliano Bartolomeu Wolfeschlegelsteinhausenbergerdorff, tem um lugar para você Supermercados Reunidos Irmãos Albuquerque de Vasconcellos Comércio de Alimentos e Bebidas Ltda. convidou você para cuidar das missões da loja no Ponto União. Papel Responsável Unidade Unidade Jardim das Laranjeiras do Norte Paulista Criar meu acesso O convite vale por 7 dias e é só seu. Se você não conhece a empresa, ignore este e-mail . Você recebeu este e-mail porque Supermercados Reunidos Irmãos Albuquerque de Vasconcellos Comércio de Alimentos e Bebidas Ltda. usou este endereço em um convite. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "pix-enviado: Valor e chave longos": {
+  "assunto": "Seu Pix foi enviado",
+  "texto": "Seu Pix foi enviado\n\nR$ 128.459,90\n\nData: 24 de dezembro\n\nChave: a1b2c3d4-e5f6-7890-abcd-ef1234567890\n\nVer cada missão: (link)\n\nNão caiu? Confira a chave em Ganhos ou fale com o suporte.\n\nVocê recebeu este e-mail porque o comprovante por e-mail está ligado.",
+  "html": "96 O valor das suas missões está a caminho. ponto união Seu Pix foi enviado R$ 128.459,90 Data 24 de dezembro Chave a1b2c3d4-e5f6-7890-abcd-ef1234567890 Ver cada missão Não caiu? Confira a chave em Ganhos ou fale com o suporte. Você recebeu este e-mail porque o comprovante por e-mail está ligado. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Escolher o que recebo · Termos de uso · Privacidade"
+ },
+ "cadastro-corrigir: Motivo longo": {
+  "assunto": "Falta um ajuste no seu cadastro",
+  "texto": "Falta um ajuste\n\nConferimos o seu cadastro, e quase tudo está certo. Só precisamos disto:\n\nA foto saiu escura e cortada. A foto saiu escura e cortada. A foto saiu escura e cortada. A foto saiu escura e cortada. A foto saiu escura e cortada. A foto saiu escura e cortada. A foto saiu escura e cortada. A foto saiu escura e cortada. A foto saiu escura e cortada. A foto saiu escura e cortada. A foto saiu escura e cortada. A foto saiu escura e cortada. A foto saiu escura e cortada. A foto saiu escura e cortada.\n\nO resto continua salvo. Você envia só o que falta.\n\nCorrigir cadastro: (link)\n\nVocê recebeu este e-mail porque fez um cadastro no Ponto União.",
+  "html": "96 Falta pouco. Veja o que precisa enviar de novo. ponto união Falta um ajuste Conferimos o seu cadastro, e quase tudo está certo. Só precisamos disto: A foto saiu escura e cortada. A foto saiu escura e cortada. A foto saiu escura e cortada. A foto saiu escura e cortada. A foto saiu escura e cortada. A foto saiu escura e cortada. A foto saiu escura e cortada. A foto saiu escura e cortada. A foto saiu escura e cortada. A foto saiu escura e cortada. A foto saiu escura e cortada. A foto saiu escura e cortada. A foto saiu escura e cortada. A foto saiu escura e cortada. O resto continua salvo. Você envia só o que falta. Corrigir cadastro Você recebeu este e-mail porque fez um cadastro no Ponto União. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "cadastro-aprovado: Sem nome": {
+  "assunto": "Seu cadastro foi aprovado",
+  "texto": "O seu lugar está pronto\n\nConferimos o seu cadastro, e ele foi aprovado. Já dá para reservar a sua primeira missão.\n\n- Veja as missões perto de você, com o valor à vista.\n\n- Reserve a que combina com o seu dia.\n\n- Trabalhe e receba por Pix.\n\nVer missões: (link)\n\nVocê recebeu este e-mail porque fez um cadastro no Ponto União.",
+  "html": "96 Está tudo pronto para começar. ponto união O seu lugar está pronto Conferimos o seu cadastro, e ele foi aprovado. Já dá para reservar a sua primeira missão. Veja as missões perto de você, com o valor à vista. Reserve a que combina com o seu dia. Trabalhe e receba por Pix. Ver missões Você recebeu este e-mail porque fez um cadastro no Ponto União. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "novo-acesso: Sem saber o aparelho": {
+  "assunto": "Novo acesso à sua conta",
+  "texto": "Novo acesso à sua conta\n\nAlguém entrou na sua conta do Ponto União. Se foi você, está tudo certo.\n\nQuando: 24 de dezembro, 14h32\n\nNão foi você? Troque a senha e saia dos outros aparelhos.\n\nVer minha segurança: (link)\n\nVocê recebeu este e-mail porque ele cuida da segurança da sua conta.",
+  "html": "96 Confira se foi você. ponto união Novo acesso à sua conta Alguém entrou na sua conta do Ponto União. Se foi você, está tudo certo. Quando 24 de dezembro , 14h32 Não foi você? Troque a senha e saia dos outros aparelhos. Ver minha segurança Você recebeu este e-mail porque ele cuida da segurança da sua conta. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ },
+ "conta-inativada: Sem data": {
+  "assunto": "Sua conta foi inativada",
+  "texto": "Sua conta foi inativada\n\nRecebemos o seu pedido de exclusão, e ninguém mais entra nesta conta.\n\nGuardamos os dados até a equipe concluir a análise. Depois disso, eles são apagados sozinhos.\n\nSe quiser uma cópia dos seus dados, fale com o suporte.\n\nEnquanto isso, não dá para criar outra conta com o mesmo CPF.\n\nVocê recebeu este e-mail porque ele cuida da segurança da sua conta.",
+  "html": "96 Recebemos o seu pedido de exclusão. ponto união Sua conta foi inativada Recebemos o seu pedido de exclusão, e ninguém mais entra nesta conta. Guardamos os dados até a equipe concluir a análise. Depois disso, eles são apagados sozinhos. Se quiser uma cópia dos seus dados, fale com o suporte. Enquanto isso, não dá para criar outra conta com o mesmo CPF. Você recebeu este e-mail porque ele cuida da segurança da sua conta. O Ponto União nunca pede sua senha nem seu código por e-mail , telefone ou WhatsApp. Termos de uso · Privacidade"
+ }
+}

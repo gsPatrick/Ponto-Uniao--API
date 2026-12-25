@@ -1,7 +1,8 @@
 /** Pix com falha, faturas de todas as empresas, bloqueio e o que o banco disse que não bate. */
 import { Op } from "sequelize";
 import { Auditoria, Conta, Empresa, Fatura, Ganho, Repasse, sequelize } from "../../models/index.js";
-import { conflito, naoExiste, naoPermitido } from "../../utils/app-error.js";
+import { provedorDe } from "../../providers/pagamentos/index.js";
+import { conflito, foraDoAr, naoExiste, naoPermitido } from "../../utils/app-error.js";
 import { diasEntre, nomeDoMes } from "../../utils/calendario.js";
 import { reais } from "../../utils/horas.js";
 import { emPartes } from "../../utils/paginar.js";
@@ -11,22 +12,36 @@ import { taxaDe } from "../../utils/taxa.js";
 import { diaEm } from "../../utils/tempo.js";
 import { textoLiberada } from "../alertas/alertas.service.js";
 import { avisar } from "../avisos/avisar.service.js";
+import { versaoDoConteudo } from "../conteudo/conteudos-ler.service.js";
 import { textoBloqueio } from "../faturas/bloqueio-texto.service.js";
 import { situacaoDe } from "../faturas/faturas-lista.service.js";
 import { consulta, ehCredito, pixTela } from "../ganhos/ganhos-lista.service.js";
 import { alertaDoPix } from "../pagamentos/chave-alerta.service.js";
-import { chaveDe, enviar, livresDe, travarCarteira } from "../pagamentos/pix.service.js";
+import { aplicarPix, chaveDe, enviar, livresDe, travarCarteira } from "../pagamentos/pix.service.js";
 import { PROBLEMA } from "../pagamentos/problemas.service.js";
 import { regrasDe } from "../regras/regras.service.js";
 
+/**
+ * Um id novo só nasce depois que o banco encerra o anterior. "Falhou" gravado aqui não basta: a primeira tentativa pode ter chegado tarde.
+ * Sem resposta do banco, não reenvia.
+ */
+async function exigirAnteriorEncerrado(r) {
+  const provedor = provedorDe(r);
+  if (r.situacao !== "falhou" || provedor.esperaEquipe || r.devolvidoEm) return; // pago e devolvido: o anterior acabou
+  let antes; try { antes = await provedor.consultarPix(r.idExterno); } catch { throw foraDoAr("O banco não respondeu sobre a tentativa anterior. Tente de novo em instantes."); }
+  if (["falhou", "desconhecido"].includes(antes.situacao)) return;
+  if (antes.situacao === "pago") await aplicarPix({ ...antes, id: r.idExterno });
+  throw conflito("anterior-em-aberto", antes.situacao === "pago" ? "A tentativa anterior foi paga. Atualize a tela." : "O banco ainda está com a tentativa anterior. Espere ela terminar.");
+}
 /** Tenta de novo um Pix que o banco recusou, com a chave de agora e um id novo. Só com os ganhos que ainda estão livres. */
 export async function reenviar(equipe, id, ip) {
-  const alvo = await Repasse.findByPk(id, { attributes: ["contaId"] });
+  const alvo = await Repasse.findByPk(id);
   if (!alvo) throw naoExiste("Não encontramos este Pix.");
+  await exigirAnteriorEncerrado(alvo);
   const repasse = await sequelize.transaction(async (transaction) => {
     const autonomo = await travarCarteira(alvo.contaId, transaction);
     const r = await Repasse.findByPk(id, { lock: true, transaction });
-    if (r.situacao !== "falhou") throw conflito("situacao", "Só dá para reenviar um Pix que falhou.");
+    if (r.situacao !== "falhou" || r.idExterno !== alvo.idExterno) throw conflito("situacao", "Só dá para reenviar um Pix que falhou.");
     if (!autonomo.pixCifrado) throw naoPermitido("sem-chave", "A pessoa está sem chave Pix.");
     let { centavos, taxaCentavos: taxa } = r;
     if (!ehCredito(r.idExterno)) {
@@ -41,7 +56,7 @@ export async function reenviar(equipe, id, ip) {
       await Ganho.update({ repasseId: id }, { where: { id: vao.map((g) => g.id) }, transaction });
     }
     const [, inicio, vez] = r.idExterno.match(/^(.*-)(\d+)$/);
-    await r.update({ situacao: "enviando", motivo: "", centavos, taxaCentavos: taxa, chaveMascarada: esconderChave(chaveDe(autonomo)), idExterno: `${inicio}${Number(vez) + 1}` }, { transaction });
+    await r.update({ situacao: "enviando", motivo: "", centavos, taxaCentavos: taxa, chaveMascarada: esconderChave(chaveDe(autonomo)), tentadoEm: null, recusadoEm: null, fimAFim: null, devolvidoCentavos: 0, devolvidoEm: null, devolucaoVistaEm: null, devolucaoAConferirEm: null, idExterno: `${inicio}${Number(vez) + 1}` }, { transaction });
     await Auditoria.create({ contaId: equipe.id, acao: "pix.reenviar", alvo: id, detalhe: { idExterno: r.idExterno, centavos, taxa }, ip, em: agora() }, { transaction });
     return r;
   });
@@ -73,9 +88,9 @@ export async function bloqueio(equipe, id, { bloquear, motivo }, ip) {
     if (!bloquear && !bloqueada) throw conflito("situacao", "Esta empresa não está bloqueada.");
     if (bloquear && antes === "equipe") throw conflito("situacao", "Esta empresa já está bloqueada pela equipe.");
     if (bloquear && !bloqueada && e.situacao !== "ativa") throw conflito("situacao", "Só dá para bloquear uma empresa ativa.");
-    await e.update({ situacao: bloquear ? "bloqueada" : "ativa", motivo: bloquear ? motivo : "", bloqueioOrigem: bloquear ? "equipe" : null }, { transaction });
+    await e.update({ situacao: bloquear ? "bloqueada" : "ativa", motivo: bloquear ? motivo : "", bloqueioOrigem: bloquear ? "equipe" : null, bloqueioVersao: bloquear ? await versaoDoConteudo(transaction) : null }, { transaction });
     await Auditoria.create({ contaId: equipe.id, acao: bloquear ? "empresa.bloquear" : "empresa.liberar", alvo: id, detalhe: { motivo, ...(antes && { antes }) }, ip, em: agora() }, { transaction });
-    await avisar({ empresa: id, permissao: "publicar", tipo: "evento", titulo: bloquear ? "Publicar está bloqueado" : "Conta liberada", texto: bloquear ? (await textoBloqueio(e, transaction)).texto : await textoLiberada(id, transaction) }, transaction);
+    await avisar({ empresa: id, permissao: "publicar", modelo: bloquear ? "bloqueio-equipe" : "conta-liberada", dados: { explicacao: bloquear ? (await textoBloqueio(e, transaction)).texto : await textoLiberada(id, transaction) } }, transaction);
     return { id, situacao: e.situacao, motivo: e.motivo, origem: e.bloqueioOrigem };
   });
 }

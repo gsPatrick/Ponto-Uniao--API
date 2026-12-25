@@ -1,4 +1,5 @@
 /** Conta desativada: a pessoa vê o motivo e pede que alguém da equipe reveja. */
+import { conferirLimite } from "../conteudo/listas.service.js";
 import { Op } from "sequelize";
 import { Conta, Empresa, Pedido, sequelize } from "../../models/index.js";
 import { conflito, naoPermitido } from "../../utils/app-error.js";
@@ -16,6 +17,7 @@ export async function verSituacao(q) {
   return { ...situacaoDa(q), revisao: p && verPedido(p) };
 }
 export async function pedirRevisao(q, texto) {
+  await conferirLimite("mensagemDoSuporte", texto, "texto");
   exigirResponsavel(q, "Só o Responsável pela conta pode pedir a revisão.");
   const p = await sequelize.transaction(async (transaction) => {
     // Uma revisão por vez: trava a empresa ou a conta antes de olhar.

@@ -8,6 +8,7 @@ Tudo fica em `/api/v1/equipe`. Os porquês estão em [Painel da equipe](Painel-d
 - Listas aceitam `limite` (até 100) e `cursor`, e respondem `{ itens, proximo, total }`. Mande `proximo` em `cursor`; `null` é o fim.
 - Dinheiro vai em reais. Data e hora em ISO; `date` é o dia. `start` é a hora em número: 9,5 é 9h30.
 - Quem grava aceita `Idempotency-Key`: a mesma chave devolve a mesma resposta. Fora disso: mostrar a chave Pix, publicar regra e desistir de encerrar.
+- `/gateway` e `/donos` são só do dono, até para ler: o resto da equipe recebe 403 `so-o-dono`. Não aceitam `Idempotency-Key`, porque o corpo leva senha.
 - Tudo o que muda algo fica em `GET /auditoria`, com quem, quando e de qual IP.
 
 Erro: `{ "error": "sem-fundo", "message": "Texto pronto para a tela.", "campo": "valor" }`. `campo` só aparece quando há um campo a corrigir.
@@ -156,10 +157,20 @@ Até 100. O que não deu não segura os outros.
 Com alerta e fora de `conferidos`, o Pix não é marcado e volta em `falhas`, com o alerta.
 
 ### POST /dinheiro/repasses/:id/devolvido
-`{ "motivo": "Chave não encontrada" }`, 5 letras ou mais; a pessoa lê. Mesma resposta de `feito`, com `situacao: "falhou"`.
+`{ "motivo": "Chave não encontrada", "valor": 30 }`. `motivo`: 5 letras ou mais; a pessoa lê. Mesma resposta de `feito`, com `situacao: "falhou"`, `valor` (o que ficou com a pessoa) e `voltou`.
+
+`valor` é opcional: o total deste Pix que voltou até agora, em reais. Sem ele, voltou tudo. Voltou uma parte: `situacao` continua `pago`. `0`: a equipe conferiu, e nada voltou. Vale para o Pix da equipe e para o que a Efí já pagou. 409 `ainda-nao-pago`, `pix-do-gateway` · 422 `valor`.
+
+Nas listas, `voltou` diz quanto já voltou, e `conferirDevolucao`, desde quando a Efí avisou sem dizer o valor.
 
 ### POST /dinheiro/repasses/:id/reenviar
 Volta para a fila com a chave de agora. A resposta traz `alerta`. A taxa continua a do pedido. 409 `situacao` · 422 `sem-chave`, `sem-ganhos`.
+
+### POST /dinheiro/repasses/:id/soltar
+Só para Pix do automático que espera a conferência da chave. `{ "conferido": "o trocadaEm que a tela mostrou" }`, como em `feito`. O sistema envia em seguida. 409 `situacao`, `conferir-chave`, `chave-trocada`.
+
+### POST /dinheiro/repasses/:id/assumir
+Só o dono. `{ "senha", "motivo" }`. O sistema deixa de enviar este Pix, e a equipe paga pelo banco e marca como feito. Só aceita se a Efí disser que ele não está lá. 409 `esta-na-efi`, `espere`, `situacao` · 502 a Efí não respondeu.
 
 ### GET /dinheiro/ganhos
 `?conta=` obrigatória: os valores de uma pessoa, com `ganho` (o id para reter), `pix` e `retido`.
@@ -257,6 +268,13 @@ Vale para qualquer gestor, também para corrigir. `vinculo`: `socio`, `procurado
 ```
 `publica: false`: a pessoa para de publicar na hora e recebe um aviso com o que fazer. 409 `ja-esta` · 422 `sem-acesso`.
 
+### POST /registros-de-acesso
+Os acessos de quem excluiu a conta, pelo prazo da regra no dia em que ela saiu (6 meses ou mais). `conta`: o id, que está no registro da equipe. `motivo`: 10 letras ou mais. Cada consulta fica registrada.
+```json
+{ "conta": "...", "motivo": "Ordem judicial do processo X" }
+{ "conta": "...", "guardaMeses": 6, "itens": [{ "ip": "203.0.113.7", "entrouEm": "...", "ultimoAcesso": "..." }] }
+```
+
 ### PUT /pessoas/:id/chave-pix
 Só com a conta desativada. `senha` é a de quem está no painel; `identidade`, como conferiu quem é.
 ```json
@@ -280,13 +298,22 @@ Desiste, enquanto não terminou.
 ## Documentos e carteiras
 
 ### GET /recusas
-Os motivos prontos. `texto` é o que a pessoa lê; `devolve`, se o que valia antes volta.
+Os motivos prontos. `texto` é o que a pessoa lê; `devolve`, se o que valia antes volta. Só os ligados; a lista muda na chave `recusas` de `/conteudos`.
 ```json
 { "itens": [{ "id": "ilegivel", "grupo": "envio", "nome": "Ilegível", "devolve": true, "texto": "Não deu para ler o arquivo. Envie de novo, com a imagem inteira e nítida." }], "notaMin": 10 }
 ```
 
 ### GET /documentos
-`?situacao=analise` ou `pedidos`. Item: `{ id, doc, name, state, pedido, motivo, ate, enviadoEm, arquivo, anteriores, de, alertas }`. `anteriores`: o que valia antes, para comparar.
+`?situacao=analise` ou `pedidos`. Item: `{ id, doc, name, state, pedido, motivo, ate, enviadoEm, arquivo, anteriores, de, alertas }`. `anteriores`: o que valia antes, para comparar. `name` é o nome do dia em que foi pedido ou enviado.
+
+### GET /documentos/para-todos
+Os pedidos feitos a todos: `{ id, area, documento, nome, motivo, ate, pedidos, em, terminadoEm }`. `pedidos`: quantos já receberam.
+
+### POST /documentos/para-todos/previa
+`{ "area": "autonomo", "documento": "endereco" }`. Diz em `recebem` quantas pessoas ou empresas receberiam. Não grava.
+
+### POST /documentos/para-todos
+`{ "area": "autonomo", "documento": "endereco", "motivo": "...", "ate": "2027-01-10" }`. O prazo é obrigatório. 201 com o pedido · 409 `em-andamento`.
 
 ### POST /documentos/:id/decisao
 `arquivo` é o id do que a equipe abriu.
@@ -472,16 +499,35 @@ Notas contestadas.
 ### POST /dicas/:id/decisao
 `{ "decisao": "publicar", "assunto": "..." }` ou `{ "decisao": "recusar", "motivo": "..." }`. 422 `ja-decidido`.
 
+## Comunidade
+
+### GET /comunidade/fila
+`?filtro=analise|denuncias|contestacoes|retiradas&limite=&cursor=`. Os mais antigos primeiro. Cada item: `{ tipo: "item" | "perfil", id, pai, texto, assunto, foto, situacao, motivo, em, denuncias, contestacao, de: { id, perfil, nome } }`. `pai` preenchido é comentário.
+
+### GET /comunidade/itens/:id/foto
+A imagem da publicação, também antes de aparecer. 404 sem foto.
+
+### POST /comunidade/itens/:id/decisao
+`{ decisao: "publicar" | "retirar", motivo }`. `retirar` exige motivo, que a pessoa lê. Fecha as denúncias e responde à contestação aberta. 422 `ja-decidido`: já tinha saído.
+
+### POST /comunidade/perfis/:id/decisao
+`{ decisao: "liberar" | "parar", motivo }`. `parar` exige motivo: a pessoa só lê, e o que publicou some enquanto durar. 422 `ja-decidido`.
+
 ## Regras e textos
 
 ### GET /regras
-Cada regra com nome, explicação, unidade, limites, valor inicial e atual, e `textosACorrigir`.
+Cada regra com `porFuncao` (aceita exceção em `funcoes[].regras`), nome, explicação, unidade, limites, valor inicial e atual, e `textosACorrigir`.
+
+#### Regras por função
+`GET /regras` traz `porFuncao`: para cada função, cada regra que ela pode ter diferente, com `{ valor, de, geral }`. `de` é `"geral"` ou `"funcao"`.
+Para criar uma exceção, mande `FUNCOES` inteira com `regras` no item: `{ "id": "caixa", "nome": "Operador de caixa", "centavos": 2000, "regras": { "HORAS_MAX": 10 } }`. Para voltar ao geral, tire a chave de `regras`. A ordem da lista é a ordem na tela.
+Trocar a geral alcança só as funções sem exceção. `POST /regras/previa` diz em `funcoes` quais mudam. O conflito é conferido função por função e o erro traz o nome dela.
 
 ### POST /regras/previa
-O que mudaria e o que segue como está, sem salvar.
+O que mudaria e o que segue como está, sem salvar. `avisos`: o que mostrar antes de salvar, como a duração máxima acima de 8 h. `funcoes`, em cada mudança: os ids que ela atinge; `null` se a regra não é por função.
 ```json
 { "base": 1, "valores": { "FALTA_DESFAZER_H": 24 } }
-{ "versao": 1, "mudancas": [{ "regra": "FALTA_DESFAZER_H", "nome": "Prazo para desfazer uma falta", "unidade": "h", "vale": "reserva", "antes": 48, "depois": 24, "quando": "Vale para as reservas feitas depois da troca." }], "mudouNoMeio": [], "textosACorrigir": [], "pedeSenha": false, "continuam": { "missoes": 0, "reservas": 1, "ganhos": 0, "antecipacoes": 0, "recargas": 0 } }
+{ "versao": 1, "mudancas": [{ "regra": "FALTA_DESFAZER_H", "nome": "Prazo para desfazer uma falta", "unidade": "h", "vale": "reserva", "antes": 48, "depois": 24, "quando": "Vale para as reservas feitas depois da troca." }], "mudouNoMeio": [], "avisos": [], "textosACorrigir": [], "pedeSenha": false, "continuam": { "missoes": 0, "reservas": 1, "ganhos": 0, "antecipacoes": 0, "recargas": 0 } }
 ```
 
 ### POST /regras
@@ -493,11 +539,107 @@ O que mudaria e o que segue como está, sem salvar.
 ### GET /regras/versoes/:versao
 Uma versão inteira.
 
+### GET /conteudos/campos
+Tudo o que se pode trocar, campo a campo, para a tela se montar sozinha: `{ campos, porFuncao, grupos, lugares, semContato }`. `porFuncao` são os campos de cada item de `funcoes`: com `excecao: true`, ausente segue a regra `geral`.
+`{ "chave": "contatos", "campo": "whatsapp", "grupo": "Contatos", "nome": "WhatsApp do suporte", "ajuda": "Com DDD.", "tipo": "whatsapp", "max": 20, "obrigatorio": false, "chaves": "", "pedeSenha": true, "novoAceite": false, "vazio": "O botão some...", "onde": [{ "id": "entrar", "nome": "Entrada" }] }`. No `campo`, `*` é cada item da lista. `semContato: true`: ninguém consegue falar com a equipe fora do aplicativo, e o painel precisa avisar.
+
 ### GET /conteudos
-O valor de cada texto, se foi trocado, e as `{chaves}` que ele aceita.
+`{ itens: [{ chave, grupo, nome, valor, versao, trocado, em, por, motivo }], chaves }`. `chaves` são as `{chaves}` dos textos, com o valor de hoje.
+
+### GET /conteudos/:chave
+Uma só. `?versao=` traz uma troca antiga daquela chave.
+
+### GET /conteudos/historico
+`?chave=&quem=&de=&ate=`. Item: `{ versao, chave, nome, inicial, em, por, motivo, mudancas: [{ campo, antes, depois }] }`.
+
+### POST /conteudos/:chave/previa
+`{ base?, valor }`. Confere e diz `mudancas`, `mudouNoMeio`, `avisos` e `pedeSenha`. Não grava.
 
 ### PUT /conteudos/:chave
-`{ "valor": ... }`, no formato da chave. Chave `{assim}` errada ou aberta: 400.
+`{ "base": 12, "valor": ..., "motivo": "...", "senha": "só se pedeSenha" }`. `base` é a `versao` que a pessoa abriu. 409 `conteudo-mudou`, com `mudancas` · 422 `nada-mudou`, `pede-senha`, `senha-incorreta`, `em-uso` · 400 `dado-invalido`, com o caminho em `campo` ("empresa.0.a"). Taxa da empresa escrita à mão: 400 com `trecho` e `sugestao`.
+
+### POST /conteudos/:chave/voltar
+`{ "versao": 9, "base": 12, "motivo": "...", "senha"? }`. Cria outra versão com o valor da 9.
 
 ### DELETE /conteudos/:chave
-Volta ao texto do código.
+`{ "base": 12, "motivo": "...", "senha"? }`. Volta ao valor inicial. `legal` e `funcoes` não voltam.
+
+### GET /avisos
+Cada aviso: `{ versao, itens: [{ modelo, nome, area, obrigatorio, umFica, chaves: [{ nome, exemplo }], pede, canais: [{ id, nome, ligado, desliga }] }] }`. `area`: `autonomo`, `empresa`, `todos` ou `pedaco`, que é um trecho de outro aviso. `obrigatorio` diz por que não desliga ("dinheiro", "segurança", "dados pessoais"). `umFica`: cada canal desliga, e um precisa ficar. Os textos ficam na chave `avisos` de `/conteudos`: `{ titulo, texto, botao, sino, celular, email }`, só com os que o aviso tem.
+
+### POST /avisos/:modelo/previa
+`{ textos? }`: os daquele aviso, ainda sem salvar. Confere como ao salvar e devolve `{ modelo, nome, area, obrigatorio, titulo, texto, botao, sino, celular, email }`, com dados inventados. Canal que não sai vem `null`. `email` traz `{ assunto, texto, html }`: mostre o `html` em um `iframe` com `sandbox`.
+
+### GET /emails
+Os modelos de e-mail: `{ itens: [{ modelo, nome, grupo, exemplos: [{ numero, quando, nome }] }] }`. Os textos ficam na chave `emails` de `/conteudos`, um objeto por modelo; `moldura` é o rodapé de todos.
+
+### POST /emails/:modelo/previa
+`{ textos? }`: os textos daquele modelo, ainda sem salvar. Sem eles, os que valem. Confere como ao salvar e devolve `{ modelo, itens: [{ numero, quando, nome, remetente, assunto, texto, html }] }`, um por situação, com dados inventados. Mostre o `html` em um `iframe` com `sandbox`.
+
+### POST /emails/:modelo/teste
+`{ textos?, exemplo? }`. Manda o exemplo de número `exemplo` (0 se faltar) para o e-mail de quem pediu, com `[Teste]` no assunto: `{ enviado, para, assunto }`. `enviado: false`: a API está no modo registro. 502 `email-nao-saiu` · 429 depois de 20 na hora.
+
+## Donos
+
+### GET /donos
+```json
+{ "contas": [{ "id": "...", "email": "equipe@exemplo.com", "dono": true, "situacao": "ativa" }] }
+```
+
+### PUT /donos/:id
+`{ "dono": true, "senha": "..." }`. Responde a lista. Todos os donos recebem um e-mail. 404 `nao-existe` · 422 `senha-incorreta`, `ultimo-dono`, `conta-desativada`.
+
+## Gateway de pagamento
+
+Ainda não liga o modo automático. O passo a passo está em [Efí](Efi.md). Nenhuma rota devolve valor inteiro.
+
+### GET /gateway
+`falta` é o que ainda impede ligar o automático, em frases prontas para a tela. `automatico` diz se ele está ligado. `pareceres` traz a última resposta de cada um; `saida`, se os Pix estão parados, por quê e quantos esperam. Cada credencial traz também `avisoEm`: quando chegou o último aviso da Efí.
+Para ligar ou voltar, troque a regra `MODO_FINANCEIRO` em `POST /regras`. Faltando algo, 422 `falta-para-ativar`, com `falta` e `itens`.
+```json
+{ "ambiente": "producao", "automatico": false, "falta": [], "aoTestar": "O teste cria um código Pix de R$ 0,01...", "credenciais": [{ "id": "...", "provedor": "efi", "ambiente": "producao", "situacao": "ativa", "clientId": "•••1111", "clientSecret": "•••2222", "chavePix": "•••", "reserva": 50, "certificado": { "digital": "9f2a11c0", "de": "...", "ate": "...", "vencido": false, "dias": 364 }, "teste": { "em": "...", "ok": true, "vale": true, "itens": [{ "item": "entrada", "ok": true, "texto": "A Efí aceitou o certificado e as chaves neste ambiente." }] }, "criadaEm": "...", "ativadaEm": "...", "antigaAte": null, "desligadaEm": null, "motivo": "" }] }
+```
+
+### POST /gateway/credenciais
+`{ "senha", "ambiente": "teste" ou "producao", "clientId", "clientSecret", "certificado": ".p12 em base64", "senhaCertificado": "se houver", "chavePix", "chaveComissao": "a que recebe a comissão, opcional", "reserva": 50 }`. Responde 201 com a credencial em `rascunho`.
+Para trocar só uma parte: `base` com o id de outra credencial, e só os campos novos. 400 `certificado` (com `campo`) · 422 `falta`, `ambiente`, `senha-incorreta` · 409 `desligada`.
+
+### POST /gateway/credenciais/:id/testar
+`{ "ciente": true }`. Mostre antes o texto `aoTestar`, de `GET /gateway`: um código de R$ 0,01 é criado e cancelado, e aparece no histórico da Efí. Sem `ciente`, 409 `confirme-o-teste` com o mesmo texto, e a Efí não é chamada. Não move dinheiro. Responde a credencial com `teste.itens`: `entrada`, `permissoes`, `saldo` e `chave`. Até 10 vezes em 10 minutos. 409 `desligada`.
+
+### POST /gateway/credenciais/:id/ativar
+`{ "senha", "outraConta": false }`. 409 `outra-conta`: a chave Pix mudou; peça a confirmação e mande `outraConta: true`. 409 `desligada` · 422 `sem-teste`, `ambiente`, `certificado-vencido`, `senha-incorreta`.
+
+### POST /gateway/credenciais/:id/desligar
+`{ "senha", "motivo", "mesmoAssim": false }`. Apaga os valores do banco. Não tem volta. 409 `em-uso`: o automático está ligado ou há dinheiro que passa por ela; peça a confirmação e mande `mesmoAssim: true` · 422 `senha-incorreta`.
+
+### POST /gateway/credenciais/:id/avisos
+`{ "senha" }`. Diz à Efí para onde mandar os avisos. Já acontece ao pôr a credencial para valer; use se falhou. 422 `nao-vale`, `sem-endereco` (falta `API_PUBLICA` no servidor) · 502 a Efí não aceitou.
+
+### POST /gateway/pareceres
+`{ "senha", "quem": "advogado", "contador" ou "gateway", "ok": true, "dia": "2026-12-25", "nota": "o que foi respondido, 10 letras ou mais" }`. Vale a última resposta de cada um, e o "não" também conta. Responde a lista atual.
+
+### GET /gateway/conferencia
+O dinheiro na conta da Efí cobre o que é das empresas e das pessoas? Consulta a Efí na hora.
+```json
+{ "naConta": 400, "devido": 580, "emVoo": 0, "reserva": 50, "comissao": 8, "falta": 180, "sobra": 0, "aMais": 0, "devolucoes": 0, "cobre": false, "conferidaEm": "..." }
+```
+`emVoo`: Pix que a Efí aceitou e ainda não confirmou. `aMais`: dinheiro sem dono no livro, como um depósito da equipe ou uma devolução sem registro. `devolucoes`: Pix devolvidos que a equipe precisa registrar. 422 `sem-gateway` · 502 a Efí não respondeu.
+
+### GET /gateway/passagem
+O saldo antigo das empresas que ainda pode passar para o automático: `{ "total", "unidades", "empresas", "livreNaConta", "falta", "cobre" }`.
+
+### POST /gateway/passagem
+`{ "senha", "total": 500 }`, com o `total` que a tela mostrou. Mande antes o dinheiro para a conta da Efí. O saldo que cada empresa vê não muda. 409 `valor-diferente`, `mudou-agora` · 422 `modo-manual`, `sem-saldo`, `falta-na-conta` (com `falta`).
+
+### GET /gateway/comissoes
+As 30 últimas: `{ "itens": [{ "id", "semana", "valor", "situacao", "motivo", "pagoEm", "criadaEm" }] }`.
+
+### POST /gateway/comissoes
+`{ "senha" }`. Pede agora a comissão da semana. Responde `{ "feita": true, "comissao" }` ou `{ "feita": false, "porque": "texto para a tela" }`. Repetir não paga de novo.
+
+### POST /gateway/saida/tentar
+Sem corpo. Tenta agora, sem esperar a próxima hora marcada. Se um Pix passar, a fila anda.
+
+### PUT /gateway/credenciais/:id/reserva
+`{ "senha", "reserva": 80.5 }`. O valor que fica na conta para tarifas e estornos. 409 `desligada` · 422 `senha-incorreta`.

@@ -22,6 +22,7 @@ async function fecharEmpresa(empresaId, { competencia, corte, primeiro }) {
     const linhas = await consulta(`SELECT p.id, p.missao_id AS missao, m.unidade_id AS unidade, p.valor_centavos::bigint AS centavos, m.taxa_pct AS taxa, round(p.valor_centavos * 60.0 / m.valor_hora_centavos)::int AS minutos ${COBRAR} AND m.empresa_id = :empresaId ORDER BY m.inicio_em, p.id`, { empresaId, corte, primeiro }, transaction);
     const creditos = await creditosPendentes(empresaId, transaction);
     const grupos = Map.groupBy(linhas, (l) => (empresa.separar ? l.unidade : null));
+    const nomes = new Map((await Unidade.findAll({ where: { empresaId }, attributes: ["id", "nome"], transaction })).map((u) => [u.id, u.nome]));
     const novas = [], regra = await regrasAgora(transaction);
     for (const [unidadeId, itens] of grupos) {
       if (await Fatura.count({ where: { empresaId, competencia, unidadeId }, transaction })) continue;
@@ -29,9 +30,11 @@ async function fecharEmpresa(empresaId, { competencia, corte, primeiro }) {
       const taxa = itens.reduce((t, i) => t + taxaDe(i.centavos, i.taxa), 0); // a taxa de cada missão, como na publicação
       let total = bruto + taxa;
       const usados = creditos.filter((c) => !c.usado && (!unidadeId || c.unidade === unidadeId)).filter((c) => { if (c.centavos > total) return false; total -= c.centavos; c.usado = true; return true; });
-      const f = await Fatura.create({ empresaId, unidadeId, competencia, vencimento: vencimentoDe(competencia, regra.valores.FATURA_VENCE_DIA), regraVersao: regra.versao, fechadaEm: agora(), totalCentavos: total, taxaCentavos: taxa, situacao: total ? "aberta" : "paga", ...(!total && { pagaEm: agora(), metodo: "credito" }) }, { transaction });
+      const dela = [...new Set([unidadeId, ...itens.map((i) => i.unidade), ...usados.map((c) => c.unidade)].filter((id) => nomes.has(id)))];
+      const pagador = { nome: empresa.nome, razao: empresa.razao, cnpj: empresa.cnpj, pedido: empresa.pedido, unidades: Object.fromEntries(dela.map((id) => [id, nomes.get(id)])) };
+      const f = await Fatura.create({ empresaId, pagador, unidadeId, competencia, vencimento: vencimentoDe(competencia, regra.valores.FATURA_VENCE_DIA), regraVersao: regra.versao, fechadaEm: agora(), totalCentavos: total, taxaCentavos: taxa, situacao: total ? "aberta" : "paga", ...(!total && { pagaEm: agora(), metodo: "credito" }) }, { transaction });
       await FaturaItem.bulkCreate([...itens.map((i) => ({ faturaId: f.id, participacaoId: i.id, missaoId: i.missao, minutos: i.minutos, centavos: i.centavos, texto: "" })), ...usados.map((c) => porCredito(c, f.id))], { transaction });
-      await avisar({ empresa: empresaId, unidade: unidadeId, permissao: "dinheiro", tipo: "fatura", titulo: "Sua fatura fechou", texto: `${nomeDoMes(competencia)}. Toque para ver e pagar.`, chave: `fatura-fechou:${f.id}` }, transaction);
+      await avisar({ empresa: empresaId, unidade: unidadeId, permissao: "dinheiro", modelo: "fatura-fechou", dados: { mes: nomeDoMes(competencia) }, chave: `fatura-fechou:${f.id}` }, transaction);
       novas.push(f);
     }
     return { empresa, novas };

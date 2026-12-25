@@ -6,7 +6,7 @@ import { agora } from "../../utils/relogio.js";
 import { diaCurto, diaEm, horaTexto, minutosDe } from "../../utils/tempo.js";
 import { relogio } from "../../utils/relato.js";
 import { avisar } from "../avisos/avisar.service.js";
-import { resumoMissao } from "../participacao/missao-textos.service.js";
+import { missaoEscrita } from "../participacao/missao-textos.service.js";
 import { CAIU, comMissao, dentro, EQUIPE, perdeuLugar } from "../participacao/participacao.service.js";
 import { verMissao } from "./lista-autonomo.service.js";
 
@@ -17,7 +17,7 @@ export const daqui = (quando, minutos) => new Date(quando.getTime() + minutos * 
 export const faltam = (m, quando = agora()) => (m.inicioEm - quando) / MIN;
 export const fimDe = (m, p) => daqui(m.inicioEm, combinado(m, p));
 /** Pela regra da missão, e não pela de hoje. */
-export const abreEntrada = (m) => daqui(m.inicioEm, -regrasDe(m.regraVersao).ENTRADA_ANTES_MIN);
+export const abreEntrada = (m) => daqui(m.inicioEm, -regrasDe(m.regraVersao, m.funcao).ENTRADA_ANTES_MIN);
 /** "hoje, às 15h30" */
 export const momento = (m, quando) => `${diaCurto(diaEm(quando, m.fuso), diaEm(agora(), m.fuso)).toLowerCase()}, às ${horaTexto(minutosDe(relogio(m, quando)))}`;
 /** Veio da fila do celular, feita sem internet. */
@@ -28,7 +28,7 @@ export function minhaParte(m, contaId) {
   if (p) return p;
   const perdida = m.participacoes.findLast((x) => x.contaId === contaId && perdeuLugar(x));
   if (perdida) {
-    const { CONFIRMA_ATE_H, SUSPENSAO_SEM_CONFIRMAR_H } = regrasDe(perdida.regraVersao);
+    const { CONFIRMA_ATE_H, SUSPENSAO_SEM_CONFIRMAR_H } = regrasDe(perdida.regraVersao, m.funcao);
     throw naoPermitido("perdeu-lugar", `Faltou confirmar a presença até ${emHoras(CONFIRMA_ATE_H)} antes, e o lugar foi liberado. ${SUSPENSAO_SEM_CONFIRMAR_H ? "Suas reservas ficaram suspensas, mas não conta" : "Não conta"} como falta.`);
   }
   if (m.participacoes.some((x) => x.contaId === contaId && x.situacao === "perdeu" && x.antes === EQUIPE)) throw naoPermitido("reserva-cancelada", "Sua reserva foi cancelada. Isso não conta como falta. Se tiver dúvida, fale com o suporte.");
@@ -42,5 +42,5 @@ export const agir = ({ conta, autonomo }, id, fn) => comMissao(id, async (m, tra
   const extra = await fn(m, p, transaction);
   return { ...verMissao(m, autonomo), ...extra };
 });
-export const avisarLoja = (m, { tipo = "evento", permissao = "missoes", titulo, resto, chave }, transaction) =>
-  avisar({ empresa: m.empresaId, unidade: m.unidadeId, permissao, tipo, titulo, texto: resumoMissao(m, resto), missao: m.id, chave }, transaction);
+export const avisarLoja = (m, { modelo, dados, permissao = "missoes", chave }, transaction) =>
+  avisar({ empresa: m.empresaId, unidade: m.unidadeId, permissao, modelo, dados: { missao: missaoEscrita(m), ...dados }, missao: m.id, chave }, transaction);

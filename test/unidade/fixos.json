@@ -1,0 +1,42 @@
+{
+  "config/env.js": {
+    "email": 1,
+    "exemplo": 1
+  },
+  "utils/campos.js": {
+    "email": 1
+  },
+  "config/conteudo/camiseta.js": {
+    "exemplo": 1
+  },
+  "config/conteudo/contatos.js": {
+    "nomeDaTaxa": 1
+  },
+  "config/conteudo/motivos.js": {
+    "taxa": 1
+  },
+  "config/conteudo/seguro.js": {
+    "exemplo": 1
+  },
+  "config/regras-texto/mudancas.js": {
+    "nomeDaTaxa": 1
+  },
+  "features/autonomo-perfil/autonomo-perfil.schema.js": {
+    "telefone": 1
+  },
+  "features/cadastro/cadastro-conferir.service.js": {
+    "email": 1
+  },
+  "features/empresa-conta/empresa-conta.schema.js": {
+    "telefone": 1
+  },
+  "features/ganhos/chave-pix.service.js": {
+    "email": 1
+  },
+  "templates/email/exemplos.js": {
+    "exemplo": 2
+  },
+  "config/regras-texto/textos/termos.js": {
+    "exemplo": 1
+  }
+}

@@ -1,0 +1,265 @@
+{
+ "moldura": {
+  "seguranca": "O Ponto União nunca pede sua senha nem seu código por e-mail, telefone ou WhatsApp.",
+  "contato": "Precisa de ajuda? Fale com o suporte {contato}.",
+  "escolher": "Escolher o que recebo",
+  "termos": "Termos de uso",
+  "privacidade": "Privacidade"
+ },
+ "codigo-cadastro": {
+  "assunto": "Confirme o seu e-mail",
+  "previa": "Falta um passo para criar a sua conta.",
+  "titulo": "Confirme o seu e-mail",
+  "abertura": "Digite este código na tela em que você estava, e a sua conta fica pronta.",
+  "validade": "Ele vale por {minutos} minutos e só funciona uma vez.",
+  "nota": "Não foi você? Ignore este e-mail. Sem o código, nenhuma conta é criada.",
+  "motivo": "Você recebeu este e-mail porque alguém pediu um código com este endereço."
+ },
+ "codigo-entrar": {
+  "assunto": "Seu código para entrar",
+  "previa": "Alguém acertou a sua senha e quer entrar.",
+  "titulo": "Seu código para entrar",
+  "abertura": "A senha está certa. Digite este código para terminar de entrar.",
+  "validade": "Ele vale por {minutos} minutos e só funciona uma vez.",
+  "nota": "Não foi você? Alguém sabe a sua senha. Não passe o código para ninguém e troque a senha agora.",
+  "motivo": "Você recebeu este e-mail porque alguém pediu um código com este endereço."
+ },
+ "codigo-senha": {
+  "assunto": "Crie uma senha nova",
+  "previa": "Use o código deste e-mail para voltar à sua conta.",
+  "titulo": "Crie uma senha nova",
+  "abertura": "Digite este código na tela em que você estava para escolher outra senha.",
+  "validade": "Ele vale por {minutos} minutos e só funciona uma vez.",
+  "nota": "Não foi você? Ignore este e-mail. A sua senha continua a mesma.",
+  "motivo": "Você recebeu este e-mail porque alguém pediu um código com este endereço."
+ },
+ "codigo-contato": {
+  "assunto": "Confirme a mudança",
+  "previa": "Use o código deste e-mail para confirmar o contato novo.",
+  "titulo": "Confirme a mudança",
+  "abertura": "Digite este código para confirmar o seu contato novo no Ponto União.",
+  "validade": "Ele vale por {minutos} minutos e só funciona uma vez.",
+  "nota": "Não foi você? Ignore este e-mail. Sem o código, nada muda.",
+  "motivo": "Você recebeu este e-mail porque alguém pediu um código com este endereço."
+ },
+ "novo-acesso": {
+  "assunto": "Novo acesso à sua conta",
+  "previa": "Confira se foi você.",
+  "titulo": "Novo acesso à sua conta",
+  "abertura": "Alguém entrou na sua conta do Ponto União. Se foi você, está tudo certo.",
+  "linhaAparelho": "Aparelho",
+  "linhaQuando": "Quando",
+  "nota": "Não foi você? Troque a senha e saia dos outros aparelhos.",
+  "botao": "Ver minha segurança",
+  "motivo": "Você recebeu este e-mail porque ele cuida da segurança da sua conta."
+ },
+ "rosto-ou-digital": {
+  "assunto": "Entrada com rosto ou digital ligada",
+  "previa": "Agora dá para entrar sem digitar a senha.",
+  "titulo": "Rosto ou digital: ligado",
+  "abertura": "Agora dá para entrar na sua conta por este aparelho, sem digitar a senha.",
+  "linhaAparelho": "Aparelho",
+  "explica": "Seu rosto e sua digital ficam só no aparelho. O Ponto União não recebe nenhum dos dois.",
+  "nota": "Não foi você? Troque a senha e remova este aparelho.",
+  "botao": "Ver minha segurança",
+  "motivo": "Você recebeu este e-mail porque ele cuida da segurança da sua conta."
+ },
+ "senha-mudou": {
+  "assunto": "Sua senha mudou",
+  "previa": "Se não foi você, fale com o suporte agora.",
+  "titulo": "Sua senha mudou",
+  "abertura": "A senha da sua conta do Ponto União foi trocada. A partir de agora, entre com a nova.",
+  "nota": "Não foi você? Crie outra senha agora e fale com o suporte.",
+  "botao": "Criar outra senha",
+  "motivo": "Você recebeu este e-mail porque ele cuida da segurança da sua conta."
+ },
+ "email-mudou": {
+  "assunto": "Seu e-mail mudou",
+  "previa": "Se não foi você, fale com o suporte agora.",
+  "titulo": "Seu e-mail mudou",
+  "abertura": "O e-mail da sua conta do Ponto União foi trocado. Este endereço não entra mais nela nem recebe avisos.",
+  "nota": "Não foi você? Fale com o suporte agora, para recuperar a conta.",
+  "motivo": "Você recebeu este e-mail porque ele cuida da segurança da sua conta."
+ },
+ "chave-pix-mudou": {
+  "assunto": "Sua chave Pix mudou",
+  "previa": "Confira se foi você.",
+  "titulo": "Sua chave Pix mudou",
+  "abertura": "O Pix que ainda não saiu e os próximos vão para a chave nova.",
+  "linhaChave": "Chave nova",
+  "nota": "Não foi você? Troque a senha e fale com o suporte agora.",
+  "botao": "Ver minha segurança",
+  "motivo": "Você recebeu este e-mail porque ele cuida da segurança da sua conta."
+ },
+ "cadastro-aprovado": {
+  "assunto": "Seu cadastro foi aprovado",
+  "previa": "Está tudo pronto para começar.",
+  "titulo": "{nome}, o seu lugar está pronto",
+  "tituloSemNome": "O seu lugar está pronto",
+  "autonomo": "Conferimos o seu cadastro, e ele foi aprovado. Já dá para reservar a sua primeira missão.",
+  "autonomoItem1": "Veja as missões perto de você, com o valor à vista.",
+  "autonomoItem2": "Reserve a que combina com o seu dia.",
+  "autonomoItem3": "Trabalhe e receba por Pix.",
+  "autonomoBotao": "Ver missões",
+  "empresa": "Conferimos o cadastro da empresa, e ele foi aprovado. Já dá para publicar a primeira missão.",
+  "empresaItem1": "Escolha a função, o dia e quantas pessoas.",
+  "empresaItem2": "Acompanhe quem reservou.",
+  "empresaItem3": "Confirme as horas no fim.",
+  "empresaBotao": "Publicar missão",
+  "motivo": "Você recebeu este e-mail porque fez um cadastro no Ponto União."
+ },
+ "cadastro-corrigir": {
+  "assunto": "Falta um ajuste no seu cadastro",
+  "previa": "Falta pouco. Veja o que precisa enviar de novo.",
+  "titulo": "Falta um ajuste",
+  "abertura": "Conferimos o seu cadastro, e quase tudo está certo. Só precisamos disto:",
+  "fim": "O resto continua salvo. Você envia só o que falta.",
+  "botao": "Corrigir cadastro",
+  "motivo": "Você recebeu este e-mail porque fez um cadastro no Ponto União."
+ },
+ "cadastro-recusado": {
+  "assunto": "Seu cadastro não foi aprovado",
+  "previa": "Veja o motivo e o que dá para fazer.",
+  "titulo": "Seu cadastro não foi aprovado",
+  "abertura": "Este foi o motivo:",
+  "fim": "Você pode corrigir os dados ou pedir que outra pessoa da equipe confira de novo.",
+  "botao": "Ver o que fazer",
+  "motivo": "Você recebeu este e-mail porque fez um cadastro no Ponto União."
+ },
+ "convite-gestor": {
+  "assunto": "{empresa} convidou você",
+  "previa": "Crie o seu acesso e entre na equipe.",
+  "titulo": "{nome}, tem um lugar para você",
+  "abertura": "{empresa} convidou você para cuidar das missões da loja no Ponto União.",
+  "linhaPapel": "Papel",
+  "linhaUnidade": "Unidade",
+  "botao": "Criar meu acesso",
+  "fim": "O convite vale por {dias} dias e é só seu. Se você não conhece a empresa, ignore este e-mail.",
+  "motivo": "Você recebeu este e-mail porque {empresa} usou este endereço em um convite."
+ },
+ "pix-enviado": {
+  "assunto": "Seu Pix foi enviado",
+  "previa": "O valor das suas missões está a caminho.",
+  "titulo": "Seu Pix foi enviado",
+  "linhaData": "Data",
+  "linhaChave": "Chave",
+  "botao": "Ver cada missão",
+  "fim": "Não caiu? Confira a chave em Ganhos ou fale com o suporte.",
+  "motivo": "Você recebeu este e-mail porque o comprovante por e-mail está ligado."
+ },
+ "fatura-fechada": {
+  "assunto": "Fatura de {mes}",
+  "previa": "A fatura do mês fechou. Veja o valor e o vencimento.",
+  "titulo": "A fatura de {mes} fechou",
+  "abertura": "Esta é a fatura de {empresa}, com todas as horas confirmadas no mês.",
+  "linhaVence": "Vence em",
+  "botao": "Ver e pagar",
+  "fim": "Pague sempre pelo Ponto União. Não mandamos boleto nem chave Pix por e-mail.",
+  "semTotal": "Os seus créditos cobriram tudo. Não há nada a pagar.",
+  "semTotalBotao": "Ver a fatura",
+  "motivo": "Você recebeu este e-mail porque este endereço recebe as faturas de {empresa}."
+ },
+ "fatura-lembrete": {
+  "assunto": "{titulo}",
+  "previa": "Fatura de {mes}, {empresa}.",
+  "perto": "Pague até o vencimento para continuar publicando normalmente.",
+  "hoje": "Pague hoje para continuar publicando normalmente.",
+  "venceu": "Pague agora para não parar de publicar missões.",
+  "linhaFatura": "Fatura",
+  "linhaValor": "Valor",
+  "linhaVence": "Vence em",
+  "linhaVenceu": "Venceu em",
+  "botao": "Ver e pagar",
+  "fim": "Já pagou? O boleto pode levar alguns dias úteis para aparecer.",
+  "motivo": "Você recebeu este e-mail porque cuida do pagamento de {empresa}."
+ },
+ "aviso": {
+  "assunto": "{titulo}",
+  "previa": "{texto}",
+  "motivo": "Você recebeu este e-mail porque os avisos por e-mail estão ligados."
+ },
+ "avisos-juntos": {
+  "assunto": "Você tem {quantos} avisos novos",
+  "previa": "{primeiro}",
+  "titulo": "Você tem {quantos} avisos novos",
+  "botao": "Ver avisos",
+  "motivo": "Você recebeu este e-mail porque os avisos por e-mail estão ligados."
+ },
+ "conta-desativada": {
+  "assunto": "Sua conta foi desativada",
+  "previa": "Veja o motivo e como pedir revisão.",
+  "titulo": "Sua conta foi desativada",
+  "autonomo": "Por enquanto, não dá para reservar missões. Entre no Ponto União para ver o motivo.",
+  "empresa": "Por enquanto, não dá para publicar missões. Entre no Ponto União para ver o motivo.",
+  "nota": "Não concorda? Peça uma revisão. Uma pessoa da equipe lê e responde.",
+  "botao": "Ver o motivo",
+  "motivo": "Você recebeu este e-mail porque ele cuida da segurança da sua conta."
+ },
+ "conta-voltou": {
+  "assunto": "Sua conta voltou",
+  "previa": "Você já pode usar o Ponto União de novo.",
+  "titulo": "Sua conta voltou",
+  "abertura": "A análise terminou, e você já pode usar o Ponto União de novo. Tudo está onde você deixou.",
+  "botao": "Abrir o Ponto União",
+  "motivo": "Você recebeu este e-mail porque ele cuida da segurança da sua conta."
+ },
+ "conta-voltou-bloqueada": {
+  "assunto": "Sua conta voltou, mas não pode publicar",
+  "previa": "Entre para ver o motivo e o que fazer.",
+  "titulo": "Sua conta voltou, mas não pode publicar",
+  "abertura": "A conta da empresa foi reativada. O bloqueio de antes continua, e por isso ainda não dá para publicar missões.",
+  "fim": "Entre para ver o motivo e o que fazer. As missões já publicadas continuam valendo.",
+  "botao": "Ver o motivo",
+  "motivo": "Você recebeu este e-mail porque ele cuida da segurança da sua conta."
+ },
+ "conta-inativada": {
+  "assunto": "Sua conta foi inativada",
+  "previa": "Recebemos o seu pedido de exclusão.",
+  "titulo": "Sua conta foi inativada",
+  "abertura": "Recebemos o seu pedido de exclusão, e ninguém mais entra nesta conta.",
+  "comData": "Como ela está suspensa até {ate}, guardamos os dados até lá. Depois disso, eles são apagados sozinhos.",
+  "semData": "Guardamos os dados até a equipe concluir a análise. Depois disso, eles são apagados sozinhos.",
+  "copia": "Se quiser uma cópia dos seus dados, fale com o suporte.",
+  "cursos": "O seu lugar em curso presencial ficou livre para outra pessoa: {turmas}.",
+  "nota": "Enquanto isso, não dá para criar outra conta com o mesmo CPF.",
+  "motivo": "Você recebeu este e-mail porque ele cuida da segurança da sua conta."
+ },
+ "conta-exclusao-segue": {
+  "assunto": "Sua conta vai ser excluída",
+  "previa": "A análise terminou, e o seu pedido vai ser concluído.",
+  "titulo": "Sua conta vai ser excluída",
+  "abertura": "A análise terminou. Agora vamos concluir o seu pedido de exclusão e apagar os seus dados.",
+  "fim": "Você não precisa fazer nada. Mandamos outro e-mail quando terminar.",
+  "motivo": "Você recebeu este e-mail porque ele cuida da segurança da sua conta."
+ },
+ "conta-excluida": {
+  "assunto": "Sua conta foi excluída",
+  "previa": "Apagamos os seus dados do Ponto União.",
+  "titulo": "Sua conta foi excluída",
+  "abertura": "Apagamos os seus dados do Ponto União. Ficam só os registros que a lei pode exigir, sem o seu nome.",
+  "fim": "Obrigado por ter passado por aqui. Se um dia quiser voltar, é só criar outra conta.",
+  "motivo": "Este é o último e-mail desta conta."
+ },
+ "revisao-respondida": {
+  "assunto": "Sua revisão foi respondida",
+  "previa": "A equipe leu o seu pedido e respondeu.",
+  "titulo": "Sua revisão foi respondida",
+  "abertura": "A equipe leu o seu pedido e escreveu uma resposta. Ela está na conversa, dentro do Ponto União.",
+  "botao": "Ler a resposta",
+  "motivo": "Você recebeu este e-mail porque ele cuida da segurança da sua conta."
+ },
+ "empresa-encerrada": {
+  "assunto": "A empresa foi encerrada",
+  "previa": "A conta de {empresa} foi encerrada.",
+  "titulo": "A empresa foi encerrada",
+  "abertura": "A conta de {empresa} foi encerrada no Ponto União, e todos os acessos foram desligados.",
+  "fim": "Ficam guardados só os registros que a lei pode exigir. Se a empresa quiser voltar, o CNPJ pode ser cadastrado de novo.",
+  "motivo": "Você recebeu este e-mail porque era Responsável por {empresa}."
+ },
+ "aviso-do-dono": {
+  "assunto": "{titulo}",
+  "previa": "{texto}",
+  "nota": "Não esperava por isto? Troque a sua senha e confira as credenciais agora.",
+  "motivo": "Você recebeu este e-mail porque é dono na equipe do Ponto União."
+ }
+}

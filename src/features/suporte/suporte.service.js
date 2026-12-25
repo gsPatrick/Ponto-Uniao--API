@@ -1,3 +1,4 @@
+import { conferirLimite } from "../conteudo/listas.service.js";
 import { ASSUNTOS } from "../../config/conteudo/ajuda.js";
 import { Pedido, sequelize } from "../../models/index.js";
 import { invalido } from "../../utils/app-error.js";
@@ -15,6 +16,7 @@ export async function listar(q, { situacao, limite, cursor }) {
   return emPartes(rows.map(verPedido), count, { limite, cursor });
 }
 export async function criar(q, { tipo, assunto, texto, onde, anexos }) {
+  await conferirLimite("mensagemDoSuporte", texto, "texto");
   const { assuntos } = await conteudoAtual();
   // O aplicativo aberto sem internet ainda mostra a lista do código: ela continua valendo.
   if (![...assuntos[q.area][tipo], ...ASSUNTOS[q.area][tipo]].includes(assunto)) throw invalido("dado-invalido", "Escolha um assunto da lista.", { campo: "assunto" });

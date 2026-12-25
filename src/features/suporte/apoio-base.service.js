@@ -18,7 +18,7 @@ export async function apoioBase(conta, { gestor } = {}) {
   const dono = responde(q);
   const [linhas, docs, aceites, nota, camiseta, mural, carteira] = await Promise.all([
     alcance(q).then((where) => Pedido.findAll({ where, include: CONVERSA, order: [["criadoEm", "DESC"], ["id", "ASC"]], limit: NA_BASE })),
-    dono ? situacaoDosDocumentos(q) : { documentos: {}, trocados: {}, recusados: {}, docPedido: null }, aceitesDe(conta.id), NotaApp.findByPk(conta.id),
+    dono ? situacaoDosDocumentos(q) : { documentos: {}, enviados: [], trocados: {}, recusados: {}, docPedido: null }, aceitesDe(conta.id), NotaApp.findByPk(conta.id),
     g ? null : camisetaDe(conta.id), g ? null : muralDe(conta.id), g ? null : carteiraDe(conta.id),
   ]);
   const parte = (grupos) => linhas.filter((p) => grupos.includes(p.grupo)).map(verPedido);

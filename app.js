@@ -16,7 +16,7 @@ import routes from "./src/routes/index.js";
 import { log } from "./src/utils/log.js";
 
 /** O banco assina os bytes que mandou; refazer o JSON mudaria a assinatura. */
-const guardarBruto = (req, res, bytes) => { if (req.originalUrl.endsWith("/pagamentos/aviso")) req.bruto = bytes; };
+const guardarBruto = (req, res, bytes) => { if (/\/pagamentos\/aviso(\/|$)/.test(req.originalUrl)) req.bruto = bytes; };
 export const app = express();
 app.disable("x-powered-by");
 app.set("trust proxy", env.PROXIES);

@@ -10,7 +10,7 @@ import { comMissao, dentro, exigir, mudar } from "../participacao/participacao.s
 import { suspensaoAtiva } from "../suspensao/suspensao.service.js";
 import { turmaNoHorario } from "../turmas/turmas.service.js";
 import { horarioOcupado } from "./horario-ocupado.service.js";
-import { carregarRegras, regrasAgora } from "../regras/regras.service.js";
+import { carregarRegras, daFuncao, regrasAgora } from "../regras/regras.service.js";
 import { emAnalise, recusaPorAnalise } from "./em-analise.service.js";
 import { abreEm, foraDaJanela } from "./janela.service.js";
 import { regrasDaReserva } from "../participacao/regras-da-reserva.service.js";
@@ -52,10 +52,10 @@ async function podeReservar(m, conta, valores, transaction) {
   if (seguidas) throw naoPermitido("seguidas", textoSeguidas(seguidas), seguidas);
 }
 /** A regra mudou depois que a tela abriu, e mexe em um prazo ou em uma suspensão: a pessoa vê os novos antes de aceitar. */
-async function conferirRegra(vista, { versao, valores }, transaction) {
+async function conferirRegra(m, vista, versao, valores, transaction) {
   if (!vista || vista >= versao) return;
   await carregarRegras([vista], transaction);
-  const [antes, depois] = [regrasDe(vista), valores].map((v) => regrasDaReserva(v));
+  const [antes, depois] = [regrasDe(vista, m.funcao), valores].map((v) => regrasDaReserva(v));
   if (JSON.stringify(antes) !== JSON.stringify(depois)) throw conflito("regra-mudou", "As regras da reserva mudaram. Veja os novos prazos e reserve de novo.", { bookRules: { ruleVersion: versao, ...depois } });
 }
 export async function reservar({ conta, autonomo }, id, { ruleVersion } = {}) {
@@ -66,10 +66,10 @@ export async function reservar({ conta, autonomo }, id, { ruleVersion } = {}) {
     // A conta pode ter sido excluída ou desativada enquanto este pedido esperava na fila.
     if (!(await Conta.count({ where: { id: conta.id, situacao: "ativa", excluidaEm: null, exclusaoPedidaEm: null }, transaction }))) throw semSessao();
     // A reserva nasce com a regra de agora e fica com ela até o fim.
-    const regra = await regrasAgora(transaction);
-    await podeReservar(m, conta, regra.valores, transaction);
-    await conferirRegra(ruleVersion, regra, transaction);
-    const situacao = faltam(m) < regra.valores.CONFIRMA_DE_H * H ? "confirmada" : "reservada";
+    const regra = await regrasAgora(transaction), valores = daFuncao(regra.valores, m.funcao);
+    await podeReservar(m, conta, valores, transaction);
+    await conferirRegra(m, ruleVersion, regra.versao, valores, transaction);
+    const situacao = faltam(m) < valores.CONFIRMA_DE_H * H ? "confirmada" : "reservada";
     const p = await Participacao.create({ missaoId: m.id, contaId: conta.id, situacao, regraVersao: regra.versao }, { transaction });
     await p.reload({ transaction }); // traz os padrões do banco
     await Historico.create({ participacaoId: p.id, de: null, para: situacao, por: conta.id, acao: "reservou", detalhe: {}, em: agora() }, { transaction });
@@ -80,19 +80,19 @@ export async function reservar({ conta, autonomo }, id, { ruleVersion } = {}) {
 }
 export const cancelar = (quem, id) => agir(quem, id, async (m, p, transaction) => {
   exigir(p, ["reservada", "confirmada"], "Agora não dá mais para cancelar.");
-  const { CANCELA_ATE_H } = regrasDe(p.regraVersao);
+  const { CANCELA_ATE_H } = regrasDe(p.regraVersao, m.funcao);
   const falta = faltam(m);
   if (falta < CANCELA_ATE_H * H) throw naoPermitido("prazo", `${falta > 0 ? `Faltam menos de ${emHoras(CANCELA_ATE_H)}` : "A missão já começou"}, então não dá mais para cancelar por aqui. Se algo aconteceu, avise a loja.`);
   const lotada = dentro(m).length >= m.vagas;
   await mudar(p, { situacao: "saiu" }, { por: quem.conta.id, acao: "cancelou" }, transaction);
-  await avisarLoja(m, { tipo: "desistiu", titulo: `${quem.autonomo.nome} cancelou`, resto: "O lugar voltou para a lista de missões." }, transaction);
+  await avisarLoja(m, { modelo: "cancelou", dados: { pessoa: quem.autonomo.nome } }, transaction);
   if (lotada) await avisarQueAbriu(m, transaction, { menos: quem.conta.id });
   await mudou({ conta: quem.conta.id, missao: m.id }, transaction); // ela já saiu da missão, mas pode ter outro aparelho aberto
 });
 export const confirmarPresenca = (quem, id) => agir(quem, id, async (m, p, transaction) => {
   if (["confirmada", "presente"].includes(p.situacao)) return; // o celular repetiu, ou ela já entrou
   exigir(p, ["reservada"], "Esta missão não espera mais a sua confirmação.");
-  const { CONFIRMA_DE_H, CONFIRMA_ATE_H } = regrasDe(p.regraVersao);
+  const { CONFIRMA_DE_H, CONFIRMA_ATE_H } = regrasDe(p.regraVersao, m.funcao);
   const falta = faltam(m, quem.feito.em);
   if (falta > CONFIRMA_DE_H * H) throw naoPermitido("cedo", `Confirme sua presença a partir de ${momento(m, daqui(m.inicioEm, -CONFIRMA_DE_H * H))}.`);
   if (falta < CONFIRMA_ATE_H * H) throw naoPermitido("prazo", `O prazo para confirmar terminou ${emHoras(CONFIRMA_ATE_H)} antes do início.`);

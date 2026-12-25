@@ -5,7 +5,9 @@ import { verCnpj, verCpf } from "../../utils/documentos.js";
 import { log } from "../../utils/log.js";
 import { agora } from "../../utils/relogio.js";
 import { arquivosDe, ver as verArquivo } from "../arquivos/arquivos.service.js";
-import { ETAPAS, PAPEIS_ARQUIVO } from "../cadastro/cadastro.constants.js";
+import { ETAPAS } from "../cadastro/cadastro.constants.js";
+import { papeisDe } from "../cadastro/cadastro.service.js";
+import { comEnvio, documentosDoCadastro } from "../documentos/exigencia.service.js";
 import { primeiroNome } from "../../utils/nome.js";
 import { tentarEmail } from "../emails/emails.service.js";
 
@@ -25,6 +27,7 @@ export async function abrirCadastro(equipe, id, ip) {
   return {
     id, tipo: c.tipo, status: c.status, revisao: c.revisao, motivo: c.motivo, corrigir: c.corrigir, motivos: c.motivos, enviadoEm: c.enviadoEm, email: c.conta.email, dados: c.dados,
     ...(c.tipo === "autonomo" ? { cpf: verCpf(decifrarTexto(c.conta.cpfCifrado)) } : { cnpj: verCnpj(c.cnpj) }),
+    documentos: c.status === "concluido" ? [] : comEnvio(await documentosDoCadastro(c), arquivos), // o que era exigido de quem começou naquele dia
     arquivos: Object.fromEntries(Object.entries(arquivos).map(([p, a]) => [p, verArquivo(a)])),
   };
 }
@@ -36,7 +39,7 @@ export async function decidirCadastro(equipe, id, { decisao, motivo = "", corrig
     const linha = await Cadastro.findByPk(id, { lock: true, transaction });
     if (!linha) throw naoExiste();
     if (linha.status !== "analise" && !(linha.status === "recusado" && linha.revisao)) throw naoPermitido("ja-decidido", "Este cadastro não está esperando resposta.");
-    const cabe = [...PAPEIS_ARQUIVO[linha.tipo], ...ETAPAS[linha.tipo]];
+    const cabe = [...await papeisDe(linha, transaction), ...ETAPAS[linha.tipo]];
     if (corrigir.some((p) => !cabe.includes(p))) throw invalido("dado-invalido", "Este item não faz parte deste cadastro.", { campo: "corrigir" });
     if (Object.keys(motivos).some((p) => !corrigir.includes(p))) throw invalido("dado-invalido", "Há um motivo para algo que não foi pedido.", { campo: "motivos" });
     await linha.update({ status, motivo, corrigir, motivos, revisao: false, decididoEm: agora(), decididoPor: equipe.id }, { transaction });

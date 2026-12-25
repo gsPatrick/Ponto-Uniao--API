@@ -33,7 +33,7 @@ export async function abrirPedidoDaEquipe(equipe, id, ip) {
   await Auditoria.create({ contaId: equipe.id, acao: "pedido.abrir", alvo: id, ip });
   return p;
 }
-const TITULO = { suporte: "O suporte respondeu", conta: "Sua revisão foi respondida", lgpd: "Seu pedido sobre os dados foi respondido", seguro: "Seu pedido de seguro foi respondido" };
+const RESPONDEU = { suporte: "suporte-respondeu", conta: "revisao-respondeu", lgpd: "lgpd-respondeu", seguro: "seguro-respondeu" };
 export const escrever = (equipe, p, texto, transaction, anexos) => escreverNoPedido(p, { contaId: equipe.id, de: "suporte", texto, anexos }, transaction);
 const mexer = (id, fn) => sequelize.transaction(async (transaction) => {
   const p = await Pedido.findOne({ where: { id, apagadoEm: null }, lock: true, transaction });
@@ -47,7 +47,7 @@ export async function responderPedido(equipe, id, { texto, anexos }, ip) {
     await marcar(p, "respondido", transaction);
     await Auditoria.create({ contaId: equipe.id, acao: "pedido.responder", alvo: id, detalhe: { mensagem: m.id, ...(anexos.length && { anexos: anexos.length }) }, ip }, { transaction });
     // O texto da resposta fica só na conversa: o aviso aparece na tela bloqueada.
-    await avisar({ conta: p.contaId, tipo: "evento", titulo: TITULO[p.grupo], texto: "Abra a conversa para ler.", chave: `pedido:${m.id}` }, transaction);
+    await avisar({ conta: p.contaId, modelo: RESPONDEU[p.grupo], chave: `pedido:${m.id}` }, transaction);
   });
   return reler(id);
 }
@@ -58,7 +58,7 @@ export async function mudarPedido(equipe, id, { situacao }, ip) {
     const de = p.situacao;
     await marcar(p, situacao, transaction);
     await Auditoria.create({ contaId: equipe.id, acao: `pedido.${situacao}`, alvo: id, detalhe: { de }, ip }, { transaction });
-    await avisar({ conta: p.contaId, tipo: "evento", titulo: situacao === "encerrado" ? "Seu pedido foi encerrado" : "Seu pedido está em atendimento", texto: "Acompanhe em Ajuda." }, transaction);
+    await avisar({ conta: p.contaId, modelo: `${p.grupo === "lgpd" ? "lgpd" : "pedido"}-${situacao}` }, transaction);
   });
   return reler(id);
 }

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { FATURA_LIGADA } from "../../config/regras.js";
-import { email, id, texto } from "../../utils/campos.js";
+import { daLista, email, id, texto } from "../../utils/campos.js";
 import { digitos } from "../../utils/documentos.js";
 import { ehFixoOuCelular } from "../../utils/telefone.js";
 
@@ -12,7 +12,7 @@ const PAPEIS = { dono: "dono", gerente: "gerente", financeiro: "financeiro" };
 
 /** Razão, CNPJ, `desde`, procuração e situação não estão aqui: só a equipe muda. */
 export const dados = { body: parcial({
-  nome: texto(40).min(2, CURTO), segmento: z.enum(["mercado", "atacado", "padaria", "farmacia", "loja", "outro"], "Escolha um dos tipos."),
+  nome: texto(40).min(2, CURTO), segmento: daLista("Escolha um dos tipos."),
   telefone: texto(20).refine(ehFixoOuCelular, "Use o DDD e o número. Exemplo: (11) 3000-0000"), email,
   sobre: texto(160).refine((v) => !v || v.length >= 10, "Escreva pelo menos 10 letras."),
 }) };

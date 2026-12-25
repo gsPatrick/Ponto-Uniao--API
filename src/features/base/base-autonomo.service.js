@@ -20,10 +20,10 @@ import { suspensaoAtiva, verPausa } from "../suspensao/suspensao.service.js";
 import { GASTOS_NA_BASE } from "./base.constants.js";
 
 export async function baseAutonomo({ conta, autonomo, sessao }) {
-  const { id } = conta;
+  const { id } = conta, daFicha = fichaDe(id);
   const [missions, ganhos, avisos, pausa, ficha, numeros, cancels, perfil, listas, gastos, contestados, apoio, acessos, verificacao] = await Promise.all([
     conta.situacao === "ativa" ? missoesDaBase({ conta, autonomo }) : [],
-    ganhosBase(id), avisosDe(conta), suspensaoAtiva(id), fichaDe(id), numerosAutonomo(id), cancelamentosDe(id), perfilBase(autonomo, conta), listasDe(id),
+    ganhosBase(id), avisosDe(conta), suspensaoAtiva(id), daFicha, numerosAutonomo(id, undefined, daFicha), cancelamentosDe(id), perfilBase(autonomo, conta), listasDe(id),
     verGastos(conta, { periodo: "tudo", limite: GASTOS_NA_BASE, cursor: 0 }), contestacoes(id), apoioBase(conta), acessosDe(conta, sessao), contaEmVerificacao(id),
   ]);
   const { tipo: pixTipo, pix } = verChave(autonomo);

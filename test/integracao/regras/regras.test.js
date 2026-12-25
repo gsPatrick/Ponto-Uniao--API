@@ -6,7 +6,7 @@ import { CATALOGO } from "../../../src/features/regras/regras.constants.js";
 import { publicarRegras, regrasAgora, regrasDe } from "../../../src/features/regras/regras.service.js";
 import { guardarSenha } from "../../../src/utils/cripto.js";
 import { regraSql } from "../../../src/utils/regra-sql.js";
-import { descer, limpar, modelos as M, navegador, novaEmpresa, novaEquipe, novaMissao, novoAutonomo, SENHA, subir, trocarRegras } from "../../apoio/index.js";
+import { descer, limpar, modelos as M, navegador, novaEmpresa, novaEquipe, novaMissao, novoAutonomo, SENHA, subir, trocarRegras, trocarConteudo } from "../../apoio/index.js";
 
 const { RegraVersao, sequelize } = M, R = "/v1/equipe/regras";
 before(subir); after(descer); beforeEach(limpar);
@@ -48,8 +48,8 @@ test("registro lido por um model traz as regras dele, também dentro de outro; e
   const { esquecerVersoes } = await import("../../../src/config/regras-versoes.js"); esquecerVersoes();
   const ms = await M.Missao.findAll({ include: { model: M.Participacao, as: "participacoes" }, order: [["criadoEm", "ASC"]] });
   assert.deepEqual(ms.map((m) => regrasDe(m.participacoes[0].regraVersao).CONFIRMA_ATE_H), [2, 3]);
-  const [linhas] = await sequelize.query(`SELECT ${regraSql("CONFIRMA_ATE_H", "p.regra_versao")}::int AS h, ${regraSql("SEGUIDAS_ESCOPO", "p.regra_versao")} AS escopo, ${regraSql("FATURA_LIGADA", "p.regra_versao")} AS fatura FROM participacoes p ORDER BY criado_em`);
-  assert.deepEqual(linhas, [{ h: 2, escopo: "unidade", fatura: false }, { h: 3, escopo: "empresa", fatura: true }]); assert.throws(() => regraSql("SUSPENSAO_DIAS", "p.x")); assert.throws(() => regraSql("CONFIRMA_ATE_H", "1; DROP"));
+  const [linhas] = await sequelize.query(`SELECT ${regraSql("CONFIRMA_ATE_H", "p.regra_versao", "m.funcao")}::int AS h, ${regraSql("SEGUIDAS_ESCOPO", "p.regra_versao")} AS escopo, ${regraSql("FATURA_LIGADA", "p.regra_versao")} AS fatura FROM participacoes p JOIN missoes m ON m.id = p.missao_id ORDER BY p.criado_em`);
+  assert.deepEqual(linhas, [{ h: 2, escopo: "unidade", fatura: false }, { h: 3, escopo: "empresa", fatura: true }]); assert.throws(() => regraSql("SUSPENSAO_DIAS", "p.x", "m.funcao")); assert.throws(() => regraSql("CONFIRMA_ATE_H", "1; DROP", "m.funcao"));
 });
 test("dados para receber: senha de novo, chave escondida no histórico e inteira só para a equipe", async () => {
   const e = await equipeComSenha(), RECEBER = { chave: "financeiro@pontouniao.com", titular: "Ponto União Ltda" };
@@ -65,7 +65,7 @@ test("dados para receber: senha de novo, chave escondida no histórico e inteira
 });
 test("limites, conferências cruzadas e zero que desliga", async () => {
   const e = await novaEquipe();
-  for (const ruim of [{ CONFIRMA_ATE_H: 12 }, { HORAS_MIN: 9 }, { ADICIONAIS: [0, 10] }, { TAXA_MISSAO_PCT: 90 }, { TAXA_MISSAO_PCT: "10" }, { INVENTADA: 1 }, {}, { SEGUIDAS_ESCOPO: "cidade" }, { REPASSE_DIA_SEMANA: 7 }, { SUSPENSAO_DIAS: [] }, { RECARGA_MIN: 10_000, RECARGA_MAX: 100 }, { FUNCOES: [] }, { EXTRA_MAX_H: 1.3 }]) assert.equal((await publicar(e, 1, ruim)).status, 400, JSON.stringify(ruim));
+  for (const ruim of [{ CONFIRMA_ATE_H: 12 }, { HORAS_MIN: 9 }, { ADICIONAIS: [10, 20] }, { TAXA_MISSAO_PCT: 90 }, { TAXA_MISSAO_PCT: "10" }, { INVENTADA: 1 }, {}, { SEGUIDAS_ESCOPO: "cidade" }, { REPASSE_DIA_SEMANA: 7 }, { SUSPENSAO_DIAS: [] }, { RECARGA_MIN: 10_000, RECARGA_MAX: 100 }, { FUNCOES: [] }, { EXTRA_MAX_H: 1.3 }]) assert.equal((await publicar(e, 1, ruim)).status, 400, JSON.stringify(ruim));
   assert.equal((await e.n.post(R, { base: 1, valores: { RESERVA_DIAS: 6 } })).status, 400, "sem motivo"); assert.equal((await publicar(e, 1, { RESERVA_DIAS: 5 })).corpo.error, "nada-mudou"); assert.equal((await publicar(e, 5, { RESERVA_DIAS: 6 })).status, 400);
   assert.equal((await publicar(e, 1, { SEGUIDAS_MAX: 0, SUSPENSAO_SEM_CONFIRMAR_H: 0, TAXA_ANTECIPACAO_PCT: 1.85, NOTAS_MINIMAS: [0, 4.1, 4.7] })).status, 201);
   assert.equal(await RegraVersao.count(), 2);
@@ -106,14 +106,14 @@ test("prazo para desfazer falta: 48 horas, de 1 a 168; quem já reservou fica co
 });
 /** Antes a API mandava corrigir textos que já acompanhavam a regra sozinhos, a cada troca. 25/12/2026. */
 test("textos a corrigir: só o que a equipe reescreveu com o número à mão", async () => {
-  const e = await novaEquipe(), url = "/v1/equipe/conteudos/duvidas";
+  const e = await novaEquipe();
   const { valor } = (await e.n.get("/v1/equipe/conteudos")).corpo.itens.find((i) => i.chave === "duvidas");
   const onde = async (valores) => (await e.n.post(`${R}/previa`, { valores })).corpo.textosACorrigir;
   assert.deepEqual(await onde({ CANCELA_ATE_H: 4, RESERVA_DIAS: 9 }), []);
   const aMao = JSON.parse(JSON.stringify(valor).replaceAll("{cancelar_ate}", "até 2 horas antes do início"));
-  assert.equal((await e.n.put(url, { valor: aMao })).status, 200);
+  assert.equal((await trocarConteudo(e.n, "duvidas", aMao)).status, 200);
   assert.deepEqual(await onde({ CANCELA_ATE_H: 4, RESERVA_DIAS: 9 }), [{ regra: "CANCELA_ATE_H", onde: ["duvidas"] }]);
-  assert.equal((await e.n.put(url, { valor })).status, 200); assert.deepEqual(await onde({ CANCELA_ATE_H: 4 }), []);
+  assert.equal((await trocarConteudo(e.n, "duvidas", valor)).status, 200); assert.deepEqual(await onde({ CANCELA_ATE_H: 4 }), []);
 });
 test("regra criada depois: versão gravada sem ela devolve o valor inicial, e só a nova leva o trocado", async () => {
   const e = await novaEquipe(), pessoa = await novoAutonomo(), { TURMA_LUGARES, TURMA_CANCELA_ATE_H, ...semTurma } = REGRAS_PADRAO;
@@ -135,13 +135,13 @@ test("suspeita de fraude: começa em Sim, só a equipe vê, e o alerta antigo se
   for (const n of [pessoa.n, loja.n]) for (const rota of ["/v1/regras", "/v1/regras/1", "/v1/regras/2", "/v1/config"]) { const r = await n.get(rota); assert.equal(r.status, 200, rota); assert.doesNotMatch(JSON.stringify(r.corpo), /FRAUDE?_BL|bloqueia reservas|VERIFICACAO_ENTRA|CHECKING_JOINS/i, rota); }
 });
 test("quem vê o quê: nenhuma regra só da equipe sai para o público, e cada lado só recebe as dele", async () => {
-  const pessoa = await novoAutonomo(), loja = await novaEmpresa(); await trocarRegras(Object.fromEntries(Object.entries(REGRAS_PADRAO).filter(([, v]) => typeof v === "boolean").map(([k, v]) => [k, !v]))); await trocarRegras({ TAXA_MISSAO_PCT: 13.37 });
+  const pessoa = await novoAutonomo(), loja = await novaEmpresa(); await trocarRegras(Object.fromEntries(Object.entries(REGRAS_PADRAO).filter(([k, v]) => typeof v === "boolean" && k !== "CURSOS_LIGADOS").map(([k, v]) => [k, !v]))); await trocarRegras({ TAXA_MISSAO_PCT: 13.37 });
   const telas = { autonomo: pessoa.n, empresa: loja.n }, rotas = ["/v1/regras", "/v1/regras/1", "/v1/regras/2", "/v1/regras/3"];
   for (const [publico, n] of Object.entries(telas)) for (const rota of rotas) {
     const r = await n.get(rota), texto = JSON.stringify(r.corpo); assert.equal(r.status, 200, rota);
     for (const [regra, c] of Object.entries(CATALOGO)) assert.equal(!c.publico.includes(publico) && (texto.includes(`"${regra}"`) || texto.includes(`"${c.nome}"`)), false, `${regra} em ${rota} para ${publico}`);
   }
-  // O conteúdo geral é igual para todos, com ou sem conta: nele não entra regra só da equipe nem o número da taxa da empresa.
-  const { regras } = (await navegador().get("/v1/config")).corpo, naTela = await nomesNoFront(), soEquipe = Object.keys(CATALOGO).filter((k) => !CATALOGO[k].publico.length); assert.ok(soEquipe.length >= 4);
+  // O conteúdo geral é igual para todos, com ou sem conta: nele não entra regra só da equipe, fora as partes ligadas, nem o número da taxa da empresa.
+  const { regras } = (await navegador().get("/v1/config")).corpo, naTela = await nomesNoFront(), soEquipe = Object.keys(CATALOGO).filter((k) => !CATALOGO[k].publico.length && CATALOGO[k].grupo !== "modulos"); assert.ok(soEquipe.length >= 4);
   for (const k of [...soEquipe, "TAXA_MISSAO_PCT"]) assert.equal(naTela.get(k) in regras || k in regras, false, k); assert.doesNotMatch(JSON.stringify(regras), /13[.,]37/);
 });

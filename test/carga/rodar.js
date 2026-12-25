@@ -2,11 +2,13 @@
  * Testes de carga: API própria, em outra porta, e banco próprio.
  *   npm run test:carga                       leve: confere se os cenários funcionam. O tempo não vale como medida.
  *   npm run test:carga -- --medir            carga cheia, com as metas. Só com a máquina sem outra coisa pesada.
+ *   npm run test:carga -- --medir --ocupada  mede com outros programas abertos. A carga da máquina vai junto de cada número.
  *   npm run test:carga -- mesma-missao       um cenário
+ *   ... --medir dia-comum --por-segundo=20,30 --segundos=60   procura até onde uma cópia da API aguenta. As metas de tempo não mudam
  * Os limites de tentativas da API ficam ligados: resposta 429 é contada à parte.
  */
 import { execFileSync, spawn } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, openSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,9 +22,13 @@ import { METAS, TAMANHO } from "./metas.js";
 const RAIZ = fileURLToPath(new URL("../../", import.meta.url)), args = process.argv.slice(2);
 const MEDIR = args.includes("--medir"), nivel = MEDIR ? "cheia" : "leve", escolhidos = args.filter((a) => !a.startsWith("--"));
 const estranho = escolhidos.find((n) => !METAS[n]); if (estranho) throw new Error(`Cenário desconhecido: ${estranho}. Existem: ${Object.keys(METAS).join(", ")}`);
+const opcao = (nome) => args.find((a) => a.startsWith(`--${nome}=`))?.split("=")[1].split(",").map(Number);
+const RITMOS = opcao("por-segundo"), SEGUNDOS = opcao("segundos")?.[0];
+if ([...(RITMOS ?? []), SEGUNDOS ?? 1].some((n) => !(n > 0))) throw new Error("--por-segundo e --segundos pedem números maiores que zero");
 const PORTA = Number(process.env.CARGA_PORTA ?? 9890), BANCO = bancoDeTeste(process.env.CARGA_BANCO || `postgres://${os.userInfo().username}@localhost:5432/ponto_uniao_carga_test`, "_carga_test");
 const ocupada = () => os.loadavg()[0] > os.cpus().length * 0.3;
-if (MEDIR && ocupada()) throw new Error(`A máquina está ocupada (carga ${os.loadavg()[0].toFixed(1)}). O número não valeria: feche o resto e tente de novo.`);
+const cargaAgora = () => Math.round(os.loadavg()[0] * 10) / 10;
+if (MEDIR && ocupada() && !args.includes("--ocupada")) throw new Error(`A máquina está ocupada (carga ${os.loadavg()[0].toFixed(1)}). O número não valeria: feche o resto e tente de novo.`);
 
 conferirEspaco(MEDIR ? 10_240 : undefined); // [EX] a carga cheia guarda bem mais dados
 const rodada = abrirRodada();
@@ -34,7 +40,9 @@ const CENARIOS = { "dia-comum": uso.diaComum, "pico-da-tarde": uso.diaComum, "me
 
 await prepararBanco(BANCO, { doZero: true });
 execFileSync(process.execPath, ["scripts/migrate.js"], { cwd: RAIZ, env, stdio: ["ignore", "ignore", "inherit"] });
-const base = `http://127.0.0.1:${PORTA}/api`, api = spawn(process.execPath, ["app.js"], { cwd: RAIZ, env, stdio: ["ignore", "inherit", "inherit"] });
+const CACHE = join(RAIZ, "node_modules/.cache/testes"), REGISTRO = join(CACHE, "carga-api.log"); mkdirSync(CACHE, { recursive: true });
+const registro = openSync(REGISTRO, "w"); // com a API no limite, são milhares de linhas
+const base = `http://127.0.0.1:${PORTA}/api`, api = spawn(process.execPath, ["app.js"], { cwd: RAIZ, env, stdio: ["ignore", registro, registro] });
 const c = new pg.Client({ connectionString: BANCO }); await c.connect();
 let caiu = false; api.on("exit", () => { caiu = true; });
 const noAr = async () => { for (const fim = Date.now() + 30_000; Date.now() < fim && !caiu;) { try { if ((await fetch(`${base}/v1/config`)).ok) return; } catch { /* ainda subindo */ } await new Promise((r) => setTimeout(r, 100)); } throw new Error("a API de carga não subiu"); };
@@ -46,14 +54,14 @@ try {
   console.log("Guardado:", await semear(c, TAMANHO[nivel]));
   await noAr();
   const x = { pedir: criarCliente(base), c, env, tamanho: TAMANHO[nivel], memoria };
-  for (const nome of escolhidos.length ? escolhidos : Object.keys(METAS)) {
+  for (const [nome, ritmo] of (escolhidos.length ? escolhidos : Object.keys(METAS)).flatMap((n) => (RITMOS && METAS[n][nivel].porSegundo ? RITMOS.map((r) => [n, r]) : [[n]]))) {
     if (parou) break;
-    const meta = METAS[nome], r = await CENARIOS[nome](x, meta[nivel]), falhas = [...(r.falhas ?? []), ...await conferir(c)];
+    const meta = METAS[nome], antes = cargaAgora(), pedido = { ...meta[nivel], ...(ritmo && { porSegundo: ritmo, segundos: SEGUNDOS ?? meta[nivel].segundos }) }, r = await CENARIOS[nome](x, pedido), falhas = [...(r.falhas ?? []), ...await conferir(c)];
     if (caiu) falhas.push("a API caiu");
     if (r.erros > meta.erros) falhas.push(`${(r.erros * 100).toFixed(2)}% de erros`);
     if (MEDIR) for (const k of ["p50", "p95", "p99", "segundos", "piora", "memoria"]) if (meta[k] && r[k] > meta[k]) falhas.push(`${k} de ${Math.round(r[k] * 100) / 100}, a meta é ${meta[k]}`);
-    linhas.push({ nome, ...r, falhas });
-    console.log(`${falhas.length ? "✖" : "✔"} ${nome}  ${r.pedidos} pedidos, respostas ${JSON.stringify(r.por ?? {})}${MEDIR ? `, p95 ${r.p95 ?? "-"} ms, p99 ${r.p99 ?? "-"} ms` : ""}${falhas.map((f) => `\n    ${f}`).join("")}`);
+    const maquina = [antes, cargaAgora()]; linhas.push({ nome, pedido, ...r, maquina, falhas });
+    console.log(`${falhas.length ? "✖" : "✔"} ${nome}${ritmo ? ` a ${ritmo} por segundo` : ""}  ${r.pedidos} pedidos, respostas ${JSON.stringify(r.por ?? {})}${MEDIR ? `, ${r.juntos ?? "-"} juntos, ${r.porSegundo ?? "-"} por segundo, p50 ${r.p50 ?? "-"} ms, p95 ${r.p95 ?? "-"} ms, p99 ${r.p99 ?? "-"} ms${["segundos", "piora", "memoria"].filter((k) => r[k]).map((k) => `, ${k} ${r[k].toFixed(2)}`).join("")}${r.memoriaMB ? ` (${r.memoriaMB.join(", ")} MB)` : ""}, carga da máquina ${maquina.join(" → ")}` : ""}${falhas.map((f) => `\n    ${f}`).join("")}`);
   }
 } finally {
   if (!caiu) { const saiu = new Promise((r) => api.once("exit", r)); api.kill("SIGTERM"); await saiu; }
@@ -63,9 +71,9 @@ try {
 if (parou) process.exit(130);
 const ruins = linhas.filter((l) => l.falhas.length).length;
 if (MEDIR) {
-  const destino = join(RAIZ, "node_modules/.cache/testes"), maquina = { modelo: os.cpus()[0].model, nucleos: os.cpus().length, memoriaGB: Math.round(os.totalmem() / 2 ** 30), sistema: `${os.type()} ${os.release()}`, node: process.version, cargaNoFim: os.loadavg()[0] };
-  mkdirSync(destino, { recursive: true }); writeFileSync(join(destino, "carga.json"), JSON.stringify({ em: new Date().toISOString(), maquina, guardado: TAMANHO[nivel], cenarios: linhas }, null, 2));
-  console.log(`Relatório: ${join(destino, "carga.json")}`);
+  const maquina = { modelo: os.cpus()[0].model, nucleos: os.cpus().length, memoriaGB: Math.round(os.totalmem() / 2 ** 30), sistema: `${os.type()} ${os.release()}`, node: process.version, cargaNoFim: os.loadavg()[0] };
+  writeFileSync(join(CACHE, "carga.json"), JSON.stringify({ em: new Date().toISOString(), maquina, guardado: TAMANHO[nivel], cenarios: linhas }, null, 2));
+  console.log(`Relatório: ${join(CACHE, "carga.json")}. Erros da API: ${REGISTRO}`);
 } else console.log("Carga leve: vale só para saber se os cenários funcionam. Para medir: npm run test:carga -- --medir");
 console.log(`${linhas.length} cenários, ${ruins} com falha`);
 process.exit(ruins ? 1 : 0);

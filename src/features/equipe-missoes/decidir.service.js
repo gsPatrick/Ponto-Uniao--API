@@ -2,6 +2,7 @@
 import { Auditoria, Participacao, Suspensao } from "../../models/index.js";
 import { naoExiste, naoPermitido } from "../../utils/app-error.js";
 import { combinado } from "../../utils/horas.js";
+import { comDia } from "../../utils/relato.js";
 import { agora } from "../../utils/relogio.js";
 import { diaEm } from "../../utils/tempo.js";
 import { avisar } from "../avisos/avisar.service.js";
@@ -9,7 +10,7 @@ import { registrarFalta } from "../empresa-missoes/falta.service.js";
 import { minutosInformados } from "../empresa-missoes/horas.service.js";
 import { acertarNegada } from "../empresa-missoes/presenca.service.js";
 import { refazerSuspensoes, travarFaltas } from "../empresa-missoes/suspensao-da-falta.service.js";
-import { resumoMissao } from "../participacao/missao-textos.service.js";
+import { missaoEscrita } from "../participacao/missao-textos.service.js";
 import { comMissao, fechar, mudar } from "../participacao/participacao.service.js";
 
 const EQUIPE = "Ponto União";
@@ -27,20 +28,20 @@ async function decidir(equipe, participacaoId, acao, { decisao, motivo }, ip, fn
     return { id: participacaoId, status: p.situacao, decisao };
   });
 }
-/** Um aviso para cada lado, com o mesmo motivo. */
-async function contar(missao, p, chave, { pessoa, loja, motivo, tipo = "evento" }, transaction) {
-  const comum = { missao: missao.id, texto: resumoMissao(missao, motivo) };
-  await avisar({ ...comum, conta: p.contaId, tipo, titulo: pessoa, chave: `equipe:${chave}:pessoa` }, transaction);
-  await avisar({ ...comum, empresa: missao.empresaId, unidade: missao.unidadeId, permissao: "horas", tipo: "evento", titulo: loja, chave: `equipe:${chave}:loja` }, transaction);
+/** Um aviso para cada lado, com o mesmo motivo. `pessoa` e `loja`: os modelos de config/conteudo/avisos.js. */
+async function contar(missao, p, chave, { pessoa, loja, motivo }, transaction) {
+  const comum = { missao: missao.id, dados: { missao: missaoEscrita(missao), pessoa: nome(p), motivo } };
+  await avisar({ ...comum, conta: p.contaId, modelo: pessoa, chave: `equipe:${chave}:pessoa` }, transaction);
+  await avisar({ ...comum, empresa: missao.empresaId, unidade: missao.unidadeId, permissao: "horas", modelo: loja, chave: `equipe:${chave}:loja` }, transaction);
 }
 const nome = (p) => p.autonomo?.nome.split(" ")[0] || "a pessoa";
 
 export const decidirHoras = (equipe, id, d, ip) => decidir(equipe, id, `horas.${d.decisao}`, d, ip, async (missao, p, transaction) => {
   if (p.situacao !== "analise" || p.acerto?.stage !== "revisao") throw JA();
   const horasDe = { pessoa: () => p.acerto.hours, loja: () => p.acerto.offer?.hours ?? p.acerto.hours };
-  const minutos = d.decisao === "outro" ? minutosInformados(missao, p, d.from, d.to).minutos : Math.min(Math.round(horasDe[d.decisao]() * 60), combinado(missao, p));
-  await fechar(missao, p, minutos, { por: equipe.id, porNome: EQUIPE, acao: "horas.equipe", campos: { acerto: { ...p.acerto, decisao: { resultado: d.decisao, motivo: d.motivo, hours: minutos / 60, ...(d.decisao === "outro" && { from: d.from, to: d.to }) } } } }, transaction);
-  await contar(missao, p, `horas:${p.id}`, { tipo: "horas", pessoa: "Seus horários foram revisados", loja: `Os horários de ${nome(p)} foram revisados`, motivo: d.motivo }, transaction);
+  const minutos = d.decisao === "outro" ? minutosInformados(missao, p, d).minutos : Math.min(Math.round(horasDe[d.decisao]() * 60), combinado(missao, p));
+  await fechar(missao, p, minutos, { por: equipe.id, porNome: EQUIPE, acao: "horas.equipe", campos: { acerto: { ...p.acerto, decisao: { resultado: d.decisao, motivo: d.motivo, hours: minutos / 60, ...(d.decisao === "outro" && { from: d.from, to: d.to, ...comDia(missao, p, d.outDay) }) } } } }, transaction);
+  await contar(missao, p, `horas:${p.id}`, { pessoa: "horas-revisadas", loja: "horarios-revisados", motivo: d.motivo }, transaction);
   return { minutos, centavos: p.valorCentavos };
 });
 export const decidirNegada = (equipe, id, d, ip) => decidir(equipe, id, `negada.${d.decisao}`, d, ip, async (missao, p, transaction) => {
@@ -49,12 +50,12 @@ export const decidirNegada = (equipe, id, d, ip) => decidir(equipe, id, `negada.
   const negada = { decisao: { resultado: d.decisao, motivo: d.motivo } };
   if (d.decisao === "certa") {
     const h = await acertarNegada(missao, p, { ...quem, negada }, transaction);
-    return void await contar(missao, p, h.id, { pessoa: "O caso foi revisado. Não conta como falta", loja: "A entrada negada foi revisada", motivo: d.motivo }, transaction);
+    return void await contar(missao, p, h.id, { pessoa: "negada-sem-falta", loja: "negada-revisada", motivo: d.motivo }, transaction);
   }
   await p.update({ negada: { ...p.negada, ...negada } }, { transaction });
   // Se a loja desfizer depois, a pessoa volta a "confirmada", e não ao caso já decidido.
   await registrarFalta(missao, p, { ...quem, antes: "confirmada" }, transaction);
-  await contar(missao, p, `falta:${p.id}`, { pessoa: "A entrada negada foi revisada", loja: `A falta de ${nome(p)} foi registrada`, motivo: d.motivo }, transaction);
+  await contar(missao, p, `falta:${p.id}`, { pessoa: "negada-com-falta", loja: "falta-registrada", motivo: d.motivo }, transaction);
 });
 /** Aceita: a falta e a suspensão somem, e a da falta seguinte encurta. Negada: a suspensão continua, e a pessoa pode explicar de novo. */
 export async function decidirJustificativa(equipe, id, d, ip) {
@@ -66,9 +67,10 @@ export async function decidirJustificativa(equipe, id, d, ip) {
     if (s.encerradaEm || !s.justificativa) throw JA();
     const { justificativa } = s;
     if (d.decisao === "negar") {
+      const dados = { missao: missaoEscrita(missao), pessoa: nome(p), motivo: d.motivo };
       await s.update({ justificativa: null, recusada: { ...justificativa, motivo: d.motivo, em: diaEm(agora()) } }, { transaction });
-      await avisar({ conta: p.contaId, tipo: "evento", titulo: "Sua justificativa não foi aceita", texto: resumoMissao(missao, d.motivo), missao: missao.id }, transaction);
-      await avisar({ empresa: missao.empresaId, unidade: missao.unidadeId, permissao: "horas", tipo: "evento", titulo: `A falta de ${nome(p)} foi mantida`, texto: resumoMissao(missao, d.motivo), missao: missao.id }, transaction);
+      await avisar({ conta: p.contaId, modelo: "justificativa-negada", dados, missao: missao.id }, transaction);
+      await avisar({ empresa: missao.empresaId, unidade: missao.unidadeId, permissao: "horas", modelo: "falta-mantida", dados, missao: missao.id }, transaction);
       return { suspensao: id, justificativa };
     }
     // O lugar da falta já voltou para o saldo. Se a pessoa saísse antes da sobra ser contada, ele voltaria duas vezes.
@@ -77,7 +79,7 @@ export async function decidirJustificativa(equipe, id, d, ip) {
     // "saiu" contaria como cancelamento da pessoa na reputação. "perdeu" não conta como nada.
     const h = p.situacao === "falta" && await mudar(p, { situacao: "perdeu", antes: "falta" }, { por: equipe.id, acao: "falta.justificada", detalhe: { motivo: d.motivo } }, transaction);
     const encurtadas = await refazerSuspensoes(p.contaId, transaction);
-    await contar(missao, p, h ? h.id : `suspensao:${id}`, { pessoa: "Sua justificativa foi aceita", loja: `A falta de ${nome(p)} foi justificada`, motivo: d.motivo }, transaction);
+    await contar(missao, p, h ? h.id : `suspensao:${id}`, { pessoa: "justificativa-aceita", loja: "falta-justificada", motivo: d.motivo }, transaction);
     return { suspensao: id, justificativa, encurtadas };
   });
   return { ...r, id };

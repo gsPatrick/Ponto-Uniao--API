@@ -4,7 +4,7 @@ import sharp from "sharp";
 import { apoioBase } from "../../../src/features/suporte/apoio-base.service.js";
 import { enviados } from "../../../src/providers/email/index.js";
 import { guardarSenha } from "../../../src/utils/cripto.js";
-import { CPF, SENHA, contarConsultas, descer, entrarComo, limpar, modelos as M, navegador, novaEmpresa, novaEquipe, novaMissao, novoAutonomo, novoGestor, somarDias, subir } from "../../apoio/index.js";
+import { CPF, SENHA, contarConsultas, descer, entrarComo, limpar, modelos as M, navegador, novaEmpresa, novaEquipe, novaMissao, novoAutonomo, novoGestor, somarDias, subir, trocarRegras } from "../../apoio/index.js";
 import { diaEm } from "../../../src/utils/tempo.js";
 import { ler } from "../../../src/providers/armazenamento/index.js";
 import { VERSAO_LEGAL } from "../../../src/config/regras.js";
@@ -19,7 +19,7 @@ const comSenha = async (x) => { await x.conta.update({ senhaHash: HASH }); retur
 const consultas = async (fn) => (await contarConsultas(fn))[1];
 const arquivo = async (n, conta, papel) => { const { prepararEnvio } = await import("../../../src/features/arquivos/arquivos.service.js"); const e = await prepararEnvio(conta.id, papel); assert.equal((await n.put(e.enviarPara, FOTO)).status, 200); return e.id; };
 
-before(subir); after(descer); beforeEach(limpar);
+before(subir); after(descer); beforeEach(async () => { await limpar(); await trocarRegras({ COMUNIDADE_LIGADA: true }); }); // começa desligada, e aqui se mandam dicas
 
 test("suporte: pedido, resposta da equipe, encerrar, reabrir e apagar", async () => {
   const [p, equipe] = [await novoAutonomo(), await novaEquipe()];

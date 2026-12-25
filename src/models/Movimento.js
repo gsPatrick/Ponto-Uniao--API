@@ -5,5 +5,5 @@ import { sequelize } from "../config/database.js";
 export const Movimento = sequelize.define("Movimento", {
   id: { type: T.UUID, primaryKey: true, defaultValue: T.UUIDV4 },
   unidadeId: T.UUID, tipo: T.TEXT, centavos: T.BIGINT, por: T.TEXT, texto: T.TEXT, detalhe: T.TEXT,
-  missaoId: T.UUID, participacaoId: T.UUID, chave: T.TEXT, em: T.DATE,
+  missaoId: T.UUID, participacaoId: T.UUID, chave: T.TEXT, em: T.DATE, modo: { type: T.TEXT, defaultValue: "manual" },
 }, { tableName: "movimentos", timestamps: false });

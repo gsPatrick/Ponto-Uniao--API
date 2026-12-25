@@ -13,5 +13,5 @@ export function minutosTrabalhados(missao, p, { entrada = p.entradaEm, saida = p
   const inicio = missao.inicioEm.getTime();
   const real = Math.max(0, Math.min(saida.getTime(), inicio + total * MIN) - Math.max(entrada.getTime(), inicio)) / MIN;
   // A tolerância é a da missão, e não a de hoje.
-  return real >= total - regrasDe(missao.regraVersao).TOLERANCIA_MIN ? total : Math.round(real);
+  return real >= total - regrasDe(missao.regraVersao, missao.funcao).TOLERANCIA_MIN ? total : Math.round(real);
 }

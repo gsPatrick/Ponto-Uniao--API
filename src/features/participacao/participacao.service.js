@@ -53,7 +53,7 @@ export async function fechar(missao, p, minutos, { por, porNome = "", acao, feit
   if (p.horasOkEm) throw naoPermitido("horas-confirmadas", "As horas já foram confirmadas.");
   const centavos = centavosDe(minutos, missao.valorHoraCentavos);
   await mudar(p, { ...campos, situacao: "finalizada", horasOkEm: agora(), valorCentavos: centavos }, { por, acao, feito, detalhe: { minutos, centavos } }, transaction);
-  await creditar(p, centavos, transaction);
+  await creditar(p, centavos, missao.modo, transaction);
   if (missao.pagaAntes) await devolver(missao, custoDe(missao, combinado(missao, p)) - custoDe(missao, minutos), "Horas não trabalhadas", { chave: `horas:${p.id}`, por: porNome, participacaoId: p.id }, transaction);
   return p;
 }

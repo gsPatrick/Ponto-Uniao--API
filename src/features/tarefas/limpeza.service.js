@@ -8,10 +8,12 @@ import { Cadastro, sequelize } from "../../models/index.js";
 import { apagar, limparInterrompidos } from "../../providers/armazenamento/index.js";
 import { cadaUm } from "../../utils/cada-um.js";
 import { agora, daqui } from "../../utils/relogio.js";
+import { regra } from "../../config/regras.js";
 import { SINO_DIAS } from "../avisos/avisos.constants.js";
+import { apagarVencidos } from "../registros-acesso/registros-acesso.service.js";
 import { PAPEIS_ARQUIVO } from "../cadastro/cadastro.constants.js";
 
-const DIAS = { idempotencia: 7, rascunho: 180, email: 30, entrega: 30, aviso: SINO_DIAS + 30, interrompido: 1 };
+const DIAS = { idempotencia: 7, email: 30, entrega: 30, aviso: SINO_DIAS + 30, interrompido: 1 };
 const LOTE = 500;
 const PASSOS = {
   codigos: ["DELETE FROM codigos WHERE vence_em < :limite AND coalesce(permissao_vence_em, vence_em) < :limite", 1],
@@ -21,6 +23,8 @@ const PASSOS = {
   idempotencias: ["DELETE FROM idempotencias WHERE em < :limite", DIAS.idempotencia],
   // Só o registro de que saiu: o conteúdo já foi embora no envio.
   emails: ["DELETE FROM emails WHERE situacao <> 'esperando' AND atualizado_em < :limite", DIAS.email],
+  // O que resta é só "este registro mudou": quem guarda o dinheiro é a cobrança e o repasse.
+  "avisos-do-gateway": ["DELETE FROM avisos_gateway WHERE situacao <> 'espera' AND atualizado_em < :limite", DIAS.email],
   // Sessão encerrada não volta: o aparelho dela nunca mais recebe.
   inscricoes: ["DELETE FROM inscricoes i USING sessoes s WHERE s.id = i.sessao_id AND s.encerrada_em < :limite", 0],
 };
@@ -70,20 +74,20 @@ async function conteudoSemDono() {
 }
 /** Começou o cadastro completo e sumiu: os dados e documentos saem, e a conta continua para a pessoa recomeçar. */
 async function rascunhosAbandonados() {
-  const limite = daqui({ dias: -DIAS.rascunho });
+  const limite = daqui({ dias: -regra.RASCUNHO_DIAS });
   const lista = await sequelize.query("SELECT conta_id AS id, tipo FROM cadastros WHERE status = 'dados' AND dados_cifrados IS NOT NULL AND atualizado_em < :limite LIMIT :lote", { replacements: { limite, lote: LOTE }, type: QueryTypes.SELECT });
   await cadaUm(lista, async ({ id, tipo }) => {
     const arquivos = await sequelize.transaction(async (transaction) => {
       const c = await Cadastro.findByPk(id, { lock: true, transaction });
       if (c.status !== "dados" || c.atualizadoEm >= limite) return [];
       await c.update({ dadosCifrados: null, max: 0 }, { transaction });
-      return sequelize.query("DELETE FROM arquivos a WHERE a.conta_id = :id AND a.papel IN (:papeis) AND NOT EXISTS (SELECT 1 FROM documentos d WHERE d.arquivo_id = a.id) RETURNING a.id", { replacements: { id, papeis: PAPEIS_ARQUIVO[tipo] }, type: QueryTypes.SELECT, transaction });
+      return sequelize.query("DELETE FROM arquivos a WHERE a.conta_id = :id AND (a.papel IN (:papeis) OR a.papel LIKE 'doc:%') AND NOT EXISTS (SELECT 1 FROM documentos d WHERE d.arquivo_id = a.id) RETURNING a.id", { replacements: { id, papeis: PAPEIS_ARQUIVO[tipo] }, type: QueryTypes.SELECT, transaction });
     });
     for (const a of arquivos) await apagar(a.id);
   });
 }
 export async function limpar() {
-  const passos = [...Object.entries(PASSOS).map(([nome, [sql, dias]]) => [nome, () => sequelize.query(sql, { replacements: { limite: dias ? daqui({ dias: -dias }) : agora() } })]), ["arquivos", arquivosQueNaoChegaram], ["anexos", anexosSoltos], ["rascunhos", rascunhosAbandonados], ["conteudo", conteudoSemDono],
+  const passos = [...Object.entries(PASSOS).map(([nome, [sql, dias]]) => [nome, () => sequelize.query(sql, { replacements: { limite: dias ? daqui({ dias: -dias }) : agora() } })]), ["arquivos", arquivosQueNaoChegaram], ["anexos", anexosSoltos], ["rascunhos", rascunhosAbandonados], ["registros", apagarVencidos], ["conteudo", conteudoSemDono],
     ["entregas", entregasFechadas], ["avisos", avisosDePassagem], ["interrompidos", () => limparInterrompidos(daqui({ dias: -DIAS.interrompido }))]];
   return cadaUm(passos, ([, fazer]) => fazer(), { juntos: 1 });
 }

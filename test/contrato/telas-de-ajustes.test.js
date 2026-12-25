@@ -61,7 +61,7 @@ test("base: prazo do pedido sobre dados e os termos que valem agora", async () =
   await p.n.post("/v1/lgpd/pedidos", { tipo: "acesso" }); await p.n.post("/v1/suporte/pedidos", { tipo: "suporte", assunto: "Pagamento", texto: "O Pix não caiu ainda." });
   const s = (await p.n.get("/v1/autonomo/base")).corpo.settings;
   assert.equal(s.pedidos[0].prazo, somarDias(diaEm(agora()), 15)); assert.equal("prazo" in s.chamados[0], false);
-  assert.equal(s.termos.versao, VERSAO_LEGAL); assert.deepEqual(s.termos.mudancas.map(([t]) => t), MUDANCAS.autonomo.map(([t]) => t));
+  assert.equal(s.termos.versao, VERSAO_LEGAL); assert.deepEqual(s.termos.mudancas.map(([t]) => t), MUDANCAS.autonomo.map(([t]) => t.replace("{e_antecipacao}", "e antecipação")));
   const e = (await loja.n.get("/v1/empresa/base")).corpo.settings; assert.notDeepEqual(e.termos.mudancas, s.termos.mudancas);
 });
 test("documento recusado é diferente de documento pedido, e um pedido novo começa do zero", async () => {

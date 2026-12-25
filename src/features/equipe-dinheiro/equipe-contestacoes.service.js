@@ -1,5 +1,5 @@
 /** A equipe responde contestação de ganho e de fatura. As de nota são de outra área. */
-import { Auditoria, Autonomo, Contestacao, Empresa, FaturaItem, Missao, sequelize } from "../../models/index.js";
+import { Auditoria, Autonomo, Contestacao, Empresa, FaturaItem, Ganho, Missao, sequelize } from "../../models/index.js";
 import { funcao } from "../../config/funcoes.js";
 import { conflito, naoExiste, naoPermitido } from "../../utils/app-error.js";
 import { paraCentavos, reais } from "../../utils/horas.js";
@@ -29,7 +29,8 @@ async function creditarPessoa(c, transaction) {
   const autonomo = await Autonomo.findByPk(c.contaId, { transaction });
   if (!autonomo.pixCifrado) throw naoPermitido("sem-chave", "A pessoa está sem chave Pix.");
   const hoje = diaEm(agora());
-  return abrirPix({ autonomo, bruto: c.creditoCentavos, tipo: "antecipado", dia: hoje, semana: proximoRepasse(hoje), idExterno: `cred-${c.id}-1` }, transaction);
+  const { modo } = await Ganho.findByPk(c.ganhoId, { attributes: ["modo"], transaction });
+  return abrirPix({ autonomo, modo, bruto: c.creditoCentavos, tipo: "antecipado", dia: hoje, semana: proximoRepasse(hoje), idExterno: `cred-${c.id}-1` }, transaction);
 }
 async function creditarEmpresa(c, transaction) {
   const empresa = await Empresa.findByPk(c.empresaId, { transaction });
@@ -49,8 +50,7 @@ export async function decidir(equipe, id, { decisao, resposta, credito }, ip) {
     const aceita = decisao === "aceitar";
     await c.update({ situacao: aceita ? "aceita" : "negada", resposta, creditoCentavos: aceita ? paraCentavos(credito) : null, respondidaEm: agora(), respondidaPor: equipe.id }, { transaction });
     await Auditoria.create({ contaId: equipe.id, acao: `contestacao.${decisao}`, alvo: id, detalhe: { tipo: c.tipo, credito: c.creditoCentavos, resposta }, ip, em: agora() }, { transaction });
-    const texto = aceita ? "Você tinha razão. Veja a resposta." : "Veja a resposta da equipe.";
-    await avisar({ ...(ganho ? { conta: c.contaId } : { empresa: c.empresaId, permissao: "dinheiro" }), tipo: "evento", titulo: "Sua contestação foi respondida", texto, chave: `contestacao:${id}` }, transaction);
+    await avisar({ ...(ganho ? { conta: c.contaId } : { empresa: c.empresaId, permissao: "dinheiro" }), modelo: aceita ? "contestacao-aceita" : "contestacao-negada", chave: `contestacao:${id}` }, transaction);
     if (!aceita) return null;
     return ganho ? creditarPessoa(c, transaction) : creditarEmpresa(c, transaction);
   });

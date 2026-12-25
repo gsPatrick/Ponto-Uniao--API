@@ -2,6 +2,7 @@ import { Router } from "express";
 import { autenticar, contaAtiva } from "../../middlewares/autenticar.js";
 import { feitoEm } from "../../middlewares/feito-em.js";
 import { idempotencia } from "../../middlewares/idempotencia.js";
+import { modulo } from "../../middlewares/modulo.js";
 import { autonomo } from "../../middlewares/perfil.js";
 import { validar } from "../../middlewares/validar.js";
 import { catchAsync } from "../../utils/catch-async.js";
@@ -20,8 +21,8 @@ export default Router()
   .get("/ganhos/analise", eu, validar(s.analise), catchAsync(c.analise))
   .get("/ganhos/informe", eu, validar(s.informe), catchAsync(c.informe))
   .get("/ganhos/pix/:id", eu, validar(s.porId), catchAsync(c.umPix))
-  .get("/antecipacoes/previa", ativo, validar(s.previa), catchAsync(c.previa))
-  .post("/antecipacoes", grava, validar(s.antecipar), catchAsync(c.antecipar))
+  .get("/antecipacoes/previa", ativo, modulo("ANTECIPACAO_LIGADA"), validar(s.previa), catchAsync(c.previa))
+  .post("/antecipacoes", grava, modulo("ANTECIPACAO_LIGADA"), validar(s.antecipar), catchAsync(c.antecipar))
   .get("/contestacoes", eu, validar(s.contestacoes), catchAsync(c.contestacoes))
   .post("/contestacoes", grava, validar(s.contestar), catchAsync(c.contestar))
   .delete("/contestacoes/:id", grava, validar(s.porId), catchAsync(c.retirar))

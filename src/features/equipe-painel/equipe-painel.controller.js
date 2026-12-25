@@ -10,5 +10,5 @@ export async function ver(req, res) {
 }
 export const verFilas = async (req, res) => res.json({ filas: await filas() });
 /** `texto` é o que a pessoa lê. `devolve`: o que valia antes volta. `notaMin`: letras da nota da equipe na suspeita. */
-export const verRecusas = async (req, res) => res.json({ itens: RECUSAS, notaMin: NOTA_MIN });
+export const verRecusas = async (req, res) => res.json({ itens: RECUSAS.filter((r) => r.ligado).map(({ ligado: _, ...r }) => r), notaMin: NOTA_MIN });
 export const verRegistro = async (req, res) => res.json(await registro(req.valido.query));

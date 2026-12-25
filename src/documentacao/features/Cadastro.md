@@ -17,7 +17,9 @@ Da análise também saem `corrigir` (trocar arquivo ou rever etapa) e `recusado`
 | `POST` e `DELETE /revisao` | Pede ou desiste da revisão, se recusado |
 | `POST /entrar` | Aprovado: cria a área. Repetir não duplica |
 
-Papéis: autônomo `frente`, `verso`, `selfie`; empresa `contrato`, `frente`, `verso`, `procuracao`. `nova` é o arquivo pedido em `corrigir`.
+Papéis: autônomo `frente`, `verso`, `selfie`; empresa `contrato`, `frente`, `verso`, `procuracao`. `nova` é o arquivo pedido em `corrigir`. Documento criado no painel usa `doc:<id>`.
+
+`GET /` traz `documentos`: `[{ id, nome, ajuda, texto, soFoto, exigido, papeis, enviado }]`. Vale a lista do dia em que o cadastro começou (`cadastros.conteudo_versao`). A conferência e a equipe seguem a mesma lista.
 
 ## Arquivos (`/api/v1/arquivos/:id/conteudo`)
 

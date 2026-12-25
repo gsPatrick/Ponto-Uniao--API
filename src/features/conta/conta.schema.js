@@ -15,7 +15,7 @@ const doAutonomo = {
   distancia: z.enum(["1", "2", "5", "10", "todas"]), minimo: z.enum(["0", "70", "100", "150"]), liberadas: sim,
   funcoes: z.array(z.string().max(20)).max(20), dias: z.array(z.enum(["0", "1", "2", "3", "4", "5", "6"])).max(7), periodos: z.array(z.enum(["manha", "tarde", "noite"])).max(3),
   meta: z.number().min(0).max(100000), reserva: z.string().regex(/^\d{1,2}$/), ocultar: sim, comprovante: sim,
-  localizacao: z.enum(["uso", "nunca"]), fotoLojas: sim, perto: sim, lembrete: sim, pagamentos: sim, antes: z.enum(["1", "3", "12"]),
+  localizacao: z.enum(["uso", "nunca"]), fotoLojas: sim, perto: sim, lembrete: sim, pagamentos: sim, comunidade: sim, antes: z.enum(["1", "3", "12"]),
 };
 const daEmpresa = { vagas: sim, chegadas: sim, horas: sim, faturas: sim };
 /** Valem só neste aparelho: ficam na sessão. */

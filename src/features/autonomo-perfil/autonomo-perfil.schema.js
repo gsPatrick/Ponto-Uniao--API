@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { texto } from "../../utils/campos.js";
+import { tetoDe } from "../../config/conteudo/listas.js";
+import { daLista, texto } from "../../utils/campos.js";
 import { digitos } from "../../utils/documentos.js";
 import { ehFixoOuCelular } from "../../utils/telefone.js";
 
@@ -11,10 +12,10 @@ const algum = (v) => Object.keys(v).length > 0;
 const NADA = "Diga o que mudar.";
 
 export const perfil = { body: z.strictObject({
-  apelido: opcional(30), bio: texto(160),
-  // As oito sugestões são do front; o cadastro também aceita texto livre.
-  experiencias: z.array(texto(60).min(1, "Escreva a experiência.")).max(20, "Escolha até 20.").transform((v) => [...new Set(v)]),
-  transporte: z.enum(["", "pe", "bicicleta", "onibus", "moto", "carro"], "Escolha uma das opções."),
+  apelido: opcional(30), bio: texto(tetoDe("apresentacao")),
+  // Os limites e as opções são do painel: quem confere é salvarPerfil. As experiências aceitam texto livre.
+  experiencias: z.array(texto(60).min(1, "Escreva a experiência.")).max(tetoDe("experiencias"), "São experiências demais.").transform((v) => [...new Set(v)]),
+  transporte: z.union([z.literal(""), daLista("Escolha uma das opções.")], "Escolha uma das opções."),
   contatoNome: opcional(LINHA), contatoTelefone: texto(20).refine((v) => !v || ehFixoOuCelular(v), "Use o DDD e o número. Exemplo: (11) 90000-0000"),
   endereco: texto(LINHA).min(2, CURTO),
   // É o CEP que diz a distância até as missões. Endereço novo sem ele fica sem distância.

@@ -34,7 +34,7 @@ A resposta é sempre a missão atualizada. **[OFF]** aceita `X-Feito-Em`, a hora
 | `POST /codigo` | `code`, `uso` (`entrada`, `saida`) | Só confere. Cinco erros travam por 15 minutos |
 | `POST /entrada` [OFF] | `code` ou `manual: true`; `posicao` opcional | De 30 min antes* até o fim |
 | `POST /saida` [OFF] | `code`; `posicao` opcional | Até `SAIDA_ATE_MIN` (30) depois do fim, na versão da missão; depois vira análise |
-| `POST /horarios` [OFF] | `from`, `to`, `reason`, `text` | Faltou registro. `hours` da tela é ignorado |
+| `POST /horarios` [OFF] | `from`, `to`, `outDay`?, `reason`, `text` | Faltou registro. `hours` da tela é ignorado |
 | `POST /horarios/aceitar` e `/revisao` [OFF] | | Só quando a loja informou outro horário |
 | `POST /atraso` [OFF] | `minutes`: 10, 20, 30 ou 45 | Nas 2 h antes, até o fim |
 | `POST /negada` [OFF] | `reason`, `text` | Na janela do check-in |
@@ -82,7 +82,8 @@ Duas causas, em `kind`: `falta` (24 h, 72 h e 7 dias, contadas da hora do regist
 | `suspensao/suspender.service.js` `suspenderPor(missao, p, { motivo, horas, inicioEm }, transaction)` | Suspende e avisa, com a versão da reserva |
 | `missoes/vaga-aberta.service.js` `avisarQueAbriu(missao, transaction, { menos })` | Depois de liberar lugar em missão que estava lotada |
 | `missoes/lista-autonomo.service.js` `missoesDaBase({ conta, autonomo })` | O `missions` de `/autonomo/base` |
-| `missoes/acerto.service.js` `horasDoRelato(missao, p, from, to)` | Horas de um acerto, a mesma conta dos dois lados |
+| `participacao/missao-ler.service.js` `lerParaAutonomo`, `lerParaEmpresa` | As missões de uma lista, só com as colunas do formato. Campo novo em `missao-formato` entra aqui também |
+| `missoes/acerto.service.js` `horasDoRelato(missao, p, { from, to, outDay })` | Horas de um acerto, a mesma conta dos dois lados |
 | `suspensao/suspensao.service.js` `suspensaoAtiva`, `verPausa` | O `pause` da base |
 | `autonomo-listas/autonomo-listas.service.js` `listasDe(contaId)` | `salvas`, `aviseMe` e `lojasBloqueadas` da base |
 

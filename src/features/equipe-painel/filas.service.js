@@ -28,9 +28,10 @@ const FILAS = {
   seguro: ["FROM pedidos WHERE apagado_em IS NULL AND situacao IN ('enviado','atendimento') AND grupo = 'seguro'", "criado_em"],
   contas: ["FROM pedidos WHERE apagado_em IS NULL AND situacao IN ('enviado','atendimento') AND grupo = 'conta'", "criado_em"],
   recargas: ["FROM cobrancas WHERE fatura_id IS NULL AND informada_em IS NOT NULL AND situacao IN ('aberta','vencida')", "informada_em", "centavos"],
-  pixDaSemana: ["FROM repasses WHERE situacao = 'enviando' AND tipo = 'semanal'", "criado_em", "centavos"],
-  antecipacoes: ["FROM repasses WHERE situacao = 'enviando' AND tipo = 'antecipado'", "criado_em", "centavos", "previsto_em"],
+  pixDaSemana: ["FROM repasses WHERE situacao = 'enviando' AND tipo = 'semanal' AND (modo = 'manual' OR espera_motivo = 'equipe')", "criado_em", "centavos"],
+  antecipacoes: ["FROM repasses WHERE situacao = 'enviando' AND tipo = 'antecipado' AND (modo = 'manual' OR espera_motivo = 'equipe')", "criado_em", "centavos", "previsto_em"],
   pixComAlerta: [`FROM repasses r JOIN autonomos a ON a.conta_id = r.conta_id WHERE r.situacao = 'enviando' AND ${COM_ALERTA}`, "r.criado_em", "r.centavos"], // já contados nas duas filas acima
+  pixParados: ["FROM repasses WHERE espera_motivo IN ('limite','recusa')", "espera_desde", "centavos"], // do gateway: esperam o limite, o saldo ou o acesso
   pixComFalha: ["FROM repasses WHERE situacao = 'falhou'", "criado_em", "centavos"],
   faturasVencidas: ["FROM faturas WHERE situacao = 'aberta' AND vencimento < :hoje", "vencimento::timestamptz", "total_centavos"],
   encerramentos: ["FROM empresas WHERE encerramento_pedido_em IS NOT NULL AND encerrada_em IS NULL", "encerramento_pedido_em"],

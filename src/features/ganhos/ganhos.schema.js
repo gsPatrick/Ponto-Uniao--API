@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { id, senhaAtual, texto } from "../../utils/campos.js";
+import { tetoDe } from "../../config/conteudo/listas.js";
+import { daLista, id, senhaAtual, texto } from "../../utils/campos.js";
 import { partes } from "../../utils/paginar.js";
 import { agora } from "../../utils/relogio.js";
 import { diaEm } from "../../utils/tempo.js";
-import { MOTIVOS_GANHO, TIPOS_GASTO } from "./ganhos.constants.js";
 
 const mes = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mês inválido.");
 const ano = z.coerce.number().int().min(2020).max(2100);
@@ -20,12 +20,12 @@ export const previa = { query: z.object({ missoes: z.string().max(8000).transfor
 /** visto: a taxa e o prazo que a pessoa leu na prévia. */
 export const antecipar = { body: z.strictObject({ missoes, visto: z.strictObject({ fee: z.number().min(0), ate: z.string().max(20) }).optional() }) };
 export const contestacoes = { query: z.object(partes()) };
-export const contestar = { body: z.strictObject({ mission: id, pix: id.optional(), motivo: z.enum(MOTIVOS_GANHO, "Escolha a missão e o motivo."), texto: texto(400).default("") }) };
-export const contestarRetido = { ...porId, body: z.strictObject({ text: texto(400).min(10, "Escreva pelo menos 10 letras.") }) };
+export const contestar = { body: z.strictObject({ mission: id, pix: id.optional(), motivo: daLista("Escolha a missão e o motivo."), texto: texto(tetoDe("contestacaoDoGanho")).default("") }) };
+export const contestarRetido = { ...porId, body: z.strictObject({ text: texto(tetoDe("contestacaoDoGanho")).min(10, "Escreva pelo menos 10 letras.") }) };
 
 const VALOR = "Escreva um valor, como 8,50.", DIA = "Escolha hoje ou um dia que já passou.";
 const gasto = {
-  tipo: z.enum(TIPOS_GASTO, "Escolha com o que foi o gasto."), valor: z.number(VALOR).min(0.01, VALOR).lt(100000, VALOR),
+  tipo: daLista("Escolha com o que foi o gasto."), valor: z.number(VALOR).min(0.01, VALOR).lt(100000, VALOR),
   data: z.iso.date(DIA).refine((d) => d >= "2000-01-01" && d <= diaEm(agora()), DIA), nota: texto(40),
 };
 export const gastos = { query: z.object({ periodo, ...partes(20, 200) }) };

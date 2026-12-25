@@ -45,7 +45,7 @@ test("datas, chave Pix, planilha e modo simulado", () => {
   assert.deepEqual(["2026-12-24", "2026-12-25", "2026-12-26"].map((d) => proximoRepasse(d)), ["2026-12-25", "2027-01-01", "2027-01-01"]);
   assert.equal(mesMais("2026-01", -1), "2025-12"); assert.equal(mesMais("2026-12", 1), "2027-01");
   assert.equal(tipoDaChave("52998224725", "52998224725"), "cpf"); assert.equal(tipoDaChave("(11) 91234-5678", "52998224725"), "celular");
-  const csv = planilha("A;B", [["=1+1", new Valor(-150)], ["@x \"y\"", " +2"], ["\t=cmd", "Loja; Centro"]]);
+  const csv = planilha(["A", "B"], [["=1+1", new Valor(-150)], ["@x \"y\"", " +2"], ["\t=cmd", "Loja; Centro"]]);
   assert.equal(csv, "\ufeffA;B\r\n\"'=1+1\";\"-1,50\"\r\n\"'@x \"\"y\"\"\";\"' +2\"\r\n\"'\t=cmd\";\"Loja; Centro\"");
   assert.throws(() => modoDe({ producao: true }), /PAGAMENTOS_MODO/); assert.throws(() => modoDe({ producao: true, PAGAMENTOS_MODO: "simulado" }), /fornecedor/);
   assert.equal(modoDe({ producao: false }), "simulado"); assert.equal(existeSimulacao({ producao: true }), false);
@@ -208,11 +208,11 @@ test("trocar a chave Pix pede a senha, avisa, cifra, esconde e só aceita o pró
   assert.deepEqual((await a.n.get("/v1/autonomo/pix")).corpo, { tipo: "email", pix: "an•••@exemplo.com" });
 });
 
-test("a chave trocada com um Pix preso: ele volta para os ganhos em vez de ir para outra conta", async () => {
+test("a chave trocada com um Pix que o banco nunca recebeu: sai uma vez só, para a chave de agora", async () => {
   const [loja, a] = [await novaEmpresa(), await novoAutonomo()]; const m = await feita(loja, a);
   simulado.pix = "cair-antes"; await a.n.post("/v1/autonomo/antecipacoes", { missoes: [m.id] });
   await a.autonomo.update({ pixTipo: "email", pixCifrado: cifrarTexto("nova@exemplo.com") }); simulado.pix = "pago"; adiantar(5 * 6e4); await conferirPendentes();
-  assert.equal(simulado.envios.length, 0); assert.equal((await ganhosBase(a.conta.id)).next.items.length, 1);
+  assert.deepEqual(simulado.envios.map((e) => e.chave), ["nova@exemplo.com"]); assert.equal((await ganhosBase(a.conta.id)).next.items.length, 0);
 });
 
 test("valor retido: fora do Pix, contestado, descontado e liberado", async () => {

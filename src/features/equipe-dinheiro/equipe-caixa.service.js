@@ -4,13 +4,14 @@ import { emPartes } from "../../utils/paginar.js";
 import { agora } from "../../utils/relogio.js";
 import { COMBINADO_CENTAVOS, VAGA, comTaxaSql } from "../../utils/valor-sql.js";
 import { consulta } from "../ganhos/ganhos-lista.service.js";
+import { MODOS } from "../saldo/saldo-lancar.service.js";
 
 const LOCAL = (campo) => `(${campo} AT TIME ZONE 'America/Sao_Paulo')`;
 const taxaSql = (centavos) => `(${comTaxaSql(centavos)} - ${centavos})`;
 /** Quem ainda está na missão e não teve as horas confirmadas. Falta e entrada negada aceita já devolveram o valor à empresa. */
 const POR_CONFERIR = "p.horas_ok_em IS NULL AND (p.situacao IN ('reservada','confirmada','presente','analise','finalizada') OR (p.situacao = 'barrada' AND p.negada->>'stage' <> 'certa'))";
 /** O que as empresas já pagaram por missões que ainda não fecharam: lugares vazios de missão que não terminou, e pessoas por conferir. */
-const EM_MISSOES = `SELECT m.id, m.paga_antes, coalesce(p.pessoas, 0) AS pessoas, coalesce(p.taxa, 0) AS taxa,
+const EM_MISSOES = `SELECT m.id, m.modo, m.paga_antes, coalesce(p.pessoas, 0) AS pessoas, coalesce(p.taxa, 0) AS taxa,
     CASE WHEN m.sobra_em IS NULL AND (m.paga_antes OR m.fim_em > :agora) THEN greatest(0, m.vagas - p.quantos) ELSE 0 END AS vazios, ${VAGA} AS vaga, ${taxaSql(VAGA)} AS taxa_vaga
   FROM missoes m CROSS JOIN LATERAL (SELECT count(*) FILTER (WHERE p.situacao NOT IN ('saiu','perdeu')) AS quantos,
       sum(${COMBINADO_CENTAVOS}) FILTER (WHERE ${POR_CONFERIR}) AS pessoas, sum(${taxaSql(COMBINADO_CENTAVOS)}) FILTER (WHERE ${POR_CONFERIR}) AS taxa
@@ -19,20 +20,21 @@ const EM_MISSOES = `SELECT m.id, m.paga_antes, coalesce(p.pessoas, 0) AS pessoas
 
 /**
  * Unidade no vermelho não cobre o saldo das outras: aparece à parte, em `devendo`.
+ * `modos`: só o dinheiro de uma parte. O manual está na conta da equipe, e o automático, no gateway: uma não cobre a outra.
  * `naoESeu` é o que precisa estar na conta para cobrir empresas e pessoas. `reservado` já saiu do saldo das empresas,
  * mas ainda pode voltar: nem as pessoas nem o Ponto União ganharam nada dele.
  */
-export async function caixa() {
+export async function caixa(modos = MODOS) {
   const [l] = await consulta(`WITH em_missoes AS (${EM_MISSOES}) SELECT
-    (SELECT coalesce(sum(greatest(0, s)), 0) FROM (SELECT sum(centavos) AS s FROM movimentos GROUP BY unidade_id) u)::bigint AS saldo,
-    (SELECT coalesce(-sum(least(0, s)), 0) FROM (SELECT sum(centavos) AS s FROM movimentos GROUP BY unidade_id) u)::bigint AS devendo,
-    (SELECT coalesce(sum(pessoas + taxa + vazios * (vaga + taxa_vaga)), 0) FROM em_missoes WHERE paga_antes)::bigint AS reservado,
-    (SELECT coalesce(sum(centavos), 0) FROM ganhos WHERE repasse_id IS NULL)::bigint AS livres,
-    (SELECT coalesce(sum(centavos), 0) FROM repasses WHERE situacao = 'enviando')::bigint AS na_fila,
-    (SELECT coalesce(sum(centavos), 0) FROM repasses WHERE situacao = 'falhou' AND id_externo LIKE 'cred-%')::bigint AS creditos,
-    (SELECT coalesce(sum(centavos), 0) FROM ganhos g WHERE repasse_id IS NULL AND EXISTS (SELECT 1 FROM retencoes x WHERE x.ganho_id = g.id AND x.situacao IN ('analise','contestado')))::bigint AS retido,
-    (SELECT count(DISTINCT conta_id) FROM ganhos WHERE repasse_id IS NULL AND centavos > 0)::int AS pessoas,
-    (SELECT count(DISTINCT u.empresa_id) FROM (SELECT unidade_id FROM movimentos GROUP BY 1 HAVING sum(centavos) > 0) s JOIN unidades u ON u.id = s.unidade_id)::int AS empresas`, { agora: agora() });
+    (SELECT coalesce(sum(greatest(0, s)), 0) FROM (SELECT sum(centavos) AS s FROM movimentos WHERE modo IN (:modos) GROUP BY unidade_id, modo) u)::bigint AS saldo,
+    (SELECT coalesce(-sum(least(0, s)), 0) FROM (SELECT sum(centavos) AS s FROM movimentos WHERE modo IN (:modos) GROUP BY unidade_id, modo) u)::bigint AS devendo,
+    (SELECT coalesce(sum(pessoas + taxa + vazios * (vaga + taxa_vaga)), 0) FROM em_missoes WHERE paga_antes AND modo IN (:modos))::bigint AS reservado,
+    (SELECT coalesce(sum(centavos), 0) FROM ganhos WHERE repasse_id IS NULL AND modo IN (:modos))::bigint AS livres,
+    (SELECT coalesce(sum(centavos), 0) FROM repasses WHERE situacao = 'enviando' AND modo IN (:modos))::bigint AS na_fila,
+    (SELECT coalesce(sum(centavos), 0) FROM repasses WHERE situacao = 'falhou' AND id_externo LIKE 'cred-%' AND modo IN (:modos))::bigint AS creditos,
+    (SELECT coalesce(sum(centavos), 0) FROM ganhos g WHERE repasse_id IS NULL AND modo IN (:modos) AND EXISTS (SELECT 1 FROM retencoes x WHERE x.ganho_id = g.id AND x.situacao IN ('analise','contestado')))::bigint AS retido,
+    (SELECT count(DISTINCT conta_id) FROM ganhos WHERE repasse_id IS NULL AND centavos > 0 AND modo IN (:modos))::int AS pessoas,
+    (SELECT count(DISTINCT u.empresa_id) FROM (SELECT unidade_id FROM movimentos WHERE modo IN (:modos) GROUP BY 1 HAVING sum(centavos) > 0) s JOIN unidades u ON u.id = s.unidade_id)::int AS empresas`, { agora: agora(), modos });
   const devido = l.livres + l.na_fila + l.creditos;
   return {
     empresas: { saldo: reais(l.saldo), quantas: l.empresas, devendo: reais(l.devendo), reservado: reais(l.reservado) },

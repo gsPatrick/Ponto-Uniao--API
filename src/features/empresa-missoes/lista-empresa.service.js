@@ -7,12 +7,13 @@ import { reais } from "../../utils/horas.js";
 import { agora } from "../../utils/relogio.js";
 import { decifrarTexto } from "../../utils/cripto.js";
 import { diaEm, somarDias } from "../../utils/tempo.js";
+import { lerParaEmpresa } from "../participacao/missao-ler.service.js";
 import { COM_GENTE, dentro } from "../participacao/participacao.service.js";
 import { conferirDona, paraGestor, semSaida } from "./agir.service.js";
 import { BASE_DIAS_ANTES, BASE_DIAS_DEPOIS } from "./empresa-missoes.constants.js";
 import { ABA, COM_VAGA, consultar } from "./situacao-sql.service.js";
 
-/** Uma consulta para as missões e uma para a gente delas, na ordem dos ids. */
+/** Os modelos inteiros, na ordem dos ids, para a planilha. */
 export async function abrir(ids) {
   if (!ids.length) return [];
   const achadas = new Map((await Missao.findAll({ where: { id: ids }, include: COM_GENTE })).map((m) => [m.id, m]));
@@ -39,7 +40,7 @@ export async function listarMissoes(gestor, { aba, comVaga, unidade, limite, cur
   const daPagina = linhas.slice(0, limite);
   const fim = daPagina.at(-1);
   return {
-    itens: (await abrir(daPagina.map((l) => l.id))).map((m) => paraGestor(m, gestor, { resumida: true })),
+    itens: (await lerParaEmpresa(daPagina.map((l) => l.id))).map((m) => paraGestor(m, gestor, { resumida: true })),
     proximo: linhas.length > limite ? marcar([new Date(fim.inicio_em).toISOString(), fim.id]) : null,
     total: soma.total, numeros: { seats: soma.seats, taken: soma.taken, value: reais(soma.centavos) }, conferir: conta.n, meses: meses.map((l) => l.mes),
   };
@@ -60,7 +61,7 @@ export const idsDaAba = async (gestor, aba, { unidade, ...filtros }) =>
 export async function missoesDaBase(gestor) {
   const hoje = diaEm(agora());
   const linhas = await consultar(filtroUnidade(gestor), {}, `SELECT id FROM lista WHERE conferir OR NOT encerrada AND inicio_em <= :agora OR dia BETWEEN CAST(:de AS date) AND CAST(:ate AS date) ORDER BY inicio_em, id`, { de: somarDias(hoje, -BASE_DIAS_ANTES), ate: somarDias(hoje, BASE_DIAS_DEPOIS) });
-  return (await abrir(linhas.map((l) => l.id))).map((m) => paraGestor(m, gestor));
+  return (await lerParaEmpresa(linhas.map((l) => l.id))).map((m) => paraGestor(m, gestor));
 }
 async function achar(gestor, id) {
   const missao = await Missao.findByPk(id, { include: COM_GENTE });

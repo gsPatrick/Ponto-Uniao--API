@@ -5,6 +5,7 @@ import { contem, palavras, semAcentoSql } from "../../utils/busca.js";
 import { paraCentavos, reais } from "../../utils/horas.js";
 import { emPartes } from "../../utils/paginar.js";
 import { agora } from "../../utils/relogio.js";
+import { provedorDe } from "../../providers/pagamentos/index.js";
 import { abrir } from "../arquivos/arquivos.service.js";
 import { avisarRecargaRecusada } from "../avisos/avisos-prontos.service.js";
 import { consulta } from "../faturas/faturas-lista.service.js";
@@ -26,8 +27,16 @@ const tela = (c) => ({ id: c.id, fase: faseDe(c), valor: reais(c.centavos), rece
 /**
  * `recebido` em reais, quando chegou outro valor: entra no saldo o que chegou [EX]. Repetir não soma de novo.
  * Vale também para a recusada, a vencida e a cancelada: se o dinheiro apareceu na conta, ele é da empresa.
+ * No automático, a equipe não vê a conta: quem diz quanto chegou é o gateway, e sem ele nada entra.
  */
-export const confirmarRecarga = (equipe, id, { recebido, nota = "" } = {}, ip) => naRecarga(id, async (c, empresa, transaction) => {
+export async function confirmarRecarga(equipe, id, dados, ip) {
+  const c = await Cobranca.findOne({ where: { id, ...SO_RECARGA } });
+  if (c?.modo !== "automatico" || c.situacao === "paga") return confirmar(equipe, id, dados, ip);
+  const r = await provedorDe(c).consultarCobranca(c.idExterno);
+  if (r.situacao !== "paga") throw conflito("nao-chegou", "O gateway ainda não recebeu este Pix.");
+  return confirmar(equipe, id, { ...dados, recebido: reais(r.centavos) }, ip);
+}
+const confirmar = (equipe, id, { recebido, nota = "" } = {}, ip) => naRecarga(id, async (c, empresa, transaction) => {
   const centavos = recebido === undefined || recebido === null ? c.centavos : paraCentavos(recebido);
   if (c.situacao === "paga") {
     if (centavos !== (c.recebidoCentavos ?? c.centavos)) throw conflito("ja-conferida", "Esta recarga já foi confirmada com outro valor.");

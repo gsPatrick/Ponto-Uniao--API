@@ -1,5 +1,5 @@
 /** Feriados nacionais e o adicional sugerido, iguais a lib/holidays.js do front. Feriado de cidade ou de estado não entra. */
-import { ADICIONAIS } from "../regras.js";
+import { ADICIONAIS, regra } from "../regras.js";
 import { somarDias } from "../../utils/tempo.js";
 
 const FIXOS = {
@@ -27,9 +27,8 @@ export function feriadoDe(dia) {
 const doAno = (ano) => [...new Set([...Object.keys(FIXOS).map((d) => `${ano}-${d}`), ...MOVEIS.map(([n]) => somarDias(pascoa(ano), n))])].sort().map((date) => ({ date, ...feriadoDe(date) }));
 /** A equipe pode trocar os adicionais oferecidos: vale o maior da lista que não passe da sugestão. Igual a lib/holidays.js. */
 const cabe = (n) => Math.max(0, ...ADICIONAIS.filter((a) => a <= n));
-/** [EX] As sugestões são exemplo nosso, até o cliente definir. */
 export const feriados = (ano) => ({
   dias: [ano, ano + 1].flatMap(doAno),
-  madrugada: { from: 22, to: 5 },
-  adicional: { noite: cabe(20), domingo: cabe(20), facultativo: cabe(20), feriado: cabe(50) },
+  madrugada: { from: regra.MADRUGADA_DE_H, to: regra.MADRUGADA_ATE_H },
+  adicional: { noite: cabe(regra.ADICIONAL_NOITE_PCT), domingo: cabe(regra.ADICIONAL_DOMINGO_PCT), facultativo: cabe(regra.ADICIONAL_FACULTATIVO_PCT), feriado: cabe(regra.ADICIONAL_FERIADO_PCT) },
 });

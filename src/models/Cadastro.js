@@ -5,7 +5,7 @@ import { cifrarTexto, decifrarTexto } from "../utils/cripto.js";
 /** Rascunho do cadastro completo. Tudo o que a pessoa digita fica cifrado. */
 export const Cadastro = sequelize.define("Cadastro", {
   contaId: { type: T.UUID, primaryKey: true },
-  tipo: T.TEXT, status: { type: T.TEXT, defaultValue: "email" }, max: { type: T.INTEGER, defaultValue: 0 },
+  conteudoVersao: T.INTEGER, tipo: T.TEXT, status: { type: T.TEXT, defaultValue: "email" }, max: { type: T.INTEGER, defaultValue: 0 },
   dadosCifrados: T.BLOB,
   dados: {
     type: T.VIRTUAL,

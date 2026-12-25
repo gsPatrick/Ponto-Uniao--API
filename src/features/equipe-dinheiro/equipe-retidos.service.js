@@ -22,9 +22,9 @@ export async function listarRetidos({ situacao, limite, cursor }) {
     ORDER BY x.criado_em, x.id LIMIT :limite OFFSET :cursor`, { situacao, limite, cursor });
   return emPartes(linhas.map((l) => ({ id: l.id, conta: l.conta, nome: l.nome, item: ganhoTela(l), motivo: l.motivo, situacao: l.situacao, texto: l.texto, desde: l.criado_em, fim: l.resolvida_em })), linhas[0]?.total ?? 0, { limite, cursor });
 }
-const contar = (ganho, tipo, titulo, texto, chave, transaction) => {
+const contar = (ganho, modelo, chave, transaction) => {
   const { missao: m } = ganho;
-  return avisar({ conta: ganho.contaId, tipo, titulo, texto: `${funcao(m.funcao).nome}, ${m.empresa.nome}, ${diaCurto(m.dia, diaEm(agora(), m.fuso))}. ${texto}`, chave }, transaction);
+  return avisar({ conta: ganho.contaId, modelo, dados: { funcao: funcao(m.funcao).nome, loja: m.empresa.nome, dia: diaCurto(m.dia, diaEm(agora(), m.fuso)) }, chave }, transaction);
 };
 const COM_MISSAO = { model: Missao, as: "missao", include: { model: Empresa, as: "empresa", attributes: ["nome"] } };
 export async function reter(equipe, ganhoId, motivo, ip) {
@@ -37,7 +37,7 @@ export async function reter(equipe, ganhoId, motivo, ip) {
     if (await Retencao.count({ where: { ganhoId, situacao: ["analise", "contestado"] }, transaction })) throw conflito("ja-retido", "Este valor já está retido.");
     const r = await Retencao.create({ ganhoId, motivo, situacao: "analise", texto: "", por: equipe.id }, { transaction });
     await Auditoria.create({ contaId: equipe.id, acao: "retido.reter", alvo: r.id, detalhe: { motivo, centavos: g.centavos }, ip, em: agora() }, { transaction });
-    await contar(g, "evento", "Valor em análise", "Veja o motivo em Ganhos.", `retido:${r.id}`, transaction);
+    await contar(g, "valor-em-analise", `retido:${r.id}`, transaction);
     return { id: r.id, situacao: r.situacao };
   });
 }
@@ -55,7 +55,7 @@ export async function resolver(equipe, id, { desconto, motivo }, ip) {
     if (tira) await r.ganho.update({ centavos: antes - tira }, { transaction });
     await r.update({ situacao: tira ? "descontado" : "liberado", resolvidaEm: agora(), ...(tira && { motivo }) }, { transaction });
     await Auditoria.create({ contaId: equipe.id, acao: tira ? "retido.descontar" : "retido.liberar", alvo: id, detalhe: { antes, desconto: tira, ...(motivo && { motivo }) }, ip, em: agora() }, { transaction });
-    await contar(r.ganho, "evento", tira ? "Análise terminada" : "Valor liberado", tira ? "Houve desconto. Veja o motivo em Ganhos." : "Ele volta para o próximo Pix.", `retido-fim:${id}`, transaction);
+    await contar(r.ganho, tira ? "valor-com-desconto" : "valor-liberado", `retido-fim:${id}`, transaction);
     return { id, situacao: r.situacao, valor: reais(antes - tira) };
   });
 }

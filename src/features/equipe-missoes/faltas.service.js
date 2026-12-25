@@ -32,10 +32,10 @@ export async function verFalta(id) {
   const m = await Missao.findByPk(p.missaoId, { include: COM_GENTE });
   const vale = { contaId: p.contaId, encerradaEm: null, fimEm: { [Op.gt]: agora() } };
   const [autonomo, desta, outra] = await Promise.all([Autonomo.findByPk(p.contaId, { attributes: ["nome"] }), Suspensao.findOne({ where: { ...vale, participacaoId: id } }), Suspensao.findOne({ where: { ...vale, participacaoId: { [Op.or]: [{ [Op.ne]: id }, null] } }, order: [["fimEm", "DESC"]] })]);
-  const cobra = m.pagaAntes ? porPessoa(m) : 0, saldo = m.pagaAntes ? await saldoDe(m.unidadeId) : null;
+  const cobra = m.pagaAntes ? porPessoa(m) : 0, saldo = m.pagaAntes ? await saldoDe(m.unidadeId, undefined, m.modo) : null;
   return {
     id, person: { id: p.contaId, name: autonomo?.nome ?? "" }, place: m.empresa.nome, unit: m.unidade.nome, mission: missaoDe({ missao: m.id, funcao: m.funcao, dia: m.dia, inicio_min: m.inicioMin, duracao_min: m.duracaoMin }),
-    marcadaEm: p.faltaEm, lojaAte: desfazerAte(p), podeDesfazer: !m.canceladaEm, volta: p.antes || "confirmada",
+    marcadaEm: p.faltaEm, lojaAte: desfazerAte(m, p), podeDesfazer: !m.canceladaEm, volta: p.antes || "confirmada",
     cobra: reais(cobra), saldo: saldo === null ? null : reais(saldo), saldoDepois: saldo === null ? null : reais(saldo - cobra),
     suspensao: desta ? { ate: desta.fimEm } : null, outraSuspensao: outra ? { ate: outra.fimEm } : null,
   };

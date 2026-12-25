@@ -1,11 +1,11 @@
 /** Um pedido e a conversa dele. Suporte, LGPD, seguro e revisão de conta usam a mesma tabela. */
+import { conferirLimite } from "../conteudo/listas.service.js";
 import { Op } from "sequelize";
-import { PRAZO_LGPD_DIAS } from "../../config/conteudo/ajuda.js";
 import { contar } from "../../middlewares/limite.js";
 import { Anexo, Arquivo, Mensagem, Pedido, sequelize } from "../../models/index.js";
 import { naoExiste, naoPermitido } from "../../utils/app-error.js";
 import { agora } from "../../utils/relogio.js";
-import { diaEm, momentoEm, somarDias } from "../../utils/tempo.js";
+import { diaEm, momentoEm } from "../../utils/tempo.js";
 import { mudou } from "../avisos/avisar.service.js";
 import { prenderAnexos, verAnexo } from "./anexos.service.js";
 import { contasDe, responde } from "./quem.service.js";
@@ -23,7 +23,7 @@ const comAnexos = (p, mensagem, daEquipe) => {
 export const verPedido = (p, { daEquipe = false } = {}) => ({
   id: p.id, tipo: p.tipo, assunto: p.assunto, texto: p.texto, onde: p.onde, data: diaEm(p.criadoEm), situacao: p.situacao,
   conversa: (p.mensagens ?? []).map((m) => ({ de: m.de, texto: m.texto, em: momentoEm(m.criadoEm), auto: m.automatica, ...comAnexos(p, m, daEquipe) })), ...comAnexos(p, null, daEquipe),
-  ...(p.grupo === "lgpd" && { prazo: somarDias(diaEm(p.criadoEm), PRAZO_LGPD_DIAS) }),
+  ...(p.grupo === "lgpd" && { prazo: p.prazo }),
   ...(Object.keys(p.dados ?? {}).length && { dados: p.dados }),
 });
 /** O que esta pessoa alcança. Pedido sobre dados é de quem pediu; os Responsáveis da empresa dividem os deles. */
@@ -56,6 +56,7 @@ export async function escrever(p, { contaId, de, texto, anexos = [] }, transacti
   return m;
 }
 export async function responder(q, id, { texto, anexos }) {
+  await conferirLimite("mensagemDoSuporte", texto, "texto");
   await contar(`mensagens:${q.conta.id}`, POR_HORA, 3600, "Você mandou muitas mensagens. Espere um pouco.");
   await mexer(q, id, async (p, transaction) => {
     if (p.situacao === "encerrado") throw naoPermitido("encerrado", "Este pedido foi encerrado. Se o problema voltou, é só reabrir.");

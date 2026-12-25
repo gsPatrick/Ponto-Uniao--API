@@ -42,3 +42,13 @@ Quem enviou um arquivo com alerta aberto ou confirmado, autônomo ou gestor, ped
 - **Depende do advogado:** por quanto tempo guardar depois de confirmado. Até lá, só a equipe solta. No código, `enviouSobAlerta`, em `alertas.service.js`.
 
 O encerramento da empresa espera do mesmo jeito, também com a regra desligada e com o pedido feito antes do alerta.
+
+## Registros de acesso
+
+A política promete guardar os registros de acesso por pelo menos 6 meses. Ao excluir a conta, as sessões param na hora, e `registros_acesso` guarda só IP, entrada e último uso.
+
+- `referencia` é embaralhada com `CHAVE_BUSCA`: nem o id da conta fica na tabela. Trocar essa chave faz perder a ligação.
+- Só a equipe vê, em `POST /equipe/registros-de-acesso`, com motivo. A consulta fica na auditoria como `acesso.ver-registros`.
+- O prazo é a regra `GUARDA_ACESSO_MESES`. O mínimo de 6 está no código e no banco, porque é o piso da lei: o painel só aumenta.
+- Cada registro guarda o prazo do dia da exclusão (`guarda_meses`). Aumentar a regra não alcança quem já saiu.
+- A tarefa `limpeza` apaga em lotes.

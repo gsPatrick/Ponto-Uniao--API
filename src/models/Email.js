@@ -5,5 +5,5 @@ import { sequelize } from "../config/database.js";
 export const Email = sequelize.define("Email", {
   id: { type: T.UUID, primaryKey: true, defaultValue: T.UUIDV4 },
   modelo: T.TEXT, conteudoCifrado: T.BLOB, situacao: { type: T.TEXT, defaultValue: "esperando" }, tentativas: { type: T.INTEGER, defaultValue: 0 },
-  proximaEm: T.DATE, venceEm: T.DATE, erro: { type: T.TEXT, defaultValue: "" },
+  proximaEm: T.DATE, conteudoVersao: T.INTEGER, venceEm: T.DATE, erro: { type: T.TEXT, defaultValue: "" },
 }, { tableName: "emails" });

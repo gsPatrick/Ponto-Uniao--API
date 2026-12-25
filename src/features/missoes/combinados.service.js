@@ -5,6 +5,7 @@ import { naoPermitido } from "../../utils/app-error.js";
 import { custoDe } from "../../utils/taxa.js";
 import { agora } from "../../utils/relogio.js";
 import { diaEm } from "../../utils/tempo.js";
+import { conferirLimite, escolher } from "../conteudo/listas.service.js";
 import { devolver, exigir, mudar } from "../participacao/participacao.service.js";
 import { turmaNoHorario } from "../turmas/turmas.service.js";
 import { horarioOcupado } from "./horario-ocupado.service.js";
@@ -16,12 +17,12 @@ const acabou = () => naoPermitido("ja-terminou", "Esta missão já terminou.");
 export const avisarAtraso = (quem, id, minutos) => agir(quem, id, async (m, p, transaction) => {
   const { conta, autonomo, feito } = quem;
   exigir(p, ["confirmada"], p.situacao === "reservada" ? "Confirme sua presença antes de avisar o atraso." : "Agora não dá para avisar atraso.");
-  const { CANCELA_ATE_H } = regrasDe(p.regraVersao);
+  const { CANCELA_ATE_H } = regrasDe(p.regraVersao, m.funcao);
   if (faltam(m, feito.em) > CANCELA_ATE_H * 60) throw naoPermitido("cedo", `Você pode avisar atraso a partir de ${momento(m, daqui(m.inicioEm, -CANCELA_ATE_H * 60))}.`);
   if (feito.em >= fimDe(m, p)) throw acabou();
   if (p.atrasoMin === minutos) return;
   await mudar(p, { atrasoMin: minutos }, { por: conta.id, acao: "avisou-atraso", feito, detalhe: { minutos } }, transaction);
-  await avisarLoja(m, { titulo: `${autonomo.nome} vai se atrasar`, resto: `Chega cerca de ${minutos} minutos depois.` }, transaction);
+  await avisarLoja(m, { modelo: "atraso", dados: { pessoa: autonomo.nome, minutos } }, transaction);
 });
 export const contarEntradaNegada = (quem, id, { reason, text }) => agir(quem, id, async (m, p, transaction) => {
   const { conta, autonomo, feito } = quem;
@@ -30,9 +31,11 @@ export const contarEntradaNegada = (quem, id, { reason, text }) => agir(quem, id
   if (agora() < abreEntrada(m) || (!feito.foraDoPrazo && feito.em < abreEntrada(m))) throw naoPermitido("cedo", `O check-in abre ${momento(m, abreEntrada(m))}.`);
   // Fora do prazo da fila, a loja ainda pode responder: não se perde o relato.
   if (!feito.foraDoPrazo && feito.em >= fimDe(m, p)) throw acabou();
-  const negada = { reason, text, on: diaEm(feito.em, m.fuso), stage: "loja" };
+  const motivo = await escolher("motivos", "entradaNegada", reason, { campo: "reason", erro: "Escolha um motivo.", feito }, transaction);
+  await conferirLimite("entradaNegada", text, "text", transaction, feito);
+  const negada = { reason: motivo.id, nome: motivo.nome, text, on: diaEm(feito.em, m.fuso), stage: "loja" };
   await mudar(p, { situacao: "barrada", negada }, { por: conta.id, acao: "entrada-negada", feito, detalhe: { negada } }, transaction);
-  await avisarLoja(m, { titulo: `${autonomo.nome} não conseguiu entrar`, resto: "Conte o que aconteceu." }, transaction);
+  await avisarLoja(m, { modelo: "nao-entrou", dados: { pessoa: autonomo.nome } }, transaction);
 });
 /** Quem reservou outra missão no meio não pode aceitar: o pedido continua aberto, e só a pessoa fica sabendo com qual bate. */
 export const responderExtra = (quem, id, ok) => agir(quem, id, async (m, p, transaction) => {
@@ -52,7 +55,7 @@ export const responderExtra = (quem, id, ok) => agir(quem, id, async (m, p, tran
   const h = await mudar(p, { extraEstado: estado }, { por: conta.id, acao: ok ? "aceitou-extra" : "recusou-extra", feito, detalhe: { minutos: p.extraMin } }, transaction);
   // A loja conferiu o saldo ao pedir. A pessoa já ficou trabalhando: a cobrança não pode ser recusada agora.
   if (ok) await devolver(m, custoDe(m, m.duracaoMin) - custoDe(m, m.duracaoMin + p.extraMin), "Hora extra", { chave: `extra:${h.id}`, participacaoId: p.id, podeFaltar: true }, transaction);
-  await avisarLoja(m, { titulo: `${autonomo.nome} ${ok ? "aceitou ficar" : "não pode ficar"}` }, transaction);
+  await avisarLoja(m, { modelo: ok ? "aceitou-ficar" : "nao-pode-ficar", dados: { pessoa: autonomo.nome } }, transaction);
   return { choque: null };
 });
 /** stars 0 é "agora não": sai da frente, e dá para avaliar depois. */

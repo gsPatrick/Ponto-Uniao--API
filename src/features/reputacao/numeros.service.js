@@ -13,10 +13,10 @@ export async function contagens(contaId, transaction) {
     (SELECT count(*)::int AS "pixRecebidos", coalesce(sum(centavos), 0)::bigint AS recebido FROM repasses WHERE conta_id = $contaId AND situacao = 'pago') r`, { bind: { contaId }, type: QueryTypes.SELECT, transaction });
   return c;
 }
-/** O bloco `numeros` de GET /v1/autonomo/base. */
-export async function numerosAutonomo(contaId, transaction) {
+/** O bloco `numeros` de GET /v1/autonomo/base. `lida` é a ficha, ou a promessa dela, de quem já a pediu. */
+export async function numerosAutonomo(contaId, transaction, lida) {
   // Em sequência quando há transação: ela usa uma conexão só.
-  const ficha = await fichaDe(contaId, transaction);
+  const ficha = await (lida ?? fichaDe(contaId, transaction));
   const c = await contagens(contaId, transaction);
   return {
     avaliacoes: c.avaliacoes, cincoEstrelas: c.cincoEstrelas, funcoesFeitas: c.funcoesFeitas, pixRecebidos: c.pixRecebidos, totalRecebido: reais(c.recebido),

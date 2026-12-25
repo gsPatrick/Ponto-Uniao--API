@@ -10,7 +10,7 @@ A empresa desativada lê tudo e paga o que deve (`cobranca` e `informada`). Cont
 |---|---|
 | `GET /faturas?situacao=&ano=&itens=sim&limite=&cursor=` | Lista, `aberto`, `atual` (o mês que corre), `gastoMes` e `gastoPorMes` (12 meses) |
 | `GET /faturas/:id` | Com as missões |
-| `GET /faturas/:id/papel` e `/recibo` | `{ fatura, empresa }`: os dados que `billPaper` e `receiptPaper` do front desenham. **Ainda não há PDF** |
+| `GET /faturas/:id/papel` e `/recibo` | `{ fatura, empresa, papel }`: os dados que `billPaper` e `receiptPaper` do front desenham |
 | `GET /faturas.csv` (`?id=` para uma) e `/gastos.csv?mes=&unidade=` | Planilhas |
 | `POST /faturas/:id/cobranca` | `{ "metodo": "pix" }` ou `"boleto"`. Repetir devolve o mesmo código enquanto ele vale |
 | `GET /cobrancas/:id` | Situação, para a tela mudar quando o pagamento chegar. Traz `por`, `criadaEm`, `informadaEm` e `informadaPor` |
@@ -103,4 +103,11 @@ A equipe pode bloquear por cima da dívida: a origem passa a ser `equipe`, e a a
 
 Desativar guarda o bloqueio (`bloqueio_origem` e `bloqueio_motivo`), e reativar devolve: `faturas/bloqueio-guardado.service.js`. O da equipe volta sempre; o de dívida é conferido na hora, com a empresa travada, e não volta se tudo foi pago.
 
-`textoBloqueio(empresa)`, em `faturas/bloqueio-texto.service.js`, dá `{ divida, vencida, texto, caminho }` para publicar, prévia, encerramento e painel. Por dívida e com fatura vencida, diz para pagar, seja qual for o modo. Pela equipe, diz o motivo e leva ao suporte; a fatura vencida é citada à parte, sem prometer que pagar libera. No front, `lib/blocked.js` tem os mesmos textos.
+`textoBloqueio(empresa)`, em `faturas/bloqueio-texto.service.js`, dá `{ divida, vencida, texto, caminho }` para publicar, prévia, encerramento e painel. Por dívida e com fatura vencida, diz para pagar, seja qual for o modo. Pela equipe, diz o motivo e leva ao suporte; a fatura vencida é citada à parte, sem prometer que pagar libera. Os textos são da chave `bloqueio` do painel, e a empresa lê os do dia em que o bloqueio nasceu (`empresas.bloqueio_versao`), também depois de desativar e reativar. Frase que acusa não sai. `GET /empresa` traz tudo em `contaBloqueio`.
+
+## Quem assina o papel
+`papel` traz `{ titulo, observacao, rodape, contato, emissor: { razao, cnpj, endereco }, nomeDaTaxa }`. Tudo vem do painel (`empresa`, `contatos` e `papeis`), e o que está vazio não aparece. Quem monta é `conteudo/emissor.service.js`.
+- **A fatura** usa a versão de quando fechou. `faturas.pagador` guarda como a empresa e as unidades se chamavam. **O comprovante** usa a versão do dia do pagamento.
+- **As planilhas** são tiradas na hora: a coluna da taxa tem o nome de agora.
+- **O Pix e o informe do trabalhador** também trazem `papel`, sem `nomeDaTaxa`.
+- Trocar `papeis` pede senha: uma observação na fatura poderia mandar pagar em outra conta.

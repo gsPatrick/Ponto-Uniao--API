@@ -1,5 +1,6 @@
 /** Avisa quem cuida do dinheiro quando a empresa chega perto do limite que ela mesma escolheu, e quando passa. */
 import { QueryTypes } from "sequelize";
+import { regra } from "../../config/regras.js";
 import { sequelize } from "../../models/index.js";
 import { cadaUm } from "../../utils/cada-um.js";
 import { agora } from "../../utils/relogio.js";
@@ -7,7 +8,6 @@ import { diaEm, mesDe } from "../../utils/tempo.js";
 import { avisar } from "../avisos/avisar.service.js";
 import { gastoDoMes } from "../empresa-missoes/numeros-empresa.service.js";
 
-const PERTO = 0.8; // igual ao front
 export async function avisarLimites() {
   const mes = mesDe(diaEm(agora()));
   const empresas = await sequelize.query(`SELECT e.id, e.limite_centavos AS limite FROM empresas e WHERE e.limite_centavos > 0 AND e.situacao <> 'desativada'
@@ -16,8 +16,8 @@ export async function avisarLimites() {
   return cadaUm(empresas, async ({ id, limite }) => {
     const { done, booked } = await gastoDoMes({ empresaId: id }, mes);
     const total = Math.round((done + booked) * 100);
-    if (total <= limite * PERTO) return;
+    if (total <= (limite * regra.LIMITE_AVISO_PCT) / 100) return;
     const passou = total > limite;
-    await sequelize.transaction((t) => avisar({ empresa: id, permissao: "dinheiro", tipo: "limite", titulo: passou ? "Limite do mês passou" : "Perto do limite do mês", texto: "Toque para ver os gastos, com as reservas.", chave: `limite:${id}:${mes}:${limite}:${passou ? "passou" : "perto"}` }, t));
+    await sequelize.transaction((t) => avisar({ empresa: id, permissao: "dinheiro", modelo: passou ? "limite-passou" : "limite-perto", chave: `limite:${id}:${mes}:${limite}:${passou ? "passou" : "perto"}` }, t));
   });
 }

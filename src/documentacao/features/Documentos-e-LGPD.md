@@ -16,6 +16,11 @@ Documento: `falta → analise → ok`. Recusar volta para `falta`, com motivo e 
 
 Autônomo: `identidade`, `selfie`, `endereco`, `alimentos`. Empresa: `contrato-social`, `responsavel`, `procuracao`, só com o Responsável; o Financeiro vê só a cobrança.
 
+### Exigido, opcional ou desligado
+Na chave `documentos` do painel, para cada documento da pessoa e da empresa. Vale para quem começar o cadastro depois: quem está no meio segue a lista do dia em que começou, e quem já foi aprovado não perde nada. Sempre exigidos, com o motivo em `SEMPRE_EXIGIDOS`: documento com foto e selfie. A idade mínima não muda no painel. A procuração pode ser opcional, mas não desligada. A prévia diz o que deixa de ser conferido.
+
+**Pedir a todos** (`/v1/equipe/documentos/para-todos`) é outra escolha, com prazo obrigatório. A tarefa `documentos-para-todos` pede aos poucos a quem está ativo e ainda não tem o documento; na empresa, a um Responsável. Cada um recebe o aviso `documento-pedido-prazo`, e o lembrete perto do prazo. Passado o prazo, ninguém é bloqueado.
+
 ### Trocar um documento aprovado
 
 - Volta para `analise` e para de valer na hora. Reserva já feita não cai.
@@ -45,14 +50,14 @@ Autônomo: `identidade`, `selfie`, `endereco`, `alimentos`. Empresa: `contrato-s
 
 ## Termos (`/api/v1/termos`)
 
-`mudancas` traz só o que veio depois da versão aceita: quem aceitou a `0.2` e viu uma regra mudar lê só a regra. `GET /` diz `falta`, `aceite`, `aceites` e o que mudou. `POST /aceite` com `{ versao }`: só a versão atual. Na empresa, o Responsável aceita por todos. A base da área traz `settings.termos` `{ versao, data, mudancas }`: a tela compara com `aceite` sem outra chamada.
+`mudancas` traz só o que veio depois da versão aceita: quem aceitou a `0.2` e viu uma regra mudar lê só a regra. `GET /aceites/:id` mostra o texto como estava no dia daquele aceite, com a empresa e as regras do dia e o contato de agora; `exato: false` quando a versão é de antes do histórico. `GET /` diz `falta`, `aceite`, `aceites` e o que mudou. `POST /aceite` com `{ versao }`: só a versão atual. Na empresa, o Responsável aceita por todos. A base da área traz `settings.termos` `{ versao, data, mudancas }`: a tela compara com `aceite` sem outra chamada.
 
 ## LGPD (`/api/v1/lgpd`)
 
 | Rota | Para quê |
 |---|---|
 | `GET /copia` | Arquivo com os dados da pessoa. Cinco por hora |
-| `GET` e `POST /pedidos` | `{ tipo, texto }`. Prazo de resposta: 15 dias, em `prazo` (também na base) |
+| `GET` e `POST /pedidos` | `{ tipo, texto }`. Prazo de resposta em `prazo`: os dias de `limites.prazoDosDados`, de 1 a 15 (o teto da LGPD, art. 19, II), contados do pedido e guardados nele (também na base) |
 | `DELETE /pedidos/:id` | Retira |
 
 A cópia não leva código da loja, nome de outra pessoa nem recado da missão. O Responsável leva a empresa; os outros gestores, o próprio cadastro, as unidades que cuidam e, com acesso ao dinheiro, a cobrança. Os anexos do suporte entram com nome, tamanho e endereço para baixar; excluir a conta do autônomo apaga os anexos, e os da empresa saem quando ela encerra.

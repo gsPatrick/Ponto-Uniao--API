@@ -6,7 +6,7 @@ import { exigirEmpresaVerificada } from "../alertas/alertas.service.js";
 import { avisar } from "../avisos/avisar.service.js";
 import { exigirProcuracao } from "../documentos/procuracao.service.js";
 import { avisarQueAbriu } from "../missoes/vaga-aberta.service.js";
-import { resumoMissao } from "../participacao/missao-textos.service.js";
+import { missaoEscrita } from "../participacao/missao-textos.service.js";
 import { dentro, devolver } from "../participacao/participacao.service.js";
 import { regrasDe } from "../regras/regras.service.js";
 import { comecou, naMissao, porPessoa } from "./agir.service.js";
@@ -18,7 +18,7 @@ export const editarMissao = (gestor, id, { seats, notes }, ip) => naMissao(gesto
   antesDeComecar(missao);
   const [antes, gente] = [missao.vagas, dentro(missao).length];
   if (seats !== undefined && seats < gente) throw naoPermitido("vagas", `${gente} ${gente === 1 ? "pessoa já reservou" : "pessoas já reservaram"}. Não dá para ter menos lugares.`, { campo: "seats" });
-  const { VAGAS_MAX } = regrasDe(missao.regraVersao); // as regras são as da publicação, inclusive para os lugares a mais
+  const { VAGAS_MAX } = regrasDe(missao.regraVersao, missao.funcao); // as regras são as da publicação, inclusive para os lugares a mais
   if (seats > antes && seats > VAGAS_MAX) throw naoPermitido("vagas", `Até ${VAGAS_MAX} pessoas por missão.`, { campo: "seats" });
   if (seats > antes) {
     await Unidade.findByPk(missao.unidadeId, { attributes: ["id"], lock: true, transaction }); // a mesma fila de publicar, de marcar o alerta e de recusar a procuração
@@ -42,5 +42,5 @@ export const cancelarMissao = (gestor, id, ip) => naMissao(gestor, id, async (mi
   await devolver(missao, (missao.vagas - equipe.filter(jaDevolvido).length) * porPessoa(missao), "Missão cancelada", { chave: `cancelada:${id}`, por: gestor.nome }, transaction);
   await missao.update({ canceladaEm: agora() }, { transaction });
   await Auditoria.create({ contaId: gestor.contaId, acao: "missao.cancelar", alvo: id, detalhe: { reservas: equipe.length }, ip }, { transaction });
-  for (const p of equipe) await avisar({ conta: p.contaId, tipo: "cancelada", titulo: "A loja cancelou a missão", texto: resumoMissao(missao), missao: id, chave: `cancelada:${p.id}` }, transaction);
+  for (const p of equipe) await avisar({ conta: p.contaId, modelo: "missao-cancelada", dados: { missao: missaoEscrita(missao) }, missao: id, chave: `cancelada:${p.id}` }, transaction);
 });

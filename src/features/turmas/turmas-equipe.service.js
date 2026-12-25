@@ -61,7 +61,7 @@ async function abrir(id, transaction) {
 }
 async function avisarInscritos(t, chave, aviso, transaction) {
   const lista = await TurmaInscricao.findAll({ where: { turmaId: t.id, situacao: "inscrita" }, attributes: ["contaId"], order: [["contaId", "ASC"]], raw: true, transaction });
-  for (const { contaId } of lista) await avisar({ conta: contaId, tipo: "evento", chave: `${chave}:${contaId}`, ...aviso }, transaction);
+  for (const { contaId } of lista) await avisar({ conta: contaId, chave: `${chave}:${contaId}`, ...aviso }, transaction);
 }
 /** Menos lugares do que inscritos não tira ninguém: só fecha novas inscrições. Dia, horário ou lugar trocado avisa quem se inscreveu. */
 export async function editarTurma(equipe, id, dados, ip) {
@@ -75,7 +75,7 @@ export async function editarTurma(equipe, id, dados, ip) {
     const mudancas = Object.fromEntries(GUARDA.filter((k) => antes[k] !== t[k]).map((k) => [k, [antes[k], t[k]]]));
     if (!Object.keys(mudancas).length) return;
     await registrar(equipe, "editar", t, { mudancas }, ip, transaction);
-    if (outraHora || outroLugar) await avisarInscritos(t, `turma-mudou:${id}:${+agora()}`, { titulo: outraHora ? "Sua turma mudou de horário" : "Sua turma mudou de lugar", texto: `${t.nome}: ${quandoDaTurma(t)}, em ${t.lugar}. Se não puder ir, cancele a inscrição.` }, transaction);
+    if (outraHora || outroLugar) await avisarInscritos(t, `turma-mudou:${id}:${+agora()}`, { modelo: outraHora ? "turma-horario" : "turma-lugar", dados: { turma: t.nome, quando: quandoDaTurma(t), lugar: t.lugar } }, transaction);
   });
   return verTurma(id);
 }
@@ -85,7 +85,7 @@ export async function cancelarTurma(equipe, id, { motivo }, ip) {
     if (await TurmaInscricao.count({ where: { turmaId: id, situacao: "concluiu" }, transaction })) throw naoPermitido("turma-concluida", "Alguém já concluiu esta turma. Desmarque antes de cancelar.");
     await t.update({ canceladaEm: agora(), canceladaMotivo: motivo }, { transaction });
     await registrar(equipe, "cancelar", t, { nome: t.nome, motivo }, ip, transaction);
-    await avisarInscritos(t, `turma-cancelada:${id}`, { titulo: "Sua turma foi cancelada", texto: `${t.nome}, ${quandoDaTurma(t)}. ${motivo}` }, transaction);
+    await avisarInscritos(t, `turma-cancelada:${id}`, { modelo: "turma-cancelada", dados: { turma: t.nome, quando: quandoDaTurma(t), motivo } }, transaction);
   });
   return verTurma(id);
 }

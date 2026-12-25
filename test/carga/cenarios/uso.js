@@ -16,9 +16,11 @@ async function usar({ pedir, c, tamanho }, ritmo) {
 }
 export const diaComum = async (x, ritmo) => ({ ...medir(await usar(x, ritmo)) });
 export async function resistencia(x, ritmo) {
-  const antes = await x.memoria(), rs = await usar(x, ritmo), terco = Math.floor(rs.length / 3), depois = await x.memoria();
+  // A cada minuto, em MB: subir e parar é aquecimento; subir sempre é vazamento. A meta continua valendo do começo ao fim.
+  const antes = await x.memoria(), porMinuto = [antes], relogio = setInterval(async () => { porMinuto.push(await x.memoria()); }, 6e4);
+  const rs = await usar(x, ritmo).finally(() => clearInterval(relogio)), terco = Math.floor(rs.length / 3), depois = await x.memoria();
   const [comeco, fim] = [medir(rs.slice(0, terco)), medir(rs.slice(-terco))];
-  return { ...medir(rs), piora: fim.p95 / Math.max(1, comeco.p95), memoria: depois / antes };
+  return { ...medir(rs), piora: fim.p95 / Math.max(1, comeco.p95), memoria: depois / antes, memoriaMB: [...porMinuto, depois].map((kb) => Math.round(kb / 1024)) };
 }
 /** Quem mais tem história: a rede grande e a pessoa com mais missões, uma tela por vez. */
 export async function volume({ pedir, c }, { voltas }) {
@@ -32,6 +34,6 @@ export async function volume({ pedir, c }, { voltas }) {
 export async function volumeExtremo({ pedir, c }, { voltas }) {
   await semearExtremo(c);
   const rs = [];
-  for (let i = 0; i <= voltas; i++) for (const [tipo, area] of [["gestor", "empresa"], ["autonomo", "autonomo"]]) { const r = await pedir(tipo, tipo === "gestor" ? "extremo" : 1, "GET", `/v1/${area}/base`); if (i) rs.push(r); }
+  for (let i = 0; i <= voltas; i++) for (const [tipo, area] of [["gestor", "empresa"], ["autonomo", "autonomo"]]) { const r = await pedir(tipo, tipo === "gestor" ? "extremo" : "rede", "GET", `/v1/${area}/base`); if (i) rs.push(r); }
   return { ...medir(rs), falhas: [...new Set(rs.filter((r) => r.status !== 200).map((r) => `${r.caminho} respondeu ${r.status}`))] };
 }

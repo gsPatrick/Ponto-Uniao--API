@@ -2,6 +2,7 @@
 
 - **Templates:** `src/templates/email/<nome>.html`, um por assunto. `_base.html` é a moldura (logo, animação, rodapé, modo escuro).
 - **Montagem:** `src/utils/email-html.js`, `montarEmail(nome, dados)` devolve `{ assunto, texto, html }`. O texto puro nasce do mesmo arquivo.
+- **Textos:** `src/config/conteudo/emails.js` tem os iniciais, e a equipe troca pela chave `emails`. Veja "Textos editáveis".
 - **Ver todos:** `npm run emails` e abra `previa-emails/index.html`. O front precisa estar no ar, porque as imagens vêm dele.
 - **Mandar:** `mandarEmail(para, modelo, dados, { valeMin })` ou `tentarEmail(...)` (nunca lança), em `features/emails/emails.service.js`. Sempre depois da transação.
 
@@ -23,8 +24,18 @@ O e-mail entra cifrado na tabela `emails` e sai na hora, sem a tela esperar. Se 
 
 Para ver o que falhou: `SELECT modelo, situacao, tentativas, erro, atualizado_em FROM emails WHERE situacao = 'falhou' ORDER BY atualizado_em DESC;`
 
+## Textos editáveis
+Assunto, prévia, título, parágrafos, nomes das linhas, botão, motivo e rodapé de cada e-mail são da equipe, em `PUT /v1/equipe/conteudos/emails`, com versão, motivo e histórico. Quem assina é a chave `remetente`. Prévia e teste em `/v1/equipe/emails`.
+
+- **O que não se troca:** o desenho, o destino do botão, o código, o valor e o motivo. Eles são do template, e por isso nenhuma edição tira o código de acesso nem o link de senha. E-mail não tem botão de desligar.
+- **{dados}:** cada texto aceita só os da lista dele, e alguns são obrigatórios (`pede`), como `{minutos}` na validade do código. `{codigo}` não é aceito em lugar nenhum: iria parar no assunto, à vista na tela bloqueada.
+- **Recusa:** HTML, palavra que acusa ("fraude", "golpe", "falsificado") e a taxa da empresa escrita à mão.
+- **Vazio:** o parágrafo que pode ficar vazio some. Os contatos do painel entram no rodapé, e a linha some sem nenhum.
+- **Fila:** o e-mail sai com o texto e a assinatura da versão em que nasceu (`conteudo_versao`, em `emails` e `entregas`). O contato é sempre o de agora.
+- **Rede de proteção:** texto guardado que não serve dá lugar ao inicial, e o e-mail sai.
+
 ## Escrever um template
-No topo, um comentário com `assunto`, `previa`, `cena`, `cor` (`azul`, `laranja`, `claro` ou `area`), `motivo` e, se a pessoa pode desligar, `avisos: sim`.
+No topo, um comentário com `cena`, `cor` (`azul`, `laranja`, `claro` ou `area`) e, se a pessoa pode desligar, `avisos: sim`. Nenhum texto vai no template: use `[[campo]]` e escreva o texto em `config/conteudo/emails.js`. `[[campo empresa]]` põe `{empresa}` em negrito. Depois, grave os iniciais com `gravarInicial` em uma migração nova.
 
 Etiquetas: `<h1>`, `<p>`, `<p class="menor">`, `<valor>`, `<codigo>`, `<nota>`, `<linhas><linha nome="">`, `<lista><item>`, `<assunto titulo="">`, `<botao href="">`.
 Dados: `{{x}}`, `{{#x}}…{{/x}}` (se houver, ou repete lista), `{{^x}}…{{/x}}` (se não houver). Todo valor é escapado.

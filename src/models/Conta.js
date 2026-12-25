@@ -6,6 +6,7 @@ export const Conta = sequelize.define("Conta", {
   tipo: T.TEXT, email: T.TEXT, senhaHash: T.TEXT, emailConfirmadoEm: T.DATE,
   cpfCifrado: T.BLOB, cpfIndice: T.TEXT, celular: { type: T.TEXT, defaultValue: "" },
   situacao: { type: T.TEXT, defaultValue: "ativa" }, motivo: { type: T.TEXT, defaultValue: "" },
+  donoEquipe: { type: T.BOOLEAN, defaultValue: false },
   duasEtapas: { type: T.BOOLEAN, defaultValue: false },
   preferencias: { type: T.JSONB, defaultValue: {} },
   exclusaoPedidaEm: T.DATE, excluidaEm: T.DATE,

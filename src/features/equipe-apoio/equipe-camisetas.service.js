@@ -11,12 +11,6 @@ export async function listarCamisetas({ estado, limite, cursor }) {
   const gente = await pessoasDe(rows);
   return emPartes(rows.map((c) => ({ id: c.id, ...verCamiseta(c), de: { id: c.contaId, nome: gente.get(c.contaId)?.nome ?? "" }, ...(c.modo === "entrega" && { endereco: gente.get(c.contaId)?.endereco ?? "" }) })), count, { limite, cursor });
 }
-const NOVA = {
-  separada: () => ["Sua camiseta foi separada", "Acompanhe em Camiseta."],
-  pronta: (c) => (c.modo === "entrega" ? ["Sua camiseta está a caminho", "Ela vai para o seu endereço."] : ["Sua camiseta está pronta", "Veja em Camiseta como retirar."]),
-  entregue: () => ["Camiseta entregue", "Use quando quiser."],
-  recusada: () => ["Não deu para enviar sua camiseta", "Veja o motivo em Camiseta."],
-};
 /** Uma etapa de cada vez: pular deixaria a pessoa sem aviso. Recusar vale até a entrega, e a pessoa lê o motivo. */
 export const mudarCamiseta = (equipe, id, { estado, motivo = "" }, ip) => sequelize.transaction(async (transaction) => {
   const c = await Camiseta.findByPk(id, { lock: true, transaction });
@@ -26,7 +20,6 @@ export const mudarCamiseta = (equipe, id, { estado, motivo = "" }, ip) => sequel
   if (!aberta || (estado !== "recusada" && ETAPAS_CAMISETA.indexOf(estado) !== ETAPAS_CAMISETA.indexOf(de) + 1)) throw naoPermitido("etapa", "Esta não é a próxima etapa do pedido.");
   await c.update({ estado, motivo }, { transaction });
   await Auditoria.create({ contaId: equipe.id, acao: "camiseta.etapa", alvo: c.contaId, detalhe: { de, para: estado, ...(motivo && { motivo }) }, ip }, { transaction });
-  const [titulo, texto] = NOVA[estado](c);
-  await avisar({ conta: c.contaId, tipo: "evento", titulo, texto, chave: `camiseta:${id}:${estado}` }, transaction);
+  await avisar({ conta: c.contaId, modelo: `camiseta-${estado === "pronta" && c.modo === "entrega" ? "a-caminho" : estado}`, chave: `camiseta:${id}:${estado}` }, transaction);
   return { id, ...verCamiseta(c) };
 });

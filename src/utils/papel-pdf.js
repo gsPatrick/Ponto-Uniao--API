@@ -3,7 +3,6 @@ import PDFDocument from "pdfkit";
 
 const [LARGURA, ALTURA, MARGEM] = [595.28, 841.89, 48];
 const UTIL = LARGURA - MARGEM * 2;
-const FIM = ALTURA - 76; // daqui para baixo é rodapé
 const [AZUL, LARANJA, CINZA, LINHA] = ["#12235A", "#FF6B1A", "#5B668C", "#C9D5F5"];
 /** As letras embutidas do PDF só vão até o alfabeto latino: o que passar disso sairia como lixo. */
 const limpar = (v) => String(v ?? "").normalize("NFC").replace(/[\u2010-\u2015\u2212]/g, "-").replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[^\x20-\x7e\u00a0-\u00ff]/g, "").replace(/\s+/g, " ").trim();
@@ -14,30 +13,46 @@ function marca(d) {
   d.circle(32, 18, 9).fill(LARANJA).restore();
   d.fillColor(AZUL).font("Helvetica-Bold").fontSize(13).text("ponto união", MARGEM + 36, 50, { lineBreak: false });
 }
-function rodape(d, aviso) {
+/** Quem emite, à direita da marca, só na primeira página. Devolve onde o papel continua. */
+function quemEmite(d, { razao, cnpj, endereco } = {}) {
+  const linhas = [razao, cnpj && `CNPJ ${cnpj}`, endereco].map(limpar).filter(Boolean), x = MARGEM + 190;
+  let y = 44;
+  linhas.forEach((t, i) => { d.fillColor(i ? CINZA : AZUL).font(i ? "Helvetica" : "Helvetica-Bold").fontSize(9).text(t, x, y, { width: UTIL - 190, align: "right" }); y = d.y + 2; });
+  return Math.max(92, y + 14);
+}
+const RODAPE = { width: UTIL - 90 };
+const alturaDe = (d, t) => (t ? d.font("Helvetica").fontSize(8.5).heightOfString(t, RODAPE) : 0);
+function rodape(d, aviso, topo) {
   const { start, count } = d.bufferedPageRange();
   for (let i = start; i < start + count; i++) {
     d.switchToPage(i);
     d.page.margins.bottom = 0; // sem isto, escrever no rodapé abriria outra página
-    d.fillColor(CINZA).font("Helvetica").fontSize(8.5).text(aviso, MARGEM, ALTURA - 48, { width: UTIL - 90, lineBreak: false });
-    d.text(`Página ${i + 1} de ${count}`, MARGEM, ALTURA - 48, { width: UTIL, align: "right", lineBreak: false });
+    d.fillColor(CINZA).font("Helvetica").fontSize(8.5).text(aviso, MARGEM, topo, RODAPE);
+    d.text(`Página ${i + 1} de ${count}`, MARGEM, topo, { width: UTIL, align: "right", lineBreak: false });
   }
 }
-/** campos: [[nome, valor]]. linhas: [[texto, valor]]. total: a última linha, em destaque. */
-export function papelPdf({ titulo, campos, linhas, total, aviso }) {
+/**
+ * campos: [[nome, valor]]; o que está vazio some. linhas: [[texto, valor]]. total: a última linha, em destaque.
+ * emissor: { razao, cnpj, endereco }. observacao: antes do fim. rodape e contato: em todas as páginas. Tudo isso vem do painel.
+ */
+export function papelPdf({ titulo, campos, linhas, total, observacao, rodape: frase, contato, emissor }) {
   const d = new PDFDocument({ size: "A4", margin: MARGEM, bufferPages: true, info: { Title: limpar(titulo), Author: "Ponto União", Creator: "Ponto União" }, lang: "pt-BR" });
   const pedacos = [];
   const pronto = new Promise((ok, falhou) => { d.on("data", (p) => pedacos.push(p)).on("end", () => ok(Buffer.concat(pedacos))).on("error", falhou); });
 
+  const pe = [frase, contato].map(limpar).filter(Boolean).join("\n"), topo = ALTURA - 38 - Math.max(10, alturaDe(d, pe));
+  const FIM = topo - 14; // daqui para baixo é rodapé
   marca(d);
-  d.fillColor(AZUL).font("Helvetica-Bold").fontSize(22).text(limpar(titulo), MARGEM, 92, { width: UTIL });
+  const inicio = quemEmite(d, emissor); // antes da letra do título: escrever troca o tamanho dela
+  d.fillColor(AZUL).font("Helvetica-Bold").fontSize(22).text(limpar(titulo), MARGEM, inicio, { width: UTIL });
   let y = d.y + 18;
   const meia = (UTIL - 24) / 2;
-  for (let i = 0; i < campos.length; i += 2) {
-    const alturas = campos.slice(i, i + 2).map(([nome, valor], j) => {
+  const cheios = campos.filter(([, valor]) => limpar(valor));
+  for (let i = 0; i < cheios.length; i += 2) {
+    const alturas = cheios.slice(i, i + 2).map(([nome, valor], j) => {
       const x = MARGEM + j * (meia + 24);
       d.fillColor(CINZA).font("Helvetica").fontSize(9).text(limpar(nome), x, y, { width: meia });
-      d.fillColor(AZUL).font("Helvetica-Bold").fontSize(11.5).text(limpar(valor) || "Não informado", x, y + 13, { width: meia });
+      d.fillColor(AZUL).font("Helvetica-Bold").fontSize(11.5).text(limpar(valor), x, y + 13, { width: meia });
       return d.y;
     });
     y = Math.max(...alturas) + 12;
@@ -55,7 +70,13 @@ export function papelPdf({ titulo, campos, linhas, total, aviso }) {
   };
   linhas.forEach((l) => linha(l));
   if (total) linha(total, true);
-  rodape(d, limpar(aviso));
+  const nota = limpar(observacao);
+  if (nota) {
+    const altura = d.font("Helvetica").fontSize(10).heightOfString(nota, { width: UTIL });
+    if (y + altura + 14 > FIM) { d.addPage(); marca(d); y = 92; }
+    d.fillColor(CINZA).font("Helvetica").fontSize(10).text(nota, MARGEM, y + 14, { width: UTIL });
+  }
+  rodape(d, pe, topo);
   d.end();
   return pronto;
 }

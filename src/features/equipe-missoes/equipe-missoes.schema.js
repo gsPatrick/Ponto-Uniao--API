@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { funcaoId, id, texto } from "../../utils/campos.js";
+import { funcaoId, id, outDay, texto } from "../../utils/campos.js";
 import { partes } from "../../utils/paginar.js";
 
 export const listar = { query: z.object({ limite: z.coerce.number().int().min(1).max(100).default(20), cursor: z.string().max(200).optional() }) };
@@ -12,7 +12,7 @@ const hora = z.string("Escolha o horário.").regex(/^([01]\d|2[0-3]):[0-5]\d$/, 
 const motivo = texto(400).min(10, "Explique em pelo menos 10 letras. Os dois lados vão ler.");
 /** pessoa e loja: vale o horário daquele lado. outro: nenhum dos dois, e a equipe informa. */
 export const horas = { ...porId, body: z.discriminatedUnion("decisao", [
-  z.strictObject({ decisao: z.literal("pessoa"), motivo }), z.strictObject({ decisao: z.literal("loja"), motivo }), z.strictObject({ decisao: z.literal("outro"), from: hora, to: hora, motivo }),
+  z.strictObject({ decisao: z.literal("pessoa"), motivo }), z.strictObject({ decisao: z.literal("loja"), motivo }), z.strictObject({ decisao: z.literal("outro"), from: hora, to: hora, outDay, motivo }),
 ]) };
 export const negada = { ...porId, body: z.strictObject({ decisao: z.enum(["certa", "falta"], "Escolha a decisão."), motivo }) };
 export const justificativa = { ...porId, body: z.strictObject({ decisao: z.enum(["aceitar", "negar"], "Escolha a decisão."), motivo }) };

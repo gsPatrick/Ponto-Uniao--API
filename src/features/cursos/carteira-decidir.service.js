@@ -1,5 +1,4 @@
 /** O lado da equipe: a fila das carteiras e a resposta. As rotas ficam com o painel. */
-import { recusaDe } from "../../config/conteudo/recusas.js";
 import { nomeCurso } from "../missoes/missoes.constants.js";
 import { Arquivo, Auditoria, Autonomo, Carteira, sequelize } from "../../models/index.js";
 import { invalido, naoExiste, naoPermitido } from "../../utils/app-error.js";
@@ -8,42 +7,39 @@ import { agora } from "../../utils/relogio.js";
 import { ver as verArquivo } from "../arquivos/arquivos.service.js";
 import { abrirAlerta, travarPessoa } from "../alertas/alertas.service.js";
 import { avisar } from "../avisos/avisar.service.js";
+import { nomeNaEpoca } from "../conteudo/listas.service.js";
+import { recusaDeAgora } from "../documentos/recusas.service.js";
 import { carteiraValida, liberarDaCarteira } from "./carteira.service.js";
 
-const ver = (c, nome) => ({
-  id: c.id, conta: c.contaId, nome, situacao: c.situacao, funcoes: c.funcoes.map((id) => ({ id, name: nomeCurso(id) })), aceitas: c.aceitas, recusa: c.recusa, motivo: c.motivo,
+const ver = async (c, nome) => ({
+  id: c.id, conta: c.contaId, nome, situacao: c.situacao, funcoes: c.funcoes.map((id) => ({ id, name: nomeCurso(id) })), aceitas: c.aceitas, recusa: c.recusa, recusaNome: c.recusa && await nomeNaEpoca("recusas", "itens", c.recusa, c.conteudoVersao), motivo: c.motivo,
   enviadaEm: c.enviadaEm, ate: c.ate, decididaEm: c.decididaEm, arquivo: c.arquivo ? verArquivo(c.arquivo) : null,
 });
 /** As que vencem antes vêm primeiro; nas respondidas, a mais nova. */
 export async function listarCarteiras({ situacao = "analise", limite, cursor }) {
   const { rows, count } = await Carteira.findAndCountAll({ where: { situacao }, include: { model: Arquivo, as: "arquivo" }, order: situacao === "analise" ? [["enviadaEm", "ASC"], ["id", "ASC"]] : [["decididaEm", "DESC"], ["id", "ASC"]], limit: limite, offset: cursor });
   const nomes = new Map((await Autonomo.findAll({ where: { contaId: rows.map((c) => c.contaId) }, attributes: ["contaId", "nome"] })).map((a) => [a.contaId, a.nome]));
-  return emPartes(rows.map((c) => ver(c, nomes.get(c.contaId) ?? "")), count, { limite, cursor });
+  return emPartes(await Promise.all(rows.map((c) => ver(c, nomes.get(c.contaId) ?? ""))), count, { limite, cursor });
 }
-const AVISO = {
-  voltou: { titulo: "O arquivo novo não foi aceito", texto: "A carteira de trabalho que já estava aceita voltou a valer. Veja o motivo em Cursos." },
-  recusada: { titulo: "Sua carteira de trabalho não foi aceita", texto: "Veja o motivo em Cursos e envie de novo, se quiser." },
-  suporte: { titulo: "Sua carteira de trabalho não foi aceita", texto: "Fale com o suporte para saber o que fazer." },
-};
 async function aceitar(equipe, c, funcoes, motivo, transaction) {
   const aceitas = [...new Set(funcoes ?? c.funcoes)];
   if (!aceitas.length || !aceitas.every((f) => c.funcoes.includes(f))) throw invalido("funcao", "Escolha entre as funções que a pessoa pediu.", { campo: "funcoes" });
   await c.update({ situacao: "aceita", aceitas, recusa: "", motivo, decididaEm: agora(), decididaPor: equipe.id }, { transaction });
   await liberarDaCarteira(c, transaction);
-  await avisar({ conta: c.contaId, tipo: "evento", chave: `carteira-aceita:${c.id}`, titulo: aceitas.length > 1 ? "Funções liberadas" : "Função liberada", texto: `${aceitas.map(nomeCurso).join(", ")}. A sua carteira de trabalho foi aceita.` }, transaction);
+  await avisar({ conta: c.contaId, modelo: aceitas.length > 1 ? "carteira-aceita-varias" : "carteira-aceita", dados: { funcoes: aceitas.map(nomeCurso).join(", ") }, chave: `carteira-aceita:${c.id}` }, transaction);
 }
 /** Erro de envio: a aceita antes volta a valer, com as funções e a data dela. Suspeita: não volta, e abre um alerta com a `nota`. */
 async function recusar(equipe, c, { recusa, escrito, nota }, ip, transaction) {
   if (!recusa) throw invalido("recusa", "Escolha o motivo da recusa.", { campo: "recusa" });
   const suspeita = !recusa.devolve, motivo = suspeita ? recusa.texto : [recusa.texto, escrito].filter(Boolean).join(" ");
-  await c.update({ situacao: "recusada", aceitas: [], recusa: recusa.id, motivo, decididaEm: agora(), decididaPor: equipe.id }, { transaction });
+  await c.update({ situacao: "recusada", aceitas: [], recusa: recusa.id, conteudoVersao: recusa.versao, motivo, decididaEm: agora(), decididaPor: equipe.id }, { transaction });
   if (suspeita) await abrirAlerta(equipe, { contaId: c.contaId, origem: "carteira", alvo: c.id, recusa: recusa.id, nota }, ip, transaction);
   const voltou = !suspeita && await liberarDaCarteira(await carteiraValida(c.contaId, transaction), transaction);
-  await avisar({ conta: c.contaId, tipo: "evento", chave: `carteira:${c.id}`, ...AVISO[suspeita ? "suporte" : voltou ? "voltou" : "recusada"] }, transaction);
+  await avisar({ conta: c.contaId, modelo: `carteira-${suspeita ? "suporte" : voltou ? "voltou" : "recusada"}`, chave: `carteira:${c.id}` }, transaction);
   return voltou;
 }
 /**
- * decisao: "aceitar" (com `funcoes`, se nem todas foram comprovadas) ou "recusar" (com `recusa`, um id de config/conteudo/recusas.js).
+ * decisao: "aceitar" (com `funcoes`, se nem todas foram comprovadas) ou "recusar" (com `recusa`, um id da lista `recusas` do painel).
  * `motivo` é um complemento que a pessoa lê, no aceite em parte e no erro de envio. `nota` é só da equipe. O curso feito libera a função em qualquer caso.
  */
 export const decidirCarteira = (equipe, id, { decisao, funcoes, recusa, motivo = "", nota }, ip) => sequelize.transaction(async (transaction) => {
@@ -54,7 +50,7 @@ export const decidirCarteira = (equipe, id, { decisao, funcoes, recusa, motivo =
   if (c.situacao !== "analise") throw naoPermitido("ja-decidido", "Esta carteira já foi respondida.");
   let voltou = false;
   if (decisao === "aceitar") await aceitar(equipe, c, funcoes, escrito, transaction);
-  else voltou = await recusar(equipe, c, { recusa: recusaDe(recusa), escrito, nota }, ip, transaction);
+  else voltou = await recusar(equipe, c, { recusa: await recusaDeAgora(recusa, transaction), escrito, nota }, ip, transaction);
   await Auditoria.create({ contaId: equipe.id, acao: `carteira.${decisao}`, alvo: contaId, detalhe: { carteira: id, aceitas: c.aceitas, motivo: c.motivo, recusa: c.recusa, voltou }, ip, em: agora() }, { transaction });
   return ver(c, "");
 });

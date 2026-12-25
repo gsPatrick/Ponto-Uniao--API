@@ -24,7 +24,7 @@ Na agenda, só os dias **novos** são conferidos: precisam ser de hoje em diante
 | `GET /autonomo/conquistas` | As 16, com `now`, `max`, `ok` e `left` |
 | `POST` e `DELETE /avaliacoes/:id/contestacao` | `{ motivo, texto }`. Autônomo e empresa (permissão `conta`) |
 
-Nota, presença, cursos e conquistas saem **só** de `fichaDe()`, em `missoes/requisitos.service.js`. A pontuação soma nota (40), presença (40) e experiência (20, até 25 missões). Sem nota e sem falta, vale 70.
+Nota, presença, cursos e conquistas saem **só** de `fichaDe()`, em `missoes/requisitos.service.js`. A pontuação soma nota (40), presença (40) e experiência (20, até 25 missões); os pesos são do painel. Sem nota e sem falta, vale 70.
 
 Uma contestação por avaliação. Em análise, a nota continua valendo e dá para retirar; respondida, não volta. A equipe decide por `decidirNota(equipe, contestacaoId, { aceita, resposta }, ip)`: aceitar tira a nota e o comentário, e o original fica na auditoria. A loja que abre o perfil da pessoa nunca vê a contestação. `notasContestadas` diz também qual avaliação era (`role`, `date`, `stars`, `place`): aceita, ela sai da lista, e a resposta ainda precisa aparecer.
 

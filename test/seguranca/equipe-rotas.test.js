@@ -29,8 +29,12 @@ test("toda rota da equipe recusa visitante, autônomo e gestor de qualquer papel
   }
   assert.deepEqual(abertas, []);
 });
-test("a equipe passa por todas elas: nenhuma recusa por permissão", async () => {
-  const { n } = await novaEquipe(), fechadas = [];
+test("o que é só do dono recusa o resto da equipe, até para ler", async () => {
+  const { n } = await novaEquipe(), doDono = (await rotasDaEquipe()).filter(([, u]) => /\/(gateway|donos)|\/assumir$/.test(u)); assert.equal(doDono.length, 17);
+  for (const [metodo, url] of doDono) { const r = await n[metodo](url, metodo === "get" ? undefined : {}); assert.deepEqual([r.status, r.corpo.error], [403, "so-o-dono"], `${metodo} ${url}`); }
+});
+test("a equipe, com o dono, passa por todas elas: nenhuma recusa por permissão", async () => {
+  const { n } = await novaEquipe({ dono: true }), fechadas = [];
   for (const [metodo, url] of await rotasDaEquipe()) { const { status } = await n[metodo](url, metodo === "get" ? undefined : {}); if ([401, 403].includes(status) || status >= 500) fechadas.push(`${metodo} ${url} respondeu ${status}`); }
   assert.deepEqual(fechadas, []);
 });

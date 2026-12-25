@@ -2,7 +2,7 @@ import { Router } from "express";
 import { autenticar, contaAtiva } from "../../middlewares/autenticar.js";
 import { idempotencia } from "../../middlewares/idempotencia.js";
 import { limite } from "../../middlewares/limite.js";
-import { empresaAtiva, gestor, permite } from "../../middlewares/perfil.js";
+import { daEmpresaToda, empresaAtiva, gestor, permite } from "../../middlewares/perfil.js";
 import { validar } from "../../middlewares/validar.js";
 import { catchAsync } from "../../utils/catch-async.js";
 import { listarDaEmpresa } from "../avaliacoes/avaliacoes.schema.js";
@@ -20,7 +20,7 @@ export default Router()
   // Empresa desativada ainda lê a própria situação e o motivo.
   .get("/", autenticar("gestor"), contaAtiva, gestor, catchAsync(c.ver))
   .patch("/", conta, validar(s.dados), catchAsync(c.salvar))
-  .patch("/cobranca", loja, permite("dinheiro"), idempotencia, validar(s.cobranca), catchAsync(c.salvarCobranca))
+  .patch("/cobranca", loja, permite("dinheiro"), daEmpresaToda, idempotencia, validar(s.cobranca), catchAsync(c.salvarCobranca))
   .post("/unidades", conta, validar(s.criarUnidade), catchAsync(c.criarUnidade))
   .patch("/unidades/:id", conta, validar(s.editarUnidade), catchAsync(c.editarUnidade))
   .delete("/unidades/:id", conta, validar(s.porId), catchAsync(c.removerUnidade))

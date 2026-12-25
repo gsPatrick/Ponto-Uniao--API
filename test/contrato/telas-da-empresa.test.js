@@ -7,7 +7,7 @@ import { regrasAgora } from "../../src/features/regras/regras.service.js";
 import { lancar, saldoDe } from "../../src/features/saldo/saldo-lancar.service.js";
 import { adiantar, agora } from "../../src/utils/relogio.js";
 import { diaEm, relogioDe, somarDias } from "../../src/utils/tempo.js";
-import { descer, limpar, modelos as M, novaEmpresa as criarEmpresa, novaEquipe, novaMissao, novoAutonomo, novoGestor, subir, trocarRegras } from "../apoio/index.js";
+import { descer, limpar, modelos as M, novaEmpresa as criarEmpresa, novaEquipe, novaMissao, novoAutonomo, novoGestor, subir, trocarRegras, trocarConteudo } from "../apoio/index.js";
 
 before(subir); after(descer); beforeEach(limpar);
 const BASE = "/v1/empresa/missoes", HORA = 36e5;
@@ -20,8 +20,7 @@ const recarregar = (u, centavos) => M.sequelize.transaction((t) => lancar({ unid
 const novaEmpresa = async (campos = {}) => { const e = await criarEmpresa(campos); if (campos.modo !== "saldo") for (const u of e.unidades) await recarregar(u, 1e8); return e; };
 const trocar = async (chave, mudar) => {
   const { n } = await novaEquipe();
-  const atual = ok(await n.get("/v1/equipe/conteudos")).itens.find((c) => c.chave === chave);
-  return n.put(`/v1/equipe/conteudos/${chave}`, { valor: mudar(atual.valor) });
+  return trocarConteudo(n, chave, mudar);
 };
 
 /** Publica outra versão das regras, como o painel faria. */
@@ -98,8 +97,8 @@ test("modelos: a última publicada vem junto, só do alcance de quem usa", async
   const e = await novaEmpresa({ unidades: ["Centro", "Vila"] }), [a, b] = e.unidades;
   assert.equal(ok(await e.n.get("/v1/empresa/modelos")).ultima, null);
   ok(await e.n.post(BASE, pedido(a, { roleId: "limpeza", days: [daqui(50)], perks: ["lanche"], needs: { rating: 4.5 } })), 201);
-  const { id, ...ultima } = ok(await e.n.get("/v1/empresa/modelos")).ultima;
-  assert.ok(id);
+  const { id, pay, ...ultima } = ok(await e.n.get("/v1/empresa/modelos")).ultima;
+  assert.ok(id); assert.deepEqual(pay, { rate: 17, kind: "fixo", table: 17, min: null, max: null, was: 17, changed: false, note: "" });
   assert.deepEqual(ultima, { roleId: "limpeza", unit: a.id, start: 8, hours: 4, seats: 2, perks: ["lanche"], bonus: 0, rating: 4.5, trainings: [], seal: "" });
   assert.equal(ok(await (await novoGestor(e.empresa, "gerente", b.id)).n.get("/v1/empresa/modelos")).ultima, null);
 });

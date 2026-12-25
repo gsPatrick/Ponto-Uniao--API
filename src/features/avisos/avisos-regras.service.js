@@ -1,17 +1,21 @@
 /** Quem recebe o quê, por onde e quando. Sem banco: só as regras. */
+import { AVISOS } from "../../config/conteudo/avisos.js";
+import { regra } from "../../config/regras.js";
 import { PODERES } from "../../middlewares/perfil.js";
 import { agora } from "../../utils/relogio.js";
 import { diaEm, instante, momentoEm, somarDias } from "../../utils/tempo.js";
-import { PADROES, TIPOS, VALIDADE_HORAS } from "./avisos.constants.js";
+import { PADROES, TIPOS } from "./avisos.constants.js";
 
+/** A pessoa quer este aviso no sino? O obrigatório fica sempre: segurança, dinheiro e dados pessoais. `escolha`: a de Configurações, se houver. */
+export const querNoSino = (prefs, modelo, escolha) => !!AVISOS[modelo]?.fixo || (prefs.canalApp && (!escolha || !!prefs[escolha]));
 export const comPadroes = (preferencias) => ({ ...PADROES, ...preferencias });
 /** Tipo que ninguém previu vale como "evento": é melhor avisar do que perder. */
 export const tipoDe = (area, tipo) => TIPOS[area]?.[tipo] ?? TIPOS.autonomo.evento;
 export const querReceber = (area, tipo, prefs) => { const { escolha } = tipoDe(area, tipo); return !escolha || !!prefs[escolha]; };
 
-/** Aviso atrasado confunde mais do que ajuda. `folga`: quem esperou o "Não perturbe" acabar ganha mais um dia. */
+/** Aviso atrasado confunde mais do que ajuda. O prazo é a regra `AVISO_VALE_H`; `horas` em TIPOS é de aviso que só serve na hora. `folga`: quem esperou o "Não perturbe" acabar ganha mais um dia. */
 export function velho(area, evento, { folga = false } = {}) {
-  const { horas = VALIDADE_HORAS, urgente } = tipoDe(area, evento.tipo);
+  const { horas = regra.AVISO_VALE_H, urgente } = tipoDe(area, evento.tipo);
   return agora() - evento.em > (horas + (folga && !urgente ? 24 : 0)) * 36e5;
 }
 

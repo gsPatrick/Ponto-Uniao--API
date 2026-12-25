@@ -13,5 +13,5 @@ export async function avisarSaldoBaixo() {
     WHERE u.removida_em IS NULL AND e.situacao <> 'desativada' AND e.encerramento_pedido_em IS NULL
       AND NOT EXISTS (SELECT 1 FROM eventos v WHERE v.chave = 'saldo-baixo:' || r.id)
       AND (SELECT coalesce(sum(centavos), 0) FROM movimentos WHERE unidade_id = u.id) < :minimo LIMIT 5000`, { replacements: { minimo: SALDO_BAIXO * 100 }, type: QueryTypes.SELECT });
-  return cadaUm(unidades, (u) => sequelize.transaction((t) => avisar({ empresa: u.empresa, unidade: u.id, permissao: "dinheiro", tipo: "saldoBaixo", titulo: "Saldo baixo", texto: `Unidade ${u.nome}. Recarregue para continuar publicando.`, chave: `saldo-baixo:${u.recarga}` }, t)));
+  return cadaUm(unidades, (u) => sequelize.transaction((t) => avisar({ empresa: u.empresa, unidade: u.id, permissao: "dinheiro", modelo: "saldo-baixo", dados: { unidade: u.nome }, chave: `saldo-baixo:${u.recarga}` }, t)));
 }

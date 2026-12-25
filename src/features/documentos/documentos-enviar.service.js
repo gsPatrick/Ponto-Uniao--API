@@ -1,10 +1,11 @@
-import { DOCUMENTOS, documentoDe } from "../../config/conteudo/documentos.js";
+import { DOCUMENTOS, documentoDe, LIBERAM_PUBLICAR } from "../../config/conteudo/documentos.js";
 import { Arquivo, Auditoria, Conta, Documento, sequelize } from "../../models/index.js";
 import { conflito, naoExiste, naoPermitido } from "../../utils/app-error.js";
 import { agora } from "../../utils/relogio.js";
 import { abrir as abrirArquivo, prepararEnvio, soltar, tirarDoDisco } from "../arquivos/arquivos.service.js";
 import { travarPessoa, travarUnidades } from "../alertas/alertas.service.js";
 import { mudou } from "../avisos/avisar.service.js";
+import { versaoDoConteudo } from "../conteudo/conteudos-ler.service.js";
 import { contasDe, exigirResponsavel } from "../suporte/quem.service.js";
 import { sobAlerta } from "../equipe-apoio/documento-alerta.service.js";
 import { areaDe, doCadastro, estadoDe, lerDocumentos, verPedidoDeDocumento } from "./documentos.service.js";
@@ -17,7 +18,7 @@ async function podeEnviar(q, tipo, trocar, transaction) {
   exigirResponsavel(q, SEM_ACESSO);
   const lidos = await lerDocumentos(q, transaction);
   const linha = lidos.linhas.get(tipo);
-  if (!DOCUMENTOS[areaDe(q)].some((d) => d.id === tipo) && !linha) throw naoExiste("Não encontramos este documento.");
+  if (!DOCUMENTOS[areaDe(q)].some((d) => d.id === tipo && d.ligado) && !linha) throw naoExiste("Não encontramos este documento.");
   if (linha && await sobAlerta(linha.id, transaction)) throw naoPermitido("fale-com-suporte", "Para trocar este documento, fale com o suporte.");
   const doc = documentoDe(areaDe(q), tipo);
   const estado = estadoDe(doc, lidos);
@@ -40,7 +41,7 @@ function anterioresDe({ doc, linha, estado, lidos }) {
 /** Segundo passo, com o arquivo já guardado: entra na fila da equipe. O aprovado fica guardado até ela decidir. */
 export async function confirmar(q, tipo, arquivoId, trocar) {
   const { resposta, saem } = await sequelize.transaction(async (transaction) => {
-    if (q.gestor && tipo === "procuracao") await travarUnidades(await travarPessoa(q.conta.id, transaction), transaction); // trocar tira a aprovada: espera quem já publicava
+    if (q.gestor && LIBERAM_PUBLICAR.includes(tipo)) await travarUnidades(await travarPessoa(q.conta.id, transaction), transaction); // trocar tira a aprovada: espera quem já publicava
     await Conta.findByPk(q.conta.id, { attributes: ["id"], lock: transaction.LOCK.NO_KEY_UPDATE, transaction });
     // A equipe pode estar decidindo agora: quem chega depois espera e lê o resultado.
     await Documento.findAll({ where: { contaId: await contasDe(q, "dono", transaction), tipo }, attributes: ["id"], order: ["id"], lock: true, transaction });
@@ -51,7 +52,7 @@ export async function confirmar(q, tipo, arquivoId, trocar) {
     if (linha?.arquivoId === arquivoId && estado !== "falta") return { resposta: responder(linha), saem: [] }; // o celular repetiu o pedido
     const anteriores = anterioresDe(pode).filter((id) => id !== arquivoId);
     const trocado = linha?.arquivoId && !anteriores.includes(linha.arquivoId) ? [linha.arquivoId] : [];
-    const campos = { situacao: "analise", arquivoId, enviadoEm: agora(), decididoPor: null, anteriores, ...(!linha?.pedido && { motivo: "" }), ...(estado === "ok" && !linha?.aprovadoEm && { aprovadoEm: arquivo.criadoEm }) }; // o do cadastro valia: `aprovadoEm` marca isso, e a tela usa a data do cadastro
+    const campos = { situacao: "analise", conteudoVersao: await versaoDoConteudo(transaction), arquivoId, enviadoEm: agora(), decididoPor: null, anteriores, ...(!linha?.pedido && { motivo: "" }), ...(estado === "ok" && !linha?.aprovadoEm && { aprovadoEm: arquivo.criadoEm }) }; // o do cadastro valia: `aprovadoEm` marca isso, e a tela usa a data do cadastro
     const d = linha ? await linha.update(campos, { transaction }) : await Documento.create({ contaId: q.conta.id, tipo, pedido: false, motivo: "", ...campos }, { transaction });
     d.arquivo = arquivo;
     if (estado === "ok") await Auditoria.create({ contaId: q.conta.id, acao: "documento.trocar", alvo: d.contaId, detalhe: { doc: tipo }, ip: q.ip }, { transaction });

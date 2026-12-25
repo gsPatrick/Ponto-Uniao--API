@@ -5,6 +5,7 @@ import { reais } from "../../utils/horas.js";
 import { emPartes } from "../../utils/paginar.js";
 import { agora } from "../../utils/relogio.js";
 import { diaEm } from "../../utils/tempo.js";
+import { conferirLimite, escolher } from "../conteudo/listas.service.js";
 import { acharFatura, consulta, itensDe, visiveis } from "./faturas-lista.service.js";
 
 const DELAS = (g) => `c.empresa_id = :empresaId AND c.tipo = 'fatura' AND c.situacao <> 'retirada' ${g.unidadeId ? "AND f.unidade_id = :unidadeId" : ""}`;
@@ -18,8 +19,10 @@ export async function contestacoes(gestor, { limite = 100, cursor = 0, bill = nu
     situacao: l.situacao, resposta: l.resposta, credito: l.credito_centavos === null ? null : reais(l.credito_centavos),
   })), linhas[0]?.total ?? 0, { limite, cursor });
 }
-export async function contestar(gestor, contaId, { bill, item, motivo, texto }) {
+export async function contestar(gestor, contaId, { bill, item, motivo: pedido, texto }) {
   const id = await sequelize.transaction(async (transaction) => {
+    const { nome: motivo } = await escolher("motivos", "fatura", pedido, { campo: "motivo", erro: "Escolha o motivo." }, transaction);
+    await conferirLimite("contestacaoDaFatura", texto, "texto", transaction);
     await Empresa.findByPk(gestor.empresaId, { lock: transaction.LOCK.NO_KEY_UPDATE, transaction });
     const f = await acharFatura(gestor, bill, { transaction });
     const alvo = (await itensDe([f.id], transaction)).get(f.id).find((i) => i.id === item);

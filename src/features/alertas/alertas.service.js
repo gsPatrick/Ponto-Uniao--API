@@ -56,8 +56,8 @@ export async function abrirAlerta(equipe, { contaId, empresaId = null, origem, a
   const a = await Alerta.create({ contaId, empresaId, origem, alvo, doc, recusa, nota: conferirNota(nota), trava: empresaId ? valores.FRAUDE_BLOQUEIA_EMPRESA : valores.FRAUDE_BLOQUEIA_CONTA, regraVersao: versao, abertoPor: equipe.id, abertoEm: quando }, { transaction });
   // A nota fica só no alerta: excluir a conta apaga de um lugar só.
   await Auditoria.create({ contaId: equipe.id, acao: ALERTA_FRAUDE, alvo: empresaId ?? contaId, detalhe: { alerta: a.id, origem, doc, recusa }, ip, em: quando }, { transaction });
-  if (a.trava && !jaTravada) await avisar({ tipo: "evento", chave: `verificacao:${a.id}`, ...(empresaId
-    ? { empresa: empresaId, titulo: "A conta da empresa está em verificação", texto: "Por enquanto não dá para publicar. Se precisar, fale com o suporte." }
-    : { conta: contaId, titulo: "Sua conta está em verificação", texto: "Por enquanto não dá para reservar. Se precisar, fale com o suporte." }) }, transaction);
+  if (a.trava && !jaTravada) await avisar({ chave: `verificacao:${a.id}`, ...(empresaId
+    ? { empresa: empresaId, modelo: "empresa-em-verificacao" }
+    : { conta: contaId, modelo: "conta-em-verificacao" }) }, transaction);
   return a;
 }

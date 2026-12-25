@@ -6,7 +6,7 @@ import { fusoDoEstado } from "../../utils/fuso.js";
 import { agora } from "../../utils/relogio.js";
 import { enderecoDoCep } from "../consultas/consultas.service.js";
 import { posicionar } from "../consultas/posicao.service.js";
-import { saldoDe } from "../saldo/saldo-lancar.service.js";
+import { partesDoSaldo } from "../saldo/saldo-lancar.service.js";
 import { verUnidade } from "./empresa-base.service.js";
 import { comEmpresa } from "./empresa-dados.service.js";
 
@@ -60,7 +60,8 @@ export const removerUnidade = (req, id) => comEmpresa(req, "unidade.remover", as
   if (await Unidade.count({ where: vivas(empresa.id), transaction }) === 1) throw naoPermitido("ultima-unidade", "A empresa precisa de pelo menos uma unidade.");
   const abertas = await Missao.count({ where: { unidadeId: id, canceladaEm: null, fimEm: { [Op.gt]: agora() } }, transaction });
   if (abertas) throw naoPermitido("missao-aberta", `Para remover, espere terminar ou cancele ${abertas === 1 ? "a missão aberta" : `${abertas} missões abertas`} aqui.`);
-  const saldo = await saldoDe(id, transaction);
+  // As duas partes: uma devendo e outra sobrando somam zero, e ainda há o que acertar.
+  const partes = await partesDoSaldo(id, transaction), saldo = partes.manual + partes.automatico || partes.automatico;
   if (saldo) throw naoPermitido("com-saldo", `Esta unidade ainda tem ${reaisDe(saldo)} de saldo. Use o saldo ou fale com o suporte antes de remover.`);
   // Um Pix de recarga pago depois cairia em uma unidade que não existe mais.
   if (await Cobranca.count({ where: { unidadeId: id, situacao: "aberta", [Op.or]: [{ venceEm: { [Op.gt]: agora() } }, { informadaEm: { [Op.ne]: null } }] }, transaction })) throw naoPermitido("recarga-aberta", "Há uma recarga em aberto nesta unidade. Cancele a recarga ou espere a nossa conferência.");

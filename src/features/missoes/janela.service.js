@@ -5,9 +5,9 @@ import { agora } from "../../utils/relogio.js";
 import { diaEm, somarDias } from "../../utils/tempo.js";
 import { OCUPAM_HORARIO } from "./missoes.constants.js";
 
-const DIAS = `${regraSql("RESERVA_DIAS", "m.regra_versao")}::int`;
+const DIAS = `${regraSql("RESERVA_DIAS", "m.regra_versao", "m.funcao")}::int`;
 /** O dia em que a missão abre para reservar. */
-export const abreEm = (m) => somarDias(m.dia, -regrasDe(m.regraVersao).RESERVA_DIAS);
+export const abreEm = (m) => somarDias(m.dia, -regrasDe(m.regraVersao, m.funcao).RESERVA_DIAS);
 export const foraDaJanela = (m) => abreEm(m) > diaEm(agora(), m.fuso);
 export const naJanelaSql = (quando) => `m.dia <= (${quando}::timestamptz AT TIME ZONE m.fuso)::date + ${DIAS}`;
 /** O instante em que a pessoa passou a poder ver a missão: a publicação ou a abertura, o que veio depois. */

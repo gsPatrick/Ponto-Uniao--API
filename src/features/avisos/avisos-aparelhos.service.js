@@ -2,13 +2,16 @@
 import { randomUUID } from "node:crypto";
 import { setTimeout as esperar } from "node:timers/promises";
 import { Op } from "sequelize";
+import { EXEMPLO_DE } from "../../config/conteudo/avisos.js";
 import { env } from "../../config/env.js";
 import { contar } from "../../middlewares/limite.js";
 import { Conta, Inscricao, sequelize } from "../../models/index.js";
 import { chavePublica, enviarPush, inscricaoValida } from "../../providers/push/index.js";
 import { AppError, foraDoAr, invalido, naoExiste, venceu } from "../../utils/app-error.js";
+import { conteudoAtual } from "../conteudo/conteudo-atual.service.js";
 import { APARELHOS_MAX, AREA, EXEMPLOS, TESTE_ESPERA_MS, TESTES_MINUTO } from "./avisos.constants.js";
 import { mensagemPush } from "./avisos-mensagem.service.js";
+import { montarCom } from "./avisos-textos.service.js";
 
 export function chave() {
   const publica = chavePublica();
@@ -41,8 +44,8 @@ export async function testar(conta, sessao, { kind, endpoint }) {
   // A tela procura "muitos" para dizer quanto esperar.
   await contar(`aviso-teste:${conta.id}`, TESTES_MINUTO, 60).catch((e) => { throw e instanceof AppError ? new AppError(429, "muitos", "Muitos testes seguidos. Espere um minuto.", e.extra) : e; });
   if (!env.teste) await esperar(TESTE_ESPERA_MS);
-  const [titulo, texto] = exemplo;
-  const r = await enviarPush(aparelho, mensagemPush({ area, tipo: kind, titulo, texto, id: randomUUID() }, { numero: 1, teste: true }), { ttl: 60 });
+  const { titulo, texto, botao } = montarCom(exemplo, EXEMPLO_DE, (await conteudoAtual()).avisos);
+  const r = await enviarPush(aparelho, mensagemPush({ area, tipo: kind, titulo, texto, botao, id: randomUUID() }, { numero: 1, teste: true }), { ttl: 60 });
   if (r === "sumiu") { await esquecer([aparelho.id]); throw venceu("sumiu", "Este aparelho saiu da lista. Desligue e ligue de novo."); }
   if (r === "falhou") throw foraDoAr("O teste não saiu. Confira a internet e tente de novo.");
   return { ok: true };

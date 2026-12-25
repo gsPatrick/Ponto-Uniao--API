@@ -26,12 +26,12 @@ export function conferirChave(conta, { tipo: pedido, chave: bruta }) {
   if (tipo === "cpf" && chave !== cpf) throw naoPermitido("chave-de-outro", "A chave precisa estar no seu CPF.", { campo: "chave" });
   return { tipo, chave };
 }
-const DA_PESSOA = { acao: "pix.trocar", texto: "O Pix que ainda não saiu também vai para ela. Se não foi você, fale com o suporte agora." };
+const DA_PESSOA = { acao: "pix.trocar", aviso: "chave-pix" };
 /**
  * Grava a chave já conferida, com auditoria, aviso no aplicativo e e-mail. `por`: quem trocou, se não foi a própria pessoa.
  * O suporte usa para a conta desativada, depois de validar a identidade; a pessoa, nesse caso, não troca sozinha.
  */
-export async function gravarChave(conta, { tipo, chave }, { por = conta.id, acao = DA_PESSOA.acao, detalhe = {}, texto = DA_PESSOA.texto } = {}, ip) {
+export async function gravarChave(conta, { tipo, chave }, { por = conta.id, acao = DA_PESSOA.acao, detalhe = {}, aviso = DA_PESSOA.aviso } = {}, ip) {
   const para = esconderChave(chave);
   const de = await sequelize.transaction(async (transaction) => {
     const autonomo = await travarCarteira(conta.id, transaction);
@@ -43,7 +43,7 @@ export async function gravarChave(conta, { tipo, chave }, { por = conta.id, acao
     // Pago à mão, o Pix que ainda espera vai para a chave nova: a antiga já não está guardada.
     if (esperaEquipe()) await Repasse.update({ chaveMascarada: para }, { where: { contaId: conta.id, situacao: "enviando" }, transaction });
     const { id } = await Auditoria.create({ contaId: por, acao, alvo: conta.id, detalhe: { ...detalhe, de: antes, para, tipo }, ip, em }, { transaction });
-    await avisar({ conta: conta.id, tipo: "evento", titulo: "Sua chave Pix mudou", texto, chave: `${CHAVE_PIX}${id}` }, transaction);
+    await avisar({ conta: conta.id, modelo: aviso, chave: `${CHAVE_PIX}${id}` }, transaction);
     return antes;
   });
   if (de !== null) await tentarEmail(conta.email, "chave-pix-mudou", { chave: para });

@@ -7,13 +7,14 @@ import { acharPessoa, comMissao, fechar } from "../../../src/features/participac
 import { mesMais } from "../../../src/utils/calendario.js";
 import { adiantar, agora } from "../../../src/utils/relogio.js";
 import { diaEm, instante, mesDe } from "../../../src/utils/tempo.js";
-import { contaNova, descer, limpar, modelos as M, novaEmpresa, novaEquipe, novaMissao, novoAutonomo, novoGestor, somarDias, subir } from "../../apoio/index.js";
+import { contaNova, descer, limpar, modelos as M, novaEmpresa, novaEquipe, novaMissao, novoAutonomo, novoGestor, somarDias, subir, trocarConteudo } from "../../apoio/index.js";
 import { VERSAO_LEGAL } from "../../../src/config/regras.js";
 
 before(subir); beforeEach(limpar); after(descer);
 const hoje = () => diaEm(agora());
 const valorDe = async (n, chave) => (await n.get("/v1/equipe/conteudos")).corpo.itens.find((i) => i.chave === chave).valor;
-const troca = (n, chave, valor) => n.put(`/v1/equipe/conteudos/${chave}`, { valor });
+const troca = trocarConteudo;
+const voltar = async (n, chave) => n.delete(`/v1/equipe/conteudos/${chave}`, { base: (await n.get(`/v1/equipe/conteudos/${chave}`)).corpo.versao, motivo: "teste" });
 const missao = (unidade, extra = {}) => ({ roleId: "caixa", start: 9, hours: 4, seats: 2, unit: unidade.id, days: [somarDias(hoje(), 3)], ...extra });
 /** A empresa paga antes: sem saldo, nada é publicado. */
 const comSaldo = (u) => M.Movimento.create({ unidadeId: u.id, tipo: "recarga", centavos: 1_000_000, texto: "Pix", chave: `teste:${u.id}`, em: agora() });
@@ -37,7 +38,7 @@ test("funções: valor novo só na missão nova, função criada, desligada e nu
   assert.match((await troca(equipe, "funcoes", nova)).corpo.message, /já existe/);
   assert.equal((await troca(equipe, "funcoes", [...nova, { id: "seguranca-loja", nome: "D'água'); DROP", centavos: 2200 }])).status, 400);
   assert.equal((await troca(equipe, "funcoes", [...nova, { id: "seguranca-loja", nome: "Fiscal", centavos: 2200, curso: true }])).corpo.error, "sem-curso");
-  assert.equal((await equipe.delete("/v1/equipe/conteudos/funcoes")).status, 422);
+  assert.equal((await voltar(equipe, "funcoes")).status, 422);
   const quem = await novoAutonomo();
   assert.equal((await quem.n.get("/v1/autonomo/ganhos/extrato?busca=fiscal")).status, 200);
 });
@@ -54,10 +55,10 @@ test("regras: valem na hora, têm limite, avisam o texto e voltam ao padrão", a
   const cancela = await quem.n.delete(`/v1/missoes/${m.id}/reserva`);
   assert.match(cancela.corpo.message ?? "", /30 horas/, JSON.stringify(cancela.corpo));
   assert.equal((await configAtual()).regras.CANCEL_UNTIL, 30);
-  for (const ruim of [{ CONFIRMA_ATE_H: 20 }, { HORAS_MIN: 9, HORAS_MAX: 4 }, { ADICIONAIS: [0, 10] }, { TAXA_MISSAO_PCT: 90 }, { INVENTADA: 1 }]) assert.equal((await troca(equipe, "regras", { ...regras, ...ruim })).status, 400, JSON.stringify(ruim));
-  const volta = await equipe.delete("/v1/equipe/conteudos/regras");
+  for (const ruim of [{ CONFIRMA_ATE_H: 20 }, { HORAS_MIN: 9, HORAS_MAX: 4 }, { ADICIONAIS: [10, 20] }, { TAXA_MISSAO_PCT: 90 }, { INVENTADA: 1 }]) assert.equal((await troca(equipe, "regras", { ...regras, ...ruim })).status, 400, JSON.stringify(ruim));
+  const volta = await voltar(equipe, "regras");
   assert.deepEqual([volta.status, volta.corpo.textosACorrigir.length, volta.corpo.valor.CANCELA_ATE_H], [200, 0, 2]);
-  assert.equal((await loja.n.put("/v1/equipe/conteudos/regras", { valor: regras })).status, 401);
+  assert.equal((await loja.n.put("/v1/equipe/conteudos/regras", { base: 1, motivo: "teste", valor: regras })).status, 401);
 });
 
 test("a tolerância trocada muda a conta igual no código e no banco", async () => {
@@ -74,7 +75,7 @@ test("termos: versão nova pede novo aceite, vale no cadastro e não volta atrá
   await M.Aceite.create({ contaId: quem.conta.id, versao: VERSAO_LEGAL, documentos: ["termos"] });
   assert.equal((await quem.n.get("/v1/termos")).corpo.falta, false);
   const legal = await valorDe(equipe, "legal");
-  assert.match((await troca(equipe, "legal", { ...legal, versao: "1.0" })).corpo.message, /\[\[/);
+  assert.match((await troca(equipe, "legal", { ...legal, versao: "1.0", minuta: false })).corpo.message, /\[\[/);
   const pronto = JSON.parse(JSON.stringify({ ...legal, versao: "1.0", data: "2 de janeiro de 2027" }).replace(/\[\[([^"[\]]+)\]\]/g, "$1"));
   assert.equal((await troca(equipe, "legal", { ...pronto, versao: VERSAO_LEGAL })).status, 400);
   const r = await troca(equipe, "legal", pronto);
@@ -83,7 +84,7 @@ test("termos: versão nova pede novo aceite, vale no cadastro e não volta atrá
   assert.deepEqual([t.versao, t.falta, t.data], ["1.0", true, "2 de janeiro de 2027"]);
   const velho = await contaNova({ aceite: antiga }), novo = await contaNova({ aceite: "1.0" });
   assert.equal(velho.r.status, 400); assert.equal(novo.r.status, 200, JSON.stringify(novo.r.corpo));
-  assert.equal((await equipe.delete("/v1/equipe/conteudos/legal")).status, 422);
+  assert.equal((await voltar(equipe, "legal")).status, 422);
   assert.equal((await configAtual()).legal.versao, "1.0");
 });
 

@@ -15,7 +15,7 @@ test("cada texto é igual, letra por letra, na API e no front", semFront, () => 
 });
 /** 25/12/2026: o texto lia ABSENCE_UNDO e a regra se chama UNDO_ABSENCE. O prazo sumia da frase sem erro nenhum. */
 test("toda regra que o texto lê existe no front com o mesmo nome", semFront, () => {
-  const regras = readFileSync(new URL("../rules.js", FRONT), "utf8"), criadas = new Set(["SCORE", "ROLES", "FEE_EXAMPLE"]); // montadas pela tela
+  const regras = readFileSync(new URL("../rules.js", FRONT), "utf8"), criadas = new Set(["SCORE", "ROLES", "FEE_EXAMPLE", "FEE_NAME", "EXCEPTIONS"]); // montadas pela tela
   const lidas = new Set(arquivos(AQUI).flatMap((f) => { const t = readFileSync(new URL(f, AQUI), "utf8"); return [...t.matchAll(/\br\.([A-Z][A-Z_]+)/g), ...t.matchAll(/^ {2}([A-Z][A-Z_]+): \[/gm)].map((m) => m[1]); }));
   assert.ok(lidas.has("UNDO_ABSENCE") && lidas.size > 25);
   assert.deepEqual([...lidas].filter((n) => !criadas.has(n) && !new RegExp(`\\b${n}\\b`).test(regras)), []);

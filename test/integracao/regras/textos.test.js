@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import { VERSAO } from "../../../src/config/regras-texto/textos/meta.js";
-import { descer, limpar, modelos as M, navegador, novaEmpresa, novaEquipe, novoAutonomo, subir, trocarRegras } from "../../apoio/index.js";
+import { descer, limpar, modelos as M, navegador, novaEmpresa, novaEquipe, novoAutonomo, subir, trocarConteudo, trocarRegras } from "../../apoio/index.js";
 
 before(subir); after(descer); beforeEach(limpar);
 const config = async () => (await navegador().get("/v1/config")).corpo;
@@ -24,7 +24,7 @@ test("trocar a taxa não muda nenhum texto público e não pede novo aceite a ni
 test("texto publicado pela equipe aceita as {chaves}, conta as trocas só dali em diante e o painel continua mostrando as chaves", async () => {
   await trocarRegras({ CONFIRMA_DE_H: 10 }); const { n } = await novaEquipe();
   const atual = (await n.get("/v1/equipe/conteudos")).corpo.itens.find((i) => i.chave === "legal").valor; assert.match(JSON.stringify(atual), /\{confirmar_entre\}/);
-  const valor = JSON.parse(JSON.stringify({ ...atual, versao: "1.0" }).replace(/\[\[([^"[\]]+)\]\]/g, "$1")); const r = await n.put("/v1/equipe/conteudos/legal", { valor }); assert.equal(r.status, 200, JSON.stringify(r.corpo).slice(0, 300));
+  const valor = JSON.parse(JSON.stringify({ ...atual, versao: "1.0" }).replace(/\[\[([^"[\]]+)\]\]/g, "$1")); const r = await trocarConteudo(n, "legal", valor); assert.equal(r.status, 200, JSON.stringify(r.corpo).slice(0, 300));
   assert.equal((await config()).legal.versao, "1.0"); const v = await trocarRegras({ CANCELA_ATE_H: 4 }); const c = await config();
   assert.equal(c.legal.versao, `1.0.${v}`); assert.match(JSON.stringify(c.legal.textos), /até 4 horas antes do início/); assert.deepEqual(c.legal.mudancas.autonomo[0], ["Cancelar sem falta, antes do início", "Antes: 2 horas. Agora: 4 horas."]);
   assert.doesNotMatch(JSON.stringify(c.legal.mudancas), /Confirmação abre antes do início/);

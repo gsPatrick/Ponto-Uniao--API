@@ -16,15 +16,15 @@ async function pagarFatura(c, empresa, em, transaction) {
   if (c.centavos > f.totalCentavos) await anotarProblema("fatura-a-mais", c.id, { fatura: f.id, sobra: c.centavos - f.totalCentavos }, transaction);
   await f.update({ situacao: "paga", pagaEm: em, metodo: c.metodo }, { transaction });
   await Cobranca.update({ situacao: "cancelada" }, { where: { faturaId: f.id, situacao: "aberta" }, transaction });
-  await avisar({ empresa: empresa.id, unidade: f.unidadeId, permissao: "dinheiro", tipo: "evento", titulo: "Pagamento recebido", texto: `Fatura de ${nomeDoMes(f.competencia).toLowerCase()}.`, chave: `fatura-paga:${f.id}` }, transaction);
+  await avisar({ empresa: empresa.id, unidade: f.unidadeId, permissao: "dinheiro", modelo: "fatura-paga", dados: { mes: nomeDoMes(f.competencia).toLowerCase() }, chave: `fatura-paga:${f.id}` }, transaction);
   return liberarSePagou(empresa, transaction);
 }
-/** Entra o que chegou de verdade: a equipe pode ter visto outro valor na conta. */
+/** Entra na parte do saldo em que o pedido nasceu, porque é nessa conta que o dinheiro está. Entra o que chegou de verdade: a equipe pode ter visto outro valor na conta. */
 export async function porSaldo(c, empresa, transaction) {
   const centavos = c.recebidoCentavos ?? c.centavos;
   // Ninguém mais entra nesta empresa: a equipe devolve o dinheiro por fora.
   if (empresa.situacao === "encerrada") return anotarProblema("recarga-de-encerrada", c.id, { empresa: empresa.id, centavos }, transaction);
-  await lancar({ unidadeId: c.unidadeId, tipo: "recarga", centavos, por: c.pedidaPorNome, texto: FORMA[c.metodo], chave: `recarga:${c.id}` }, transaction);
+  await lancar({ unidadeId: c.unidadeId, tipo: "recarga", centavos, por: c.pedidaPorNome, texto: FORMA[c.metodo], chave: `recarga:${c.id}`, modo: c.modo }, transaction);
   await avisarRecargaConfirmada(c, transaction);
 }
 /** Pagamento atrasado, de um código já vencido ou cancelado, ainda é dinheiro que entrou: vale. */

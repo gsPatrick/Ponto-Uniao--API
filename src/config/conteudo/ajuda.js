@@ -15,8 +15,6 @@ export const NOVIDADES = {
   autonomo: ["Início com a missão do momento e a sua semana.", "Check-in e check-out com o código da loja.", "Menu do seu jeito, no computador e no celular.", "Preferências que escolhem quais missões aparecem.", "Pedidos de suporte com conversa e situação."],
   empresa: ["Linha do dia com cada missão no próprio horário.", "Horas confirmadas de toda a equipe em um toque.", "Unidades e gestores em um lugar só.", "Limite de gasto por mês.", "Pedidos de suporte com conversa e situação."],
 };
-/** Sem número de verdade ainda: `number` vazio faz as telas mostrarem o exemplo. */
-export const WHATSAPP = { number: "", sample: "(00) 00000-0000" };
 export const EMERGENCIA = [
   { id: "samu", name: "SAMU", text: "Acidente ou mal-estar.", number: "192" },
   { id: "bombeiros", name: "Bombeiros", text: "Fogo ou resgate.", number: "193" },
@@ -31,6 +29,5 @@ export const PEDIDOS_LGPD = [
   { id: "revisao", icon: "turn", name: "Rever uma decisão automática", tile: "Uma pessoa confere o que o sistema decidiu." },
   { id: "correcao", name: "Corrigir algo que não consigo mudar" },
 ];
-export const PRAZO_LGPD_DIAS = 15;
 /** Aplicativo mais antigo que a API ainda atende. Suba só quando uma mudança quebrar as telas antigas: elas pedem para atualizar. [EX] */
 export const APLICATIVO = { minima: "0.1.0" };

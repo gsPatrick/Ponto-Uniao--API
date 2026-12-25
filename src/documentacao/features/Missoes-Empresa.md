@@ -38,7 +38,9 @@ Depois de publicada, a missão segue a versão dela: tolerância, entrada anteci
 ### Taxa do Ponto União
 A empresa paga o valor das pessoas mais a taxa (`taxa_pct`, gravada na missão ao publicar). A conta é por pessoa e por missão, arredondada ao centavo, em `utils/taxa.js`. Devolução e cobrança a mais são a diferença entre dois custos, então o saldo fecha no centavo. Missão antiga tem taxa 0. A taxa aparece só para a empresa e a equipe, nunca para o autônomo.
 
-A prévia devolve `people` (valor das pessoas), `taxa` (porcentagem), `fee`, `total` e `resting`: quantas pessoas conhecidas estão no limite de missões seguidas nesta unidade. Elas não entram em `fits`.
+A prévia devolve `passaDoLimite` a todos. `limit` e `over` só vêm para quem tem `dinheiro` e cuida da empresa toda.
+
+Ela também devolve `people` (valor das pessoas), `taxa` (porcentagem), `fee`, `total` e `resting`: quantas pessoas conhecidas estão no limite de missões seguidas nesta unidade. Elas não entram em `fits`.
 
 Cada missão traz `taxa` e `opensOn`, o dia em que as pessoas passam a ver e reservar. Publicar antes desse dia é permitido.
 
@@ -54,8 +56,8 @@ A lista traz `itens`, `proximo`, `total`, `numeros` (vagas, reservas e valor de 
 |---|---|
 | `POST horas/confirmar` | |
 | `POST /:id/horas/confirmar` | `{ "pessoas": ["id"] }`, tudo ou nada |
-| `POST horas/informar` | `{ "from": "14:00", "to": "18:00" }` |
-| `POST horas/propor` | `{ "from", "to", "text" }`. Nunca além do combinado |
+| `POST horas/informar` | `{ "from": "14:00", "to": "18:00", "outDay"? }` |
+| `POST horas/propor` | `{ "from", "to", "text", "outDay"? }`. Nunca além do combinado |
 | `POST horarios/aceitar` | |
 | `POST` e `DELETE falta` | Suspende conforme `SUSPENSAO_DIAS`, na versão em que a pessoa reservou. A loja desfaz em até `FALTA_DESFAZER_H` (48 h) depois de marcar, na versão da reserva; a pessoa vem com `undoUntil`. Depois, `prazo-desfazer` |
 | `POST entrada` e `POST saida` | |
@@ -70,6 +72,26 @@ Todas devolvem a missão atualizada.
 Quem excluiu a conta continua nas missões como "Conta excluída", sem foto e com `gone: true`: não recebe nota, favorito nem bloqueio.
 
 O check-in feito sem internet vai para conferência antes de a pessoa sair. Aceitar ou mudar o horário só depois da hora de saída informada (`nao-terminou`).
+
+## Valor da hora e regras por função
+Quem decide o valor é a regra `VALOR_HORA_TIPO`, geral ou da função:
+
+| Tipo | O que vale | `pay` |
+|---|---|---|
+| `fixo` (padrão) | A tabela da função. `rate` é ignorado | `min` e `max` nulos |
+| `minimo` | A tabela é o piso. A empresa pode pagar mais, até o teto | `min` é o valor da tabela |
+| `sugerido` | A empresa escolhe, entre `VALOR_HORA_PISO` e `VALOR_HORA_TETO` | `min` e `max` das regras |
+
+- `POST /previa` e `POST /` aceitam `rate`, em reais, com até duas casas, **antes do adicional**. Sem ele, vale a tabela. O adicional soma por cima e não conta para o teto.
+- A prévia devolve `pay: { rate, kind, table, min, max }` e, se o valor não serve, `errors.valor`.
+- Valor fora do que a regra permite: `valor-da-hora` (422), `campo: "rate"`, com `pay`. Regra trocada com a tela aberta: `regra-mudou` (409), também com `pay`.
+- A missão guarda `valor_base_centavos` e a versão. Mudar lugares ou recado usa os dela. Só a empresa recebe `baseRate` e `rateKind`.
+- Modelo e "Repetir a última" trazem `pay` com `was`, `changed` e `note`: o valor daquela vez e o aviso, se mudou.
+
+Cada função pode ter regra própria. Quem lê regra com uma missão em mãos usa `daFuncao(valores, funcao)` ou `regrasDe(versao, funcao)`; em SQL, `regraSql(regra, coluna, colunaDaFuncao)`. `test/unidade/regra-por-funcao.test.js` reprova a leitura direta.
+
+## Missão que passa de 24 horas
+Com a hora extra, "08:00 às 09:00" pode ser 1 ou 25 horas. Só nesse caso a resposta é `dia-da-saida` (422), `campo: "outDay"`. `horas/informar`, `horas/propor`, `POST /missoes/:id/horarios` e a decisão da equipe aceitam `outDay: "2026-12-26"`. O `issue` e a `offer` devolvem o dia quando a missão pode chegar a 24 horas.
 
 ## Modelos (`/api/v1/empresa/modelos`)
 
@@ -108,8 +130,9 @@ A equipe suspeitou de um documento da empresa. O alerta guarda `empresa_id`, e a
 
 ## Procurador sem procuração
 
-Quem abriu a conta com procuração (`gestores.vinculo = 'procurador'`) só publica e só aumenta lugares com ela aprovada. Sócio, convidado e vínculo vazio não dependem dela.
+Quem abriu a conta com procuração (`gestores.vinculo = 'procurador'`) só publica e só aumenta lugares com ela aprovada. Sócio e vínculo vazio não dependem dela.
 
+- **Convidado:** também espera, se a empresa teve procurador e não tem sócio validado. Validado é o sócio que está na empresa, com a conta em uso e o contrato social aprovado. O procurador que saiu ainda conta: ele não se livra da regra tirando a si mesmo. O texto diz que a empresa precisa enviar a procuração.
 - **Vale:** aprovada pela equipe, também a que foi aprovada junto com o cadastro. **Não vale:** faltando, em análise, recusada, pedida de novo (é assim que a equipe trata a vencida) ou com alerta.
 - **Trava** com 422 `sem-procuracao`, `doc` e `estado`: `falta`, `analise` ou `suporte`. O texto diz o que fazer. Na prévia, `errors.conta`. Na base, `settings.semProcuracao`: `{ estado, texto }` ou nulo, para a pessoa que entrou.
 - **Continua:** missões no ar, presença, horas, recarga, cancelar, menos lugares e suporte.
@@ -118,7 +141,7 @@ Quem abriu a conta com procuração (`gestores.vinculo = 'procurador'`) só publ
 
 ## Erros comuns
 
-`empresa-bloqueada`, `empresa-encerrando`, `sem-permissao` (403) · `nao-existe` (404) · `chave-repetida`, `regra-mudou`, `valor-diferente` (409) · `conta-em-verificacao`, `sem-procuracao`, `saldo-insuficiente`, `horario`, `vagas`, `ja-comecou`, `missao-cancelada`, `situacao`, `nao-comecou`, `atraso-avisado`, `nao-terminou`, `fora-da-hora`, `extra-pedida`, `extra-demais`, `sem-disponibilidade`, `prazo-desfazer`, `ja-avaliou`, `bloqueada`, `codigo-encerrado`, `ja-decidido`, `missao-aberta`, `conta-excluida`, `modelos-demais` (422).
+`empresa-bloqueada`, `empresa-encerrando`, `sem-permissao` (403) · `nao-existe` (404) · `chave-repetida`, `regra-mudou`, `valor-diferente` (409) · `conta-em-verificacao`, `sem-procuracao`, `saldo-insuficiente`, `valor-da-hora`, `horario`, `dia-da-saida`, `vagas`, `ja-comecou`, `missao-cancelada`, `situacao`, `nao-comecou`, `atraso-avisado`, `nao-terminou`, `fora-da-hora`, `extra-pedida`, `extra-demais`, `sem-disponibilidade`, `prazo-desfazer`, `ja-avaliou`, `bloqueada`, `codigo-encerrado`, `ja-decidido`, `missao-aberta`, `conta-excluida`, `modelos-demais` (422).
 
 ## Números do Início
 

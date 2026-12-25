@@ -1,6 +1,7 @@
 import { Auditoria, Empresa, sequelize } from "../../models/index.js";
 import { paraCentavos } from "../../utils/horas.js";
 import { mudou } from "../avisos/avisar.service.js";
+import { escolher } from "../conteudo/listas.service.js";
 import { verCobranca, verDados } from "./empresa-base.service.js";
 
 /**
@@ -15,9 +16,10 @@ export const comEmpresa = (req, acao, fn) => sequelize.transaction(async (transa
   return resposta;
 });
 const salvar = (acao, ver, preparar = (v) => v) => (req, mudancas) => comEmpresa(req, acao, async (empresa, transaction) => {
-  await empresa.update(preparar(mudancas), { transaction });
-  return { resposta: ver(empresa), detalhe: { campos: Object.keys(mudancas) } };
+  await empresa.update(await preparar(mudancas, empresa, transaction), { transaction });
+  return { resposta: ver(empresa, req.gestor), detalhe: { campos: Object.keys(mudancas) } };
 });
-export const salvarDados = salvar("empresa.dados", verDados);
+/** O tipo de negócio é uma lista do painel. O que a empresa já tinha continua valendo, mesmo desligado. */
+export const salvarDados = salvar("empresa.dados", verDados, async (m, empresa, transaction) => (m.segmento === undefined ? m : { ...m, segmento: (await escolher("opcoes", "segmentos", m.segmento, { campo: "segmento", erro: "Escolha um dos tipos.", atual: empresa.segmento }, transaction)).id }));
 /** O modo novo vale para as próximas missões; as publicadas já guardam se foram pagas antes. */
 export const salvarCobranca = salvar("empresa.cobranca", verCobranca, ({ limite, ...m }) => ({ ...m, ...(limite !== undefined && { limiteCentavos: paraCentavos(Number(limite)) }) }));

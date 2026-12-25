@@ -19,7 +19,7 @@ test("justificativa recusada: o motivo fica na suspensão até a pessoa explicar
   const s = await Suspensao.create({ contaId: a.conta.id, participacaoId: (await parte(m, a)).id, desde: hoje, ate: somarDias(hoje, 3) });
   await a.n.put(`${S}/justificativa`, { reason: "saude", text: "Fui ao médico." });
   const r = await eq.n.post(`/v1/equipe/missoes/suspensoes/${s.id}/decisao`, { decisao: "negar", motivo }); assert.equal(r.status, 200, JSON.stringify(r.corpo));
-  const denied = { reason: "saude", text: "Fui ao médico.", on: hoje, motivo, em: hoje };
+  const denied = { reason: "saude", nome: "Problema de saúde", text: "Fui ao médico.", on: hoje, motivo, em: hoje };
   assert.deepEqual((await a.n.get(S)).corpo.pause.denied, denied); const { pause } = (await a.n.get(B)).corpo; assert.equal(pause.appeal, null); assert.deepEqual(pause.denied, denied);
   const nova = await a.n.put(`${S}/justificativa`, { reason: "erro", text: "Eu estava lá." }); assert.equal(nova.corpo.pause.appeal.reason, "erro"); assert(!("denied" in nova.corpo.pause));
 });
@@ -47,4 +47,11 @@ test("cada missão traz o instante do começo, e a base diz se o CEP foi localiz
   const { empresa, unidade, a } = await cena(); const m = await novaMissao({ empresa, unidade, emHoras: 20 });
   const antes = (await a.n.get(B)).corpo; assert.equal(antes.missions[0].startsAt, m.inicioEm.toISOString()); assert.equal(antes.settings.cepLocalizado, false); assert.equal(antes.missions[0].km, null);
   await a.autonomo.update({ latitude: -23.55, longitude: -46.63 }); assert.equal((await a.n.get(B)).corpo.settings.cepLocalizado, true);
+});
+/** O que é recebido e o que está a caminho têm sempre estes nomes, também na conta nova. */
+test("dinheiro recebido e a caminho vêm separados nas quatro telas de Ganhos", async () => {
+  const a = await novoAutonomo(), ver = async (r) => (await a.n.get(`/v1/autonomo/${r}`)).corpo, zero = { total: 0, n: 0 };
+  const [resumo, gastos, analise, extrato] = [await ver("ganhos"), await ver("gastos"), await ver("ganhos/analise"), await ver("ganhos/extrato")];
+  assert.deepEqual([resumo.received, resumo.sending], [zero, zero]); assert.deepEqual([gastos.recebido, gastos.aCaminho], [0, zero]);
+  assert.deepEqual([analise.total, analise.aCaminho], [0, zero]); assert.deepEqual([extrato.soma, extrato.total, extrato.aCaminho], [0, 0, zero]);
 });

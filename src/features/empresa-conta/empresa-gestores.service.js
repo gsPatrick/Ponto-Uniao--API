@@ -3,6 +3,7 @@ import { Gestor } from "../../models/index.js";
 import { conflito, invalido, naoExiste, naoPermitido } from "../../utils/app-error.js";
 import { agora } from "../../utils/relogio.js";
 import { encerrarTodas } from "../acesso/sessao.service.js";
+import { travarUnidades } from "../alertas/alertas.service.js";
 import { exigirSenha } from "../conta/seguranca.service.js";
 import { enviarConvite, novoConvite } from "../convites/convites-criar.service.js";
 import { regrasAgora } from "../regras/regras-ler.service.js";
@@ -89,6 +90,7 @@ export async function removerGestor(req, id, senha) {
     // Aceitou o convite enquanto a tela estava aberta: agora é remoção, e precisa da senha.
     if (g.aceitoEm && !alvo.aceitoEm) throw conflito("ja-entrou", "Esta pessoa acabou de entrar. Atualize e tente de novo.");
     if (g.papel === "dono") await exigirOutroDono(empresa.id, id, transaction);
+    if (g.vinculo === "socio") await travarUnidades(empresa.id, transaction); // sem ele, os convidados podem depender da procuração
     await g.update({ removidoEm: agora() }, { transaction });
     if (g.contaId) await encerrarTodas(g.contaId, { transaction });
     return { alvo: id, detalhe: { papel: g.papel, convite: !g.aceitoEm, ...(id === req.gestor.id && { proprio: true }) } };

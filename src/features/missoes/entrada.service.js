@@ -11,7 +11,7 @@ import { ondeEstava } from "./onde-estava.service.js";
 /** A loja marcou falta antes de o registro feito sem internet chegar. A falta fica, mas a prova também, e a loja é avisada. */
 async function depoisDaFalta(quem, m, p, detalhe, transaction) {
   await Historico.create({ participacaoId: p.id, de: "falta", para: "falta", por: quem.conta.id, acao: "entrada-depois-da-falta", detalhe, informadoEm: quem.feito.informado, em: agora() }, { transaction });
-  await avisarLoja(m, { titulo: `${quem.autonomo.nome} fez check-in sem internet`, resto: "O registro chegou depois da falta. Confira.", chave: `entrada-falta:${p.id}` }, transaction);
+  await avisarLoja(m, { modelo: "check-in-atrasado", dados: { pessoa: quem.autonomo.nome }, chave: `entrada-falta:${p.id}` }, transaction);
 }
 export async function entrar(quem, id, { code, manual, posicao }) {
   const { conta, autonomo, feito } = quem;
@@ -30,13 +30,13 @@ export async function entrar(quem, id, { code, manual, posicao }) {
 
     if (certo && !feito.foraDoPrazo && naJanela(feito.em)) {
       await mudar(p, { situacao: "presente", entradaEm: feito.em, manual: !!manual }, { por: conta.id, acao: "entrou", feito, detalhe }, transaction);
-      await avisarLoja(m, { tipo: "chegou", titulo: `${autonomo.nome} chegou`, chave: `chegou:${p.id}` }, transaction);
+      await avisarLoja(m, { modelo: "chegou", dados: { pessoa: autonomo.nome }, chave: `chegou:${p.id}` }, transaction);
       return;
     }
     // Aqui só chega o que veio da fila. A hora do celular entra como informada, e a loja confere.
     const de = [feito.em, feito.informado].find((t) => t && naJanela(t) && !(feito.foraDoPrazo && t === feito.em)) ?? m.inicioEm;
     const acerto = novoAcerto(m, p, { kind: "entrada", de, ate: fim, reason: certo ? "celular" : "codigo", text: "Check-in feito sem internet." });
     const h = await mudar(p, { situacao: "analise", entradaEm: de, manual: !!manual, acerto }, { por: conta.id, acao: SOZINHO.entrada, feito, detalhe }, transaction);
-    await avisarLoja(m, { tipo: "horas", permissao: "horas", titulo: "Confira os horários informados", chave: `acerto:${h.id}` }, transaction);
+    await avisarLoja(m, { modelo: "horarios-informados", permissao: "horas", chave: `acerto:${h.id}` }, transaction);
   });
 }

@@ -4,9 +4,11 @@ import { after, before, beforeEach, test } from "node:test";
 import { concluirCadastro } from "../../../src/features/cadastro/cadastro-concluir.service.js";
 import { regrasAgora } from "../../../src/features/regras/regras.service.js";
 import { lancar } from "../../../src/features/saldo/saldo-lancar.service.js";
+import { VERSAO_LEGAL } from "../../../src/config/regras.js";
+import { guardarSenha } from "../../../src/utils/cripto.js";
 import { agora } from "../../../src/utils/relogio.js";
 import { diaEm, somarDias } from "../../../src/utils/tempo.js";
-import { descer, limpar, modelos as M, novaEmpresa, novaEquipe, novaMissao, novoAutonomo, novoGestor, subir, trocarRegras } from "../../apoio/index.js";
+import { descer, limpar, modelos as M, navegador, novaEmpresa, novaEquipe, novaMissao, novoAutonomo, novoGestor, SENHA, subir, trocarRegras } from "../../apoio/index.js";
 
 before(subir); after(descer); beforeEach(limpar);
 const BASE = "/v1/empresa/missoes", P = "procuracao";
@@ -42,10 +44,30 @@ test("suspeita na procuração: a verificação fala mais alto, e com a regra de
   assert.equal((await M.Evento.findOne({ where: { titulo: "Verificação concluída" } })).texto, "A conta da empresa foi conferida.", "não promete publicar");
   const { valores } = await regrasAgora(); await trocarRegras({ ...valores, FRAUDE_BLOQUEIA_EMPRESA: false }); const d = await cena(); await d.analise(); await d.decidir({ decisao: "recusar", recusa: "suspeita", nota }); await d.travado("suporte", /Fale com o suporte/);
 });
-test("só o procurador: sócio, convidado de qualquer papel e quem a equipe não sabe publicam", async () => {
-  const c = await cena({ cadastro: false }), outros = [await novoGestor(c.empresa, "dono"), await novoGestor(c.empresa, "gerente"), await novoGestor(c.empresa, "dono"), await novoGestor(c.empresa, "dono")];
+const contrato = (c) => arquivo(c.conta, "contrato");
+test("com sócio validado, só o procurador espera: sócio, convidado de qualquer papel e quem a equipe não sabe publicam", async () => {
+  const c = await cena({ cadastro: false }), outros = [await novoGestor(c.empresa, "dono"), await novoGestor(c.empresa, "gerente"), await novoGestor(c.empresa, "dono"), await novoGestor(c.empresa, "dono")]; await contrato(c);
   await outros[2].gestor.update({ vinculo: "socio" }); await outros[3].gestor.update({ vinculo: "" }); for (const o of outros) await c.livre(o); await c.travado("falta", /envie/);
   await c.gestor.update({ papel: "gerente" }); await c.travado("falta", /Peça ao Responsável/);
+});
+/** Decisão do dono, 25/12/2026: senão o procurador convidava alguém, ou o próprio segundo e-mail, e publicava. */
+test("empresa só com procurador: convidados de antes e de depois também esperam, e a equipe ao aprovar libera todos", async () => {
+  const c = await cena({ cadastro: false }), dono = await novoGestor(c.empresa, "dono"), gerente = await novoGestor(c.empresa, "gerente"), semVinculo = await novoGestor(c.empresa, "gerente"); await semVinculo.gestor.update({ vinculo: "" }); await contrato(c);
+  const { link } = ok(await c.n.post("/v1/empresa/gestores", { nome: "Rui Prado", email: "segundo-email@exemplo.com", papel: "gerente", unidade: "" }), 201), n = navegador(), aceito = await n.post(`/v1/convites/${new URL(link).searchParams.get("g")}/aceitar`, { nome: "Rui Prado", senha: SENHA, aceite: VERSAO_LEGAL }); assert.ok(aceito.status < 300, JSON.stringify(aceito.corpo)); const novo = { n, conta: await M.Conta.findOne({ where: { email: "segundo-email@exemplo.com" } }) };
+  await c.travado("falta", /a empresa precisa enviar a procuração em Documentos/, dono); for (const q of [gerente, novo]) await c.travado("falta", /a empresa precisa enviar a procuração\. Peça ao Responsável/, q); await c.livre(semVinculo);
+  ok(await c.n.patch(`/v1/empresa/gestores/${gerente.gestor.id}`, { papel: "dono" })); await c.travado("falta", /precisa enviar/, gerente); ok(await c.n.patch(`/v1/empresa/gestores/${dono.gestor.id}`, { papel: "gerente" })); await c.travado("falta", /Peça ao Responsável/, dono);
+  await c.analise(); await c.travado("analise", /está em análise/, novo); await c.decidir({ decisao: "aprovar" }); for (const q of [c, dono, gerente, novo]) await c.livre(q);
+});
+test("o procurador que sai não solta os convidados; o sócio solta, só com o contrato aprovado e enquanto está na empresa", async () => {
+  const c = await cena({ cadastro: false }), convidado = await novoGestor(c.empresa, "dono"), socio = await novoGestor(c.empresa, "dono"); await convidado.conta.update({ senhaHash: await guardarSenha(SENHA) });
+  ok(await convidado.n.delete(`/v1/empresa/gestores/${c.gestor.id}`, { senha: SENHA }), 204); await c.travado("falta", /precisa enviar/, convidado);
+  const motivo = "Consta como sócio no contrato."; ok(await c.eq.n.put(`/v1/equipe/gestores/${socio.gestor.id}/vinculo`, { vinculo: "socio", motivo })); await c.travado("falta", /precisa enviar/, convidado); await c.livre(socio);
+  await arquivo(convidado.conta, "contrato"); await c.livre(convidado); ok(await c.eq.n.post(`/v1/equipe/contas/${convidado.conta.id}/documentos`, { documento: "contrato-social", motivo: "A versão é antiga." })); await c.travado("falta", /precisa enviar/, convidado);
+  await M.Documento.destroy({ where: { tipo: "contrato-social" } }); await c.livre(convidado); ok(await convidado.n.delete(`/v1/empresa/gestores/${socio.gestor.id}`, { senha: SENHA }), 204); await c.travado("falta", /precisa enviar/, convidado);
+  await socio.gestor.update({ removidoEm: null }); await socio.conta.update({ exclusaoPedidaEm: agora() }); await c.travado("falta", /precisa enviar/, convidado);
+});
+test("empresa aberta por sócio: se ele sai, os convidados continuam publicando", async () => {
+  const c = await cena({ cadastro: false }), convidado = await novoGestor(c.empresa, "dono"); await c.gestor.update({ vinculo: "socio", removidoEm: agora() }); await c.livre(convidado);
 });
 test("o que já existe continua: presença, horas, recarga, cancelamento e suporte", async () => {
   const c = await cena({ cadastro: false }), [a, b, d] = [await novoAutonomo(), await novoAutonomo(), await novoAutonomo()], nova = (x) => novaMissao({ empresa: c.empresa, unidade: c.u, ...x });

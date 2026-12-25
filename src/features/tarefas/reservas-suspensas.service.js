@@ -7,10 +7,7 @@ import { travarFaltas } from "../empresa-missoes/suspensao-da-falta.service.js";
 import { tirarDaMissao } from "../missoes/tirar-da-missao.service.js";
 import { CAIU, comMissao } from "../participacao/participacao.service.js";
 
-const avisos = (p) => ({
-  pessoa: ["Sua reserva caiu", "Com a falta, as suas reservas são desfeitas. Esta não conta como outra falta."],
-  loja: [`A reserva de ${p.autonomo?.nome ?? "uma pessoa"} caiu`, "O lugar voltou para a lista de missões."],
-});
+const AVISOS = { pessoa: "reserva-caiu", loja: "reserva-caiu-loja" };
 const derrubar = (id) => comMissao(id, async (m, transaction) => {
   if (m.canceladaEm || m.inicioEm <= agora()) return;
   const reservas = m.participacoes.filter((p) => ["reservada", "confirmada"].includes(p.situacao));
@@ -18,10 +15,10 @@ const derrubar = (id) => comMissao(id, async (m, transaction) => {
   for (const conta of reservas.map((p) => p.contaId).sort()) await travarFaltas(conta, transaction);
   // Entre a busca e a trava, a loja pode ter desfeito a falta.
   const suspensas = new Set((await Suspensao.findAll({ where: { contaId: reservas.map((p) => p.contaId), motivo: "falta", encerradaEm: null, fimEm: { [Op.gt]: agora() } }, attributes: ["contaId"], transaction })).map((s) => s.contaId));
-  await tirarDaMissao(m, reservas.filter((p) => suspensas.has(p.contaId)), { origem: CAIU, acao: "suspensao", avisos }, transaction);
+  await tirarDaMissao(m, reservas.filter((p) => suspensas.has(p.contaId)), { origem: CAIU, acao: "suspensao", avisos: AVISOS }, transaction);
 });
 export async function derrubarReservas() {
-  const missoes = await sequelize.query(`SELECT DISTINCT m.id FROM participacoes p JOIN missoes m ON m.id = p.missao_id JOIN suspensoes s ON s.conta_id = p.conta_id
-    WHERE p.situacao IN ('reservada','confirmada') AND m.cancelada_em IS NULL AND m.inicio_em > :agora AND s.motivo = 'falta' AND s.encerrada_em IS NULL AND s.fim_em > :agora`, { replacements: { agora: agora() }, type: QueryTypes.SELECT });
-  return cadaUm(missoes, ({ id }) => derrubar(id));
+  const missoes = await sequelize.query(`SELECT m.id FROM participacoes p JOIN missoes m ON m.id = p.missao_id JOIN suspensoes s ON s.conta_id = p.conta_id
+    WHERE p.situacao IN ('reservada','confirmada') AND m.cancelada_em IS NULL AND m.inicio_em > :agora AND s.motivo = 'falta' AND s.encerrada_em IS NULL AND s.fim_em > :agora GROUP BY m.id ORDER BY m.inicio_em, m.id`, { replacements: { agora: agora() }, type: QueryTypes.SELECT });
+  return cadaUm(missoes, ({ id }) => derrubar(id), { segundos: 20 });
 }

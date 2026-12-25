@@ -1,0 +1,161 @@
+{
+ "comunidade": {
+  "publicacaoPassaAntes": true,
+  "comentarioPassaAntes": false,
+  "comFoto": true,
+  "missoesParaPublicar": 0,
+  "suspensa": "ler",
+  "verificacao": "ler",
+  "desativada": "ler",
+  "limites": {
+   "nome": 30,
+   "lugar": 40,
+   "apresentacao": 160,
+   "publicacao": 500,
+   "comentario": 300,
+   "publicacoesPorDia": 5,
+   "comentariosPorDia": 50,
+   "denunciasParaEsconder": 3
+  },
+  "assuntos": [
+   {
+    "id": "conversa",
+    "nome": "Conversa",
+    "ligado": true
+   },
+   {
+    "id": "chegada",
+    "nome": "Chegada",
+    "ligado": true
+   },
+   {
+    "id": "trabalho",
+    "nome": "No trabalho",
+    "ligado": true
+   },
+   {
+    "id": "dinheiro",
+    "nome": "Dinheiro",
+    "ligado": true
+   },
+   {
+    "id": "cuidado",
+    "nome": "Cuidado",
+    "ligado": true
+   }
+  ],
+  "reacoes": [
+   {
+    "id": "gostei",
+    "nome": "Gostei",
+    "ligado": true
+   },
+   {
+    "id": "ajudou",
+    "nome": "Ajudou",
+    "ligado": true
+   },
+   {
+    "id": "tambem",
+    "nome": "Eu também",
+    "ligado": true
+   }
+  ],
+  "motivos": [
+   {
+    "id": "ofensa",
+    "nome": "Ofende ou ameaça alguém",
+    "ligado": true
+   },
+   {
+    "id": "dados",
+    "nome": "Mostra dados de alguém",
+    "ligado": true
+   },
+   {
+    "id": "mentira",
+    "nome": "Conta algo que não é verdade",
+    "ligado": true
+   },
+   {
+    "id": "propaganda",
+    "nome": "Propaganda ou venda",
+    "ligado": true
+   },
+   {
+    "id": "improprio",
+    "nome": "Foto ou texto impróprio",
+    "ligado": true
+   },
+   {
+    "id": "outro",
+    "nome": "Outro motivo",
+    "ligado": true
+   }
+  ],
+  "aviso": "Quem trabalha pelo Ponto União vai ver o que você escolher mostrar. As empresas não veem. Seu CPF, telefone, e-mail, Pix, ganhos e as lojas onde você trabalha nunca aparecem.",
+  "combinado": [
+   "Trate todo mundo com respeito.",
+   "Não coloque telefone, documento nem o nome de outra pessoa.",
+   "Não conte segredos nem dados das lojas."
+  ]
+ },
+ "avisos": {
+  "comunidade-publicada": {
+   "titulo": "Sua publicação está na Comunidade",
+   "texto": "Quem trabalha pelo Ponto União já pode ver.",
+   "botao": "Ver",
+   "sino": true,
+   "celular": true,
+   "email": true
+  },
+  "comunidade-retirada": {
+   "titulo": "Uma mensagem sua saiu da Comunidade",
+   "texto": "Veja o motivo na Comunidade. Se não concordar, peça para a equipe olhar de novo.",
+   "botao": "Ver",
+   "sino": true,
+   "celular": true,
+   "email": true
+  },
+  "comunidade-voltou": {
+   "titulo": "Sua mensagem voltou para a Comunidade",
+   "texto": "A equipe olhou de novo. Quem trabalha pelo Ponto União já pode ver.",
+   "botao": "Ver",
+   "sino": true,
+   "celular": true,
+   "email": true
+  },
+  "comunidade-contestacao": {
+   "titulo": "A equipe olhou de novo",
+   "texto": "A decisão foi mantida. Veja a resposta na Comunidade.",
+   "botao": "Ver",
+   "sino": true,
+   "celular": true,
+   "email": true
+  },
+  "comunidade-parada": {
+   "titulo": "Por enquanto, você só pode ler a Comunidade",
+   "texto": "Veja o motivo na Comunidade. O resto do aplicativo continua igual.",
+   "botao": "Ver",
+   "sino": true,
+   "celular": true,
+   "email": true
+  },
+  "comunidade-liberada": {
+   "titulo": "Você já pode publicar na Comunidade",
+   "texto": "Seu perfil voltou a aparecer.",
+   "botao": "Ver",
+   "sino": true,
+   "celular": true,
+   "email": true
+  },
+  "comunidade-comentou": {
+   "titulo": "Comentaram na sua publicação",
+   "texto": "Abra a Comunidade para ler.",
+   "botao": "Ver",
+   "sino": true,
+   "celular": true,
+   "email": true
+  }
+ }
+}

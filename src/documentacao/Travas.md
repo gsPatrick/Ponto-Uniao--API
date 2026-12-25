@@ -11,7 +11,7 @@ Quem muda uma missão trava a missão, depois a unidade, e não trava a empresa.
 | Publicar missão | `LOCK.SHARE` | Unidade com `lock: true` |
 | Bloquear, desativar, reativar, encerrar, dívida, dados, gestores | `LOCK.NO_KEY_UPDATE` | Unidades, por id, quando precisar |
 | Suspeita em documento da empresa | `LOCK.NO_KEY_UPDATE` | Todas as unidades, por id |
-| Recusar, pedir outra ou trocar a procuração; mudar o vínculo | `LOCK.NO_KEY_UPDATE` | Todas as unidades, por id |
+| Recusar, pedir outra ou trocar a procuração ou o contrato social; mudar o vínculo; o sócio que sai | `LOCK.NO_KEY_UPDATE` | Todas as unidades, por id |
 | Saldo, recarga, cobrança, fatura, contestação | `LOCK.NO_KEY_UPDATE` | Unidade, cobrança ou fatura |
 | Mudar uma missão: lugares, presença, cancelar | não trava | Missão, depois unidade |
 

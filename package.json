@@ -13,6 +13,7 @@
     "migrate": "node scripts/migrate.js",
     "migrate:undo": "node scripts/migrate.js down",
     "equipe:criar": "node scripts/criar-equipe.js",
+    "equipe:dono": "node scripts/definir-dono.js",
     "emails": "node scripts/previa-emails.js",
     "email:teste": "node scripts/testar-email.js",
     "arquivos:teste": "node scripts/testar-arquivos.js",

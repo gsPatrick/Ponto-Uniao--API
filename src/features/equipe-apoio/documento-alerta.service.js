@@ -8,8 +8,8 @@ import { anotarParaApagar, soltar as soltarArquivos } from "../arquivos/arquivos
 import { avisar } from "../avisos/avisar.service.js";
 
 export const VALE = { situacao: "ok", pedido: false, ate: null, anteriores: [] };
-export const VOLTOU = { titulo: "O arquivo novo não foi aceito", texto: "O documento que já estava aprovado voltou a valer." };
-export const APROVADO = { titulo: "Documento aprovado", texto: "Você não precisa fazer mais nada." };
+export const VOLTOU = { modelo: "documento-voltou" };
+export const APROVADO = { modelo: "documento-aprovado" };
 /** Enquanto há alerta aberto ou confirmado, este documento não recebe outro envio: o arquivo sob suspeita precisa continuar guardado. */
 export const sobAlerta = async (documentoId, transaction) => (await Alerta.count({ where: { origem: "documento", alvo: documentoId, situacao: { [Op.ne]: "limpo" } }, transaction })) > 0;
 /**
@@ -37,7 +37,7 @@ export async function aceitarDocumento(equipe, alerta, _, ip, transaction) {
   await d.update({ ...VALE, motivo: "", aprovadoEm: agora(), decididoPor: equipe.id }, { transaction });
   await largar(d, saem, transaction);
   await anotar(equipe, d, "documento.aprovar", {}, ip, transaction);
-  await avisar({ conta: d.contaId, tipo: "evento", ...APROVADO }, transaction);
+  await avisar({ conta: d.contaId, ...APROVADO }, transaction);
 }
 /** Sem suspeita, mas não aceito: o aprovado de antes volta a valer. Sem ele, a pessoa pode enviar de novo. */
 export async function soltarDocumento(equipe, alerta, _, ip, transaction) {
@@ -47,5 +47,5 @@ export async function soltarDocumento(equipe, alerta, _, ip, transaction) {
   await d.update({ ...(volta ? { ...VALE, ...volta, motivo: "Este arquivo não foi aceito. Se quiser, envie outro." } : { motivo: "Este arquivo não foi aceito. Envie outro, com tudo legível." }), decididoPor: equipe.id }, { transaction });
   if (volta && suspeito) await largar(d, [suspeito], transaction);
   await anotar(equipe, d, "documento.soltar", { voltou: !!volta }, ip, transaction);
-  await avisar({ conta: d.contaId, tipo: "evento", ...(volta ? VOLTOU : { titulo: "Precisamos de outro envio", texto: "Veja como enviar em Documentos." }) }, transaction);
+  await avisar({ conta: d.contaId, ...(volta ? VOLTOU : { modelo: "documento-outro" }) }, transaction);
 }

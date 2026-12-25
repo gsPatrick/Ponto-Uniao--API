@@ -20,6 +20,7 @@ Para aprovar cadastros é preciso uma conta da equipe:
 
 ```bash
 npm run equipe:criar -- pessoa@exemplo.com
+npm run equipe:dono -- pessoa@exemplo.com   # só para quem vai cuidar do gateway de pagamento
 ```
 
 A senha é pedida na hora e não aparece na tela. A equipe sempre entra com código.

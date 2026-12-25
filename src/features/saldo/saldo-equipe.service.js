@@ -17,7 +17,7 @@ const naUnidade = (id, fn) => sequelize.transaction(async (transaction) => {
   return fn(empresa, transaction);
 });
 const resposta = async (m, transaction) => ({ id: m.id, unidade: m.unidadeId, valor: reais(m.centavos), motivo: m.detalhe, em: m.em, saldo: reais(await saldoDe(m.unidadeId, transaction)) });
-const avisarEmpresa = (empresa, unidadeId, titulo, texto, chave, transaction) => avisar({ empresa: empresa.id, unidade: unidadeId, permissao: "dinheiro", tipo: "recarga", titulo, texto, chave }, transaction);
+const avisarEmpresa = (empresa, unidadeId, modelo, chave, transaction) => avisar({ empresa: empresa.id, unidade: unidadeId, permissao: "dinheiro", modelo, chave }, transaction);
 /** O mesmo pedido outra vez devolve o que já foi feito. Com outros dados, é engano: avisa em vez de calar. */
 async function jaFeito(chave, centavos, unidadeId, transaction) {
   const m = await Movimento.findOne({ where: { chave }, transaction });
@@ -25,7 +25,7 @@ async function jaFeito(chave, centavos, unidadeId, transaction) {
   return m;
 }
 
-/** `valor` em reais. `motivo` a empresa vê; `nota` fica só para a equipe. */
+/** `valor` em reais. `motivo` a empresa vê; `nota` fica só para a equipe. Entra na parte manual: este dinheiro está na conta da equipe, e não no gateway. */
 export const adicionarSaldo = (equipe, { unidadeId, valor, motivo, nota = "" }, chaveDeRepeticao, ip) => naUnidade(unidadeId, async (empresa, transaction) => {
   const [chave, centavos] = [`equipe:${chaveDeRepeticao}`, paraCentavos(valor)];
   if (centavos <= 0) throw naoPermitido("valor", "Digite um valor maior que zero.", { campo: "valor" });
@@ -34,7 +34,7 @@ export const adicionarSaldo = (equipe, { unidadeId, valor, motivo, nota = "" }, 
   await lancar({ unidadeId, tipo: "recarga", centavos, por: QUEM, texto: "Saldo adicionado", detalhe: motivo, chave }, transaction);
   const m = await Movimento.findOne({ where: { chave }, transaction });
   await Auditoria.create({ contaId: equipe.id, acao: "saldo.adicionar", alvo: m.id, detalhe: { empresa: empresa.id, unidade: unidadeId, centavos, motivo, nota }, ip, em: agora() }, { transaction });
-  await avisarEmpresa(empresa, unidadeId, "Saldo adicionado", "O Ponto União adicionou saldo. Toque para ver.", `saldo-equipe:${m.id}`, transaction);
+  await avisarEmpresa(empresa, unidadeId, "saldo-adicionado", `saldo-equipe:${m.id}`, transaction);
   return resposta(m, transaction);
 });
 
@@ -52,12 +52,12 @@ export async function corrigirSaldo(equipe, movimentoId, { valor, motivo, nota =
     const antes = await jaFeito(chave, -centavos, null, transaction);
     if (antes) return resposta(antes, transaction);
     if (centavos <= 0 || centavos > alvo.centavos - tirado) throw naoPermitido("valor", tirado >= alvo.centavos ? "Esta entrada já foi toda corrigida." : `Dá para corrigir até ${emReais(alvo.centavos - tirado)}.`, { campo: "valor" });
-    const sobra = await saldoDe(alvo.unidadeId, transaction) - centavos;
+    const sobra = await saldoDe(alvo.unidadeId, transaction, alvo.modo) - centavos;
     if (sobra < 0 && !mesmoAssim) throw conflito("sem-fundo", `A empresa já usou parte deste saldo em missões. A unidade ficaria devendo ${emReais(-sobra)}.`, { falta: reais(-sobra) });
-    await lancar({ unidadeId: alvo.unidadeId, tipo: "ajuste", centavos: -centavos, por: QUEM, texto: "Correção de saldo", detalhe: motivo, chave, podeFaltar: true }, transaction);
+    await lancar({ unidadeId: alvo.unidadeId, tipo: "ajuste", centavos: -centavos, por: QUEM, texto: "Correção de saldo", detalhe: motivo, chave, podeFaltar: true, modo: alvo.modo }, transaction);
     const m = await Movimento.findOne({ where: { chave }, transaction });
     await Auditoria.create({ contaId: equipe.id, acao: "saldo.corrigir", alvo: m.id, detalhe: { empresa: empresa.id, unidade: alvo.unidadeId, de: alvo.id, centavos, motivo, nota, ...(sobra < 0 && { devendo: -sobra }) }, ip, em: agora() }, { transaction });
-    await avisarEmpresa(empresa, alvo.unidadeId, "Saldo corrigido", "O Ponto União corrigiu o seu saldo. Toque para ver o motivo.", `saldo-equipe:${m.id}`, transaction);
+    await avisarEmpresa(empresa, alvo.unidadeId, "saldo-corrigido", `saldo-equipe:${m.id}`, transaction);
     return resposta(m, transaction);
   });
 }

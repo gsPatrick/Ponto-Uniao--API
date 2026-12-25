@@ -31,7 +31,7 @@ Só com a conta desativada (`conta-ativa` 422), a senha de quem está no painel 
 
 ## Dúvidas e termos
 
-`GET /conteudos` traz `chaves`: `{ todos, empresa }`, cada uma com `nome` e o `valor` de hoje. Em `duvidas` e `legal`, chave que não existe ou não fecha responde 400. `{taxa}` só vale em `duvidas.empresa` e `legal.mudancas.empresa`: o autônomo nunca lê a taxa.
+Trocar pede `base` e `motivo`, e guarda o histórico: veja [Conteúdo](Conteudo.md). `GET /conteudos` traz `chaves`: `{ todos, empresa }`, cada uma com `nome` e o `valor` de hoje. Em `duvidas` e `legal`, chave que não existe ou não fecha responde 400. `{taxa}` só vale em `duvidas.empresa` e `legal.mudancas.empresa`: o autônomo nunca lê a taxa.
 
 ## Dinheiro à mão
 

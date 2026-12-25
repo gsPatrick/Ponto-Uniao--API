@@ -12,6 +12,8 @@ export async function contar(chave, quantos, segundos, message = "Muitas tentati
     RETURNING quantos, ate`, { replacements: { chave, ate: daqui({ segundos }), agora: agora() } });
   if (l.quantos > quantos) throw new AppError(429, "muitas-tentativas", message, { espera: Math.max(1, Math.ceil((new Date(l.ate) - agora()) / 1000)) });
 }
+/** Uma a menos, e nunca zera: quem errou antes continua com os erros contados. */
+export const devolverTentativa = (chave) => sequelize.query("UPDATE limites SET quantos = quantos - 1 WHERE chave = :chave AND quantos > 0 AND ate > :agora", { replacements: { chave, agora: agora() } });
 export const limite = (nome, quantos, segundos, message) => catchAsync(async (req, res, next) => {
   await contar(`${nome}:${req.ip}`, quantos, segundos, message);
   next();

@@ -8,6 +8,8 @@ export const Empresa = sequelize.define("Empresa", {
   situacao: { type: T.TEXT, defaultValue: "ativa" }, motivo: { type: T.TEXT, defaultValue: "" },
   // Só na bloqueada: "divida" sai ao pagar; "equipe", ou sem valor, só a equipe tira.
   bloqueioOrigem: T.TEXT,
+  // O texto que a empresa lê é o do dia em que o bloqueio nasceu.
+  bloqueioVersao: T.INTEGER,
   // Só na desativada: o motivo do bloqueio que volta ao reativar. `motivo` passa a ser o da desativação.
   bloqueioMotivo: { type: T.TEXT, defaultValue: "" },
   emailFatura: T.TEXT, pagamento: T.TEXT, pedido: T.TEXT, limiteCentavos: { type: T.BIGINT, defaultValue: 0 },
