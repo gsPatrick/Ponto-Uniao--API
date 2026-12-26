@@ -17,7 +17,8 @@ const misturar = (contaId, uso, code) => indice(`${contaId}:${uso}:${code}`);
  */
 export async function enviarCodigo(conta, uso, { pedido, novoValor, para = conta.email } = {}) {
   await contar(`codigo:${conta.id}:${uso}`, 1, CODIGO_ESPERA_SEG, "Espere um pouco para pedir outro código.");
-  await contar(`codigo-hora:${conta.id}`, 8, HORA, "Você pediu muitos códigos. Tente de novo mais tarde.");
+  // Por uso: pedir muitos códigos de senha nova não pode impedir a pessoa de entrar.
+  await contar(`codigo-hora:${conta.id}:${uso}`, 8, HORA, "Você pediu muitos códigos. Tente de novo mais tarde.");
   const code = seisNumeros();
   await Codigo.upsert({
     contaId: conta.id, uso, codigoHash: misturar(conta.id, uso, code), tentativas: 0, venceEm: daqui({ minutos: CODIGO_MINUTOS }),
@@ -48,3 +49,15 @@ export async function darPermissao(codigoId) {
   return permissao;
 }
 export const pedidoVale = async (contaId, uso, pedido) => !!pedido && !!(await Codigo.count({ where: { contaId, uso, pedidoHash: resumo(pedido) } }));
+
+/**
+ * Senha nova: qualquer um pede, para qualquer e-mail. O prazo e as tentativas contam pelo e-mail, tenha conta ou não. Se contassem pelo código,
+ * só quem tem conta receberia "não vale mais", e a resposta contaria quem existe.
+ */
+const JANELA = (email) => `senha-nova:${indice(email)}`;
+export const abrirJanela = (email) => sequelize.query(`INSERT INTO limites (chave, quantos, ate) VALUES (:chave, 0, :ate)
+  ON CONFLICT (chave) DO UPDATE SET quantos = 0, ate = EXCLUDED.ate WHERE limites.ate <= :pode`, { replacements: { chave: JANELA(email), ate: daqui({ minutos: CODIGO_MINUTOS }), pode: daqui({ segundos: CODIGO_MINUTOS * 60 - CODIGO_ESPERA_SEG }) } });
+export async function gastarJanela(email) {
+  const [linhas] = await sequelize.query("UPDATE limites SET quantos = quantos + 1 WHERE chave = :chave AND ate > :agora AND quantos < :max RETURNING quantos", { replacements: { chave: JANELA(email), agora: agora(), max: CODIGO_TENTATIVAS } });
+  if (!linhas.length) throw venceu("codigo-venceu", "Este código não vale mais. Peça outro.");
+}

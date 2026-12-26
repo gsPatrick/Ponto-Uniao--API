@@ -27,6 +27,12 @@ export async function abrirFoto({ conta, gestor }, id, tamanho) {
   if (!ok) throw naoExiste();
   return inteira ? { mime: a.mime, conteudo: await ler(a.id) } : menor(a, tamanho);
 }
+/** A equipe vê o recorte de qualquer pessoa ou empresa que ainda tem conta. */
+export async function abrirFotoParaEquipe(id, tamanho) {
+  const a = await Arquivo.findOne({ where: { id, situacao: "pronto" } });
+  if (!/^(logo:[^:]+:)?foto$/.test(a?.papel ?? "") || !(await Conta.count({ where: { id: a.contaId, excluidaEm: null } }))) throw naoExiste();
+  return menor(a, tamanho);
+}
 async function menor(a, tamanho) {
   const pedido = tamanho === "512" ? a : await Arquivo.findOne({ where: { contaId: a.contaId, papel: a.papel.replace(/foto$/, PAPEL[tamanho]), situacao: "pronto" } });
   if (!pedido) throw naoExiste();

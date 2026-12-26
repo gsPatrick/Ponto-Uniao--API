@@ -1,6 +1,7 @@
 import { enviarPlanilha } from "../../utils/planilha.js";
 import { assumir as assumirPix, soltarChave } from "../pagamentos/saida-equipe.service.js";
 import { marcarPixDevolvido, marcarPixFeito } from "../pagamentos/pix-manual.service.js";
+import { listarSaldosBaixos } from "../saldo/saldo-baixo.service.js";
 import * as recarga from "../saldo/recarga-conferir.service.js";
 import { adicionarSaldo as adicionar, corrigirSaldo as corrigir } from "../saldo/saldo-equipe.service.js";
 import { caixa, ganho } from "./equipe-caixa.service.js";
@@ -9,14 +10,16 @@ import { movimentosDaEmpresa } from "./equipe-movimentos.service.js";
 import * as p from "./equipe-pagamentos.service.js";
 import * as x from "./equipe-repasses.service.js";
 import * as r from "./equipe-retidos.service.js";
+import { comPrazo } from "../equipe-painel/prazo-da-fila.service.js";
 
-const lista = (fn) => async (req, res) => res.json(await fn(req.valido.query));
+const lista = (fn, filas, podeEstar) => async (req, res) => { const l = await fn(req.valido.query); res.json(filas ? await comPrazo(filas, l, podeEstar) : l); };
 const acao = (fn) => async (req, res) => res.json(await fn(req.conta, req.valido.params.id, req.valido.body, req.ip));
 
 export const verCaixa = async (req, res) => res.json(await caixa());
 export const verGanho = lista(ganho);
+export const saldosBaixos = lista(listarSaldosBaixos);
 export const movimentos = async (req, res) => res.json(await movimentosDaEmpresa(req.valido.params.id, req.valido.query));
-export const repasses = lista(x.listar);
+export const repasses = lista(x.listar, ["pixComFalha"], (i) => i.situacao === "falhou");
 export const semana = async (req, res) => res.json(await x.semana());
 export const verRepasse = async (req, res) => res.json(await x.ver(req.valido.params.id));
 export const mostrarChave = async (req, res) => res.set("Cache-Control", "no-store").json(await x.mostrarChave(req.conta, req.valido.params.id, req.ip));
@@ -35,13 +38,13 @@ export const notaFiscal = acao((conta, id, corpo, ip) => p.notaFiscal(conta, id,
 export const bloqueio = acao(p.bloqueio);
 export const problemas = lista(p.problemas);
 export const ganhos = lista(async (q) => { await p.existeConta(q.conta); return r.ganhosDe(q); });
-export const retidos = lista(r.listarRetidos);
+export const retidos = lista(r.listarRetidos, ["retidos"]);
 export const reter = async (req, res) => res.status(201).json(await r.reter(req.conta, req.valido.params.id, req.valido.body.motivo, req.ip));
 export const liberar = async (req, res) => res.json(await r.resolver(req.conta, req.valido.params.id, {}, req.ip));
 export const descontar = acao(r.resolver);
-export const contestacoes = lista(c.listar);
+export const contestacoes = lista(c.listar, ["contestacoes"]);
 export const decidir = acao(c.decidir);
-export const recargas = lista(recarga.listarRecargas);
+export const recargas = lista(recarga.listarRecargas, ["recargas"]);
 export const confirmarRecarga = acao(recarga.confirmarRecarga);
 export const recusarRecarga = acao(recarga.recusarRecarga);
 export async function comprovanteDaRecarga(req, res) {

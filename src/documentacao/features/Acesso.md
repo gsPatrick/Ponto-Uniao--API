@@ -34,12 +34,31 @@ Endereços a partir de `/api/v1`. A sessão vai em cookie `HttpOnly`, um por ár
 
 - CPF, CNPJ e e-mail só ficam presos à conta **depois** do código. Se dois tentarem, vale quem confirmar primeiro.
 - O código de cadastro e o de duas etapas só valem no navegador que os pediu.
+- Sem o cookie de quem começou, o código responde `codigo-incorreto` e não gasta tentativa.
 - Código vale 10 minutos e cinco tentativas. Reenviar espera 30 segundos.
-- Senha nova encerra todas as sessões. Sessão vence com 90 dias sem uso.
+- Senha nova encerra todas as sessões. Sessão vence com 90 dias sem uso; a da equipe, bem antes.
 - Conta desativada e empresa bloqueada entram: é por dentro que pagam ou pedem revisão. Para um cadastro novo, o CPF ou CNPJ responde `cpf-ocupado` ou `cnpj-ocupado`.
 - `conta-suspensa`: pediu para sair enquanto estava suspensa ou desativada. Não entra (403) nem cadastra de novo (409).
 - `sem-empresa`: gestor que foi removido. A conta existe, mas não há área para abrir.
 - Esqueci a senha responde igual, exista ou não a conta.
+
+## Login único
+
+O mesmo `POST /acesso/entrar` serve para todos, e o papel da conta decide a área.
+
+1. `entrar` com `{ email, senha }`. A equipe recebe sempre `{ duasEtapas: true }`, igual a qualquer conta com duas etapas.
+2. `codigo/conferir` com `uso: "duasEtapas"`. Só aqui a resposta traz `tipo: "equipe"` e `destino: "area"`, com o cookie `ponto_equipe`. A tela chama essa área de "admin".
+
+- Antes do código, conta da equipe, conta de outra área e conta que não existe respondem igual, e a senha é conferida uma vez por área, exista ou não a conta.
+- **Mesmo e-mail e mesma senha na equipe e em outra área:** sem `tipo`, a entrada é a da equipe, com o código. A outra área abre com `tipo: "autonomo"` ou `"empresa"`. `escolher` nunca traz `equipe`. Com senhas diferentes, a senha decide.
+- **Tentativas:** 10 por e-mail a cada 15 minutos, e 30 por endereço. O navegador que já entrou tem uma conta só dele, de 8 (cookie `ponto_aparelho`, assinado e preso ao e-mail): quem erra de fora não tranca a pessoa.
+- **Códigos:** até 8 por hora em cada uso. Pedir senha nova muitas vezes não impede a entrada.
+- **Senha nova:** prazo e tentativas contam pelo e-mail, tenha conta ou não. Não abre sessão: a equipe ainda passa pelo código.
+- **Sessão da equipe:** regra `SESSAO_EQUIPE_H` (12 horas sem uso, de 1 a 72, só o dono troca, com a senha) e teto fixo de 7 dias desde a entrada. `sessoes.tipo` guarda a área em que ela foi aberta: conta que muda de papel precisa entrar de novo.
+- **Auditoria da equipe:** `acesso.entrar`, `acesso.falhou` (com a etapa), `acesso.limite`, `acesso.senha-trocada` e `acesso.sair`. Nunca a senha nem o código.
+- O e-mail de acesso novo da equipe não desliga.
+- `tipo: "equipe"` continua aceito, com as mesmas proteções: o front ainda manda quando já sabe que a área é a do admin. `admin` não existe na API.
+- **Passkey:** vale no mesmo login, sem código, porque já são duas provas. `tipo: "equipe"` só vem depois de conferida.
 
 ## Erros comuns
 

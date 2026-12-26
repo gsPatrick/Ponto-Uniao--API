@@ -7,6 +7,8 @@ Pedido, resposta e erros de cada rota: [Painel-Rotas](Painel-Rotas.md).
 | Rota | Para quê |
 |---|---|
 | `GET /api/v1/equipe/painel?de=&ate=` | Números do período (padrão: últimos 30 dias, até um ano) e a foto de agora |
+| `GET /api/v1/equipe/agenda` | O que fazer, para quem e até quando. Sai da mesma lista de `/filas`: `equipe-painel/filas.constants.js` |
+| `GET /api/v1/equipe/dinheiro/saldos-baixos` | Unidades com saldo abaixo da regra `SALDO_BAIXO` |
 | `GET /api/v1/equipe/filas` | Só quanto espera em cada fila, e desde quando |
 | `GET /api/v1/equipe/missoes` | Missões de todas as empresas |
 | `GET /api/v1/equipe/missoes/:id` | Uma missão, com as pessoas. Fica na auditoria |

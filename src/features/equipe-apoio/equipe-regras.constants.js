@@ -36,10 +36,12 @@ export const LIMITES = {
   META_FUNCOES: { min: 1, max: 60, passo: 1 }, META_PIX: { min: 1, max: 1000, passo: 1 }, META_NOTA: { min: 1, max: 5, passo: 0.1 },
   META_CINCO: { lista: true, crescente: true, exatos: true, itens: 2, min: 1, max: 10000, passo: 1 },
   META_CURSOS: { lista: true, crescente: true, exatos: true, itens: 2, min: 1, max: 60, passo: 1 }, SEGURO_ANTES_H: { min: 0, max: 24, passo: 1 },
-  SEGURO_DEPOIS_H: { min: 0, max: 24, passo: 1 }, GUARDA_ACESSO_MESES: { min: 6, max: 120, passo: 1 }, RASCUNHO_DIAS: { min: 30, max: 365, passo: 1 }, AVISO_VALE_H: { min: 1, max: 168, passo: 1 },
+  SEGURO_DEPOIS_H: { min: 0, max: 24, passo: 1 }, SESSAO_EQUIPE_H: { min: 1, max: 72, passo: 1 }, GUARDA_ACESSO_MESES: { min: 6, max: 120, passo: 1 }, RASCUNHO_DIAS: { min: 30, max: 365, passo: 1 }, AVISO_VALE_H: { min: 1, max: 168, passo: 1 },
   TROCA_EMPRESA_PEDE_ACEITE: { opcoes: [true, false] }, VIDA_LIGADA: { opcoes: [true, false] }, COMUNIDADE_LIGADA: { opcoes: [true, false] },
   CAMISETA_LIGADA: { opcoes: [true, false] }, SEGURO_LIGADO: { opcoes: [true, false] }, CURSOS_LIGADOS: { opcoes: [true, false] }, TURMAS_LIGADAS: { opcoes: [true, false] },
   ANTECIPACAO_LIGADA: { opcoes: [true, false] },
+  // Prazos da equipe, em horas corridas, até 60 dias.
+  ...Object.fromEntries(["CADASTROS", "REVISOES", "DOCUMENTOS", "ALERTAS", "VINCULOS", "TURMAS", "HORAS", "NEGADAS", "SUSPENSOES", "CONTESTACOES", "AVALIACOES", "RETIDOS", "SUPORTE", "SEGURO", "CONTAS", "RECARGAS", "PIX_FALHOU", "ENCERRAMENTOS", "COMUNIDADE", "CAMISETAS", "DICAS"].map((f) => [`PRAZO_${f}_H`, { min: 0, max: 1440, passo: 1, desliga: 0 }])),
 };
 const MANTEM = { ADICIONAIS: "Mantenha o 0, que é sem adicional.", NOTAS_MINIMAS: "Mantenha o 0, que é sem nota mínima." };
 /** 1,85 é múltiplo de 0,01, mas a conta com vírgula erra por um fio. Nas taxas, compara o número escrito com duas casas: com três, o código e o banco arredondariam diferente. */

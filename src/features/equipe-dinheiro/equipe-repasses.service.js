@@ -10,7 +10,10 @@ import { agora } from "../../utils/relogio.js";
 import { diaEm, momentoEm } from "../../utils/tempo.js";
 import { comItens, consulta, ehCredito } from "../ganhos/ganhos-lista.service.js";
 import { CAMPOS_ALERTA, COM_ALERTA, alertaDoPix, desdeRecente, verAlerta } from "../pagamentos/chave-alerta.service.js";
+import { DA_EQUIPE, FILAS_DE_PIX } from "../pagamentos/pix-filas.js";
 import { chaveDe, travarCarteira } from "../pagamentos/pix.service.js";
+import { semVerificacaoSql } from "../alertas/alertas.service.js";
+import { fotosParaEquipe } from "../fotos/foto-endereco.service.js";
 
 const NOME_SITUACAO = { enviando: "Falta pagar", pago: "Feito", falhou: "Devolvido" };
 const TIPO = { semanal: "Da semana", antecipado: "Antecipação" };
@@ -20,33 +23,40 @@ const dinheiroDe = (l) => ({
   ...(l.tipo === "antecipado" && l.situacao === "enviando" && { ate: l.previsto_em, atrasado: !!l.previsto_em && l.previsto_em < agora() }),
   alerta: verAlerta(l), modo: l.modo, ...(l.devolvido_centavos > 0 && { voltou: reais(l.devolvido_centavos) }), ...(l.devolucao_a_conferir_em && { conferirDevolucao: l.devolucao_a_conferir_em }), ...(l.espera_motivo && { espera: { motivo: l.espera_motivo, desde: l.espera_desde } }),
 });
-async function filtrar({ situacao, tipo, busca, de, ate, alerta }) {
-  const valores = { situacao, tipo, de, ate, recente: await desdeRecente() };
-  const onde = [situacao !== "todas" && "r.situacao = :situacao", tipo !== "todos" && "r.tipo = :tipo", de && "r.dia >= :de", ate && "r.dia <= :ate", alerta && `coalesce(${COM_ALERTA}, false) = ${alerta === "sim"}`].filter(Boolean);
+async function filtrar({ conta, fila, situacao, tipo, busca, de, ate, alerta }) {
+  const valores = { conta, situacao, tipo, de, ate, recente: await desdeRecente() };
+  const onde = [conta && "r.conta_id = :conta", fila ? FILAS_DE_PIX[fila] : situacao !== "todas" && "r.situacao = :situacao", tipo !== "todos" && "r.tipo = :tipo", de && "r.dia >= :de", ate && "r.dia <= :ate", alerta && `coalesce(${COM_ALERTA}, false) = ${alerta === "sim"}`].filter(Boolean);
   palavras(busca).forEach((p, i) => { valores[`p${i}`] = contem(p); onde.push(`${semAcentoSql("a.nome")} LIKE :p${i}`); });
   return { valores, de: `FROM repasses r JOIN autonomos a ON a.conta_id = r.conta_id ${onde.length ? `WHERE ${onde.join(" AND ")}` : ""}` };
 }
+/** Quem recebe, uma consulta por página: foto, conta em verificação e o que está retido hoje. */
+async function comPessoas(itens) {
+  const contas = [...new Set(itens.map((i) => i.conta))];
+  if (!contas.length) return itens;
+  const [fotos, linhas] = await Promise.all([fotosParaEquipe(contas), consulta(`SELECT c.id, NOT ${semVerificacaoSql("c.id")} AS verificando,
+      (SELECT coalesce(sum(g.centavos), 0) FROM ganhos g JOIN retencoes x ON x.ganho_id = g.id AND x.situacao IN ('analise','contestado') WHERE g.conta_id = c.id AND g.repasse_id IS NULL)::bigint AS retido FROM contas c WHERE c.id IN (:contas)`, { contas })]);
+  const de = new Map(linhas.map((l) => [l.id, l]));
+  return itens.map((i) => ({ ...i, foto: fotos.get(i.conta) ?? "", emVerificacao: de.get(i.conta).verificando, retido: reais(de.get(i.conta).retido) }));
+}
 const CAMPOS = `r.*, a.nome, a.pix_tipo, (SELECT count(*)::int FROM ganhos g WHERE g.repasse_id = r.id) AS missoes, ${CAMPOS_ALERTA}`;
-const ordem = (situacao) => (["enviando", "falhou"].includes(situacao) ? "r.criado_em, r.id" : "r.dia DESC, a.nome, r.id");
+const ordem = ({ situacao, fila }) => (fila || ["enviando", "falhou"].includes(situacao) ? "r.criado_em, r.id" : "r.dia DESC, a.nome, r.id");
 export async function listar(q) {
   const f = await filtrar(q);
   const [linhas, [soma]] = await Promise.all([
-    consulta(`SELECT ${CAMPOS} ${f.de} ORDER BY ${ordem(q.situacao)} LIMIT :limite OFFSET :cursor`, { ...f.valores, limite: q.limite, cursor: q.cursor }),
+    consulta(`SELECT ${CAMPOS} ${f.de} ORDER BY ${ordem(q)} LIMIT :limite OFFSET :cursor`, { ...f.valores, limite: q.limite, cursor: q.cursor }),
     consulta(`SELECT count(*)::int AS total, coalesce(sum(r.centavos), 0)::bigint AS centavos ${f.de}`, f.valores),
   ]);
-  return { ...emPartes(linhas.map(dinheiroDe), soma.total, q), soma: reais(soma.centavos) };
+  return { ...emPartes(await comPessoas(linhas.map(dinheiroDe)), soma.total, q), soma: reais(soma.centavos) };
 }
 /** Tem dinheiro confirmado e nenhuma chave: fica fora do Pix da semana até cadastrar uma. */
 const SEM_CHAVE = "FROM ganhos g JOIN autonomos a ON a.conta_id = g.conta_id WHERE g.repasse_id IS NULL AND a.pix_cifrado IS NULL AND g.centavos > 0";
-/** O que a equipe paga: o do gateway sai sozinho, a não ser que o dono assuma. */
-const DA_EQUIPE = "(modo = 'manual' OR espera_motivo = 'equipe')";
 export async function semana() {
   const [[fila], [antes], semChave, [depois], [alerta]] = await Promise.all([
-    consulta(`SELECT count(*)::int AS quantos, coalesce(sum(centavos), 0)::bigint AS centavos, min(dia)::text AS dia FROM repasses WHERE situacao = 'enviando' AND tipo = 'semanal' AND ${DA_EQUIPE}`),
-    consulta(`SELECT count(*)::int AS quantos, coalesce(sum(centavos), 0)::bigint AS centavos, min(previsto_em) AS ate FROM repasses WHERE situacao = 'enviando' AND tipo = 'antecipado' AND ${DA_EQUIPE}`),
+    consulta(`SELECT count(*)::int AS quantos, coalesce(sum(centavos), 0)::bigint AS centavos, min(dia)::text AS dia FROM repasses r WHERE ${FILAS_DE_PIX.pixDaSemana}`),
+    consulta(`SELECT count(*)::int AS quantos, coalesce(sum(centavos), 0)::bigint AS centavos, min(previsto_em) AS ate FROM repasses r WHERE ${FILAS_DE_PIX.antecipacoes}`),
     consulta(`SELECT a.conta_id AS conta, a.nome, sum(g.centavos)::bigint AS centavos ${SEM_CHAVE} GROUP BY 1, 2 ORDER BY 3 DESC, 2 LIMIT 100`),
     consulta("SELECT count(DISTINCT g.conta_id)::int AS quantos, coalesce(sum(g.centavos), 0)::bigint AS centavos, min(g.repasse_previsto)::text AS dia FROM ganhos g JOIN autonomos a ON a.conta_id = g.conta_id WHERE g.repasse_id IS NULL AND a.pix_cifrado IS NOT NULL AND NOT EXISTS (SELECT 1 FROM retencoes x WHERE x.ganho_id = g.id AND x.situacao IN ('analise','contestado'))"),
-    consulta(`SELECT count(*)::int AS quantos, coalesce(sum(r.centavos), 0)::bigint AS centavos FROM repasses r JOIN autonomos a ON a.conta_id = r.conta_id WHERE r.situacao = 'enviando' AND ${COM_ALERTA}`, { recente: await desdeRecente() }),
+    consulta(`SELECT count(*)::int AS quantos, coalesce(sum(r.centavos), 0)::bigint AS centavos FROM repasses r JOIN autonomos a ON a.conta_id = r.conta_id WHERE r.situacao = 'enviando' AND ${DA_EQUIPE} AND ${COM_ALERTA}`, { recente: await desdeRecente() }),
   ]);
   return {
     dia: fila.dia, pagar: { quantos: fila.quantos, total: reais(fila.centavos) },
@@ -61,7 +71,7 @@ export async function ver(id) {
   if (!r) throw naoExiste("Não encontramos este Pix.");
   const [linha] = await consulta(`SELECT ${CAMPOS} FROM repasses r JOIN autonomos a ON a.conta_id = r.conta_id WHERE r.id = :id`, { id, recente: await desdeRecente() });
   const [{ items }] = await comItens([r]);
-  return { ...dinheiroDe(linha), items };
+  return { ...(await comPessoas([dinheiroDe(linha)]))[0], items };
 }
 /**
  * A chave inteira, só enquanto há Pix a fazer, e cada consulta fica registrada.
@@ -87,8 +97,8 @@ const LINHAS_MAX = 5000;
 /** Para conferir com o extrato do banco. A chave vai escondida: arquivo baixado escapa do registro. */
 export async function csv(equipe, q, ip) {
   const f = await filtrar(q);
-  const linhas = await consulta(`SELECT ${CAMPOS} ${f.de} ORDER BY ${ordem(q.situacao)} LIMIT ${LINHAS_MAX}`, f.valores).then((ls) => ls.map((l) => ({ ...l, alerta: verAlerta(l) })));
-  await Auditoria.create({ contaId: equipe.id, acao: "pix.planilha", alvo: "repasses", detalhe: { situacao: q.situacao, tipo: q.tipo, linhas: linhas.length }, ip, em: agora() });
+  const linhas = await consulta(`SELECT ${CAMPOS} ${f.de} ORDER BY ${ordem(q)} LIMIT ${LINHAS_MAX}`, f.valores).then((ls) => ls.map((l) => ({ ...l, alerta: verAlerta(l) })));
+  await Auditoria.create({ contaId: equipe.id, acao: "pix.planilha", alvo: "repasses", detalhe: { situacao: q.situacao, tipo: q.tipo, ...(q.fila && { fila: q.fila }), ...(q.conta && { conta: q.conta }), linhas: linhas.length }, ip, em: agora() });
   return planilha(["Pessoa", "Tipo", "Dia", "Chave Pix", "Missões", "Taxa", "Valor do Pix", "Situação", "Pago em", "Motivo", "Alerta da chave", "Chave trocada em", "Trocada por", "Chave anterior"], linhas.map(({ alerta, ...l }) => [
     l.nome, TIPO[l.tipo], l.dia, l.chave_mascarada, l.missoes, new Valor(l.taxa_centavos), new Valor(l.centavos), NOME_SITUACAO[l.situacao], l.pago_em ? diaEm(l.pago_em) : "", l.motivo,
     ...(alerta ? [alerta.texto, momentoEm(alerta.trocadaEm).replace("T", " "), alerta.quem === "equipe" ? "Equipe" : "A própria pessoa", alerta.anterior] : ["", "", "", ""]),

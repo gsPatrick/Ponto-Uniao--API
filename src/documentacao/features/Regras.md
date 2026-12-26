@@ -61,6 +61,17 @@ Rota nova de uma parte: `modulo("NOME_DA_REGRA")`, de `middlewares/modulo.js`, d
 
 Fica no código, com o motivo: tentativas e limites por minuto, prazo dos códigos, tamanho de arquivo e senha (segurança); prazo da LGPD, feriados nacionais e o piso de 6 meses dos registros de acesso (lei); fila do celular e dos e-mails (técnica).
 
+## Prazos da equipe
+
+As 21 regras `PRAZO_..._H` dizem em quantas horas corridas a equipe quer resolver cada fila: 0 é sem prazo, e todas começam em 0. O máximo é 1440, 60 dias. Só a equipe vê.
+
+- O caso segue o prazo da versão que valia quando ele chegou. Não há coluna com o prazo: `equipe-painel/filas.constants.js` compara a hora da chegada com a hora de cada troca.
+- Chegada é quando passou a esperar a equipe: a revisão pedida, a justificativa enviada, a mensagem nova depois da resposta, a denúncia.
+- Pedido de dados (lei), carteira de trabalho, Pix e fatura têm o prazo deles e ficam de fora.
+- Faltam em `lib/ruleList.js`, no front. Até lá, o grupo `prazos` está em `FALTA_NA_TELA`.
+
+`SESSAO_EQUIPE_H`, a sessão do painel, vale na hora e só o dono troca. No front, é `TEAM_SESSION_HOURS`.
+
 ## Regra nova
 
 1. Valor inicial em `config/regras.js`, no grupo `OUTRAS`, com `[EX]` se o cliente ainda não confirmou. Leia `regra.NOME`, dentro da função.

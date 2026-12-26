@@ -7,9 +7,9 @@
  */
 import { POR_FUNCAO } from "../../config/regras-versoes.js";
 
-export const GRUPOS = { dinheiro: "Dinheiro", reserva: "Reserva e presença", faltas: "Faltas e suspensão", horas: "Horas trabalhadas", publicar: "Publicar missões", perfil: "Perfil e cursos", contas: "Contas e convites", reputacao: "Pontuação e conquistas", seguro: "Seguro", modulos: "Partes do aplicativo", gateway: "Dinheiro automático" };
+export const GRUPOS = { dinheiro: "Dinheiro", reserva: "Reserva e presença", faltas: "Faltas e suspensão", horas: "Horas trabalhadas", publicar: "Publicar missões", perfil: "Perfil e cursos", contas: "Contas e convites", reputacao: "Pontuação e conquistas", seguro: "Seguro", modulos: "Partes do aplicativo", gateway: "Dinheiro automático", prazos: "Prazos da equipe" };
 /** Só o dono da equipe troca, e com a senha. */
-export const SO_DONO = ["MODO_FINANCEIRO", "COBRANCA_TAXA", "GATEWAY_TESTE_VALE_H", "GATEWAY_ANTIGA_DIAS", "GATEWAY_AVISA_DIAS", "TARIFA_GATEWAY", "SAIDA_TENTA_MIN"];
+export const SO_DONO = ["MODO_FINANCEIRO", "COBRANCA_TAXA", "GATEWAY_TESTE_VALE_H", "GATEWAY_ANTIGA_DIAS", "GATEWAY_AVISA_DIAS", "TARIFA_GATEWAY", "SAIDA_TENTA_MIN", "SESSAO_EQUIPE_H"];
 export const VALE = {
   missao: "Vale para as missões publicadas depois da troca. As já publicadas continuam como estavam.",
   reserva: "Vale para as reservas feitas depois da troca. As já feitas continuam como estavam.",
@@ -28,6 +28,8 @@ export const VALE = {
   exclusao: "Vale para as contas excluídas depois da troca. As já excluídas seguem o prazo do dia da exclusão.",
   modo: "Vale para o dinheiro que entrar depois da troca. O que já entrou termina no modo em que entrou.",
   credencial: "Vale para as credenciais trocadas depois. As já trocadas seguem o prazo do dia da troca.",
+  sessao: "Vale na hora, também para quem já está dentro.",
+  prazo: "Vale para o que chegar depois da troca. O que já espera segue o prazo do dia em que chegou.",
   modulo: "Vale na hora para o que é novo. O que já começou termina.",
 };
 const TODOS = ["autonomo", "empresa"], AUTONOMO = ["autonomo"], EMPRESA = ["empresa"];
@@ -114,6 +116,7 @@ export const CATALOGO = {
   META_CURSOS: r("reputacao", "Metas: cursos", "Quantos cursos concluídos para cada uma das duas conquistas. Quem já ganhou não perde.", "cursos", "agora", AUTONOMO, true),
   SEGURO_ANTES_H: r("seguro", "Seguro: antes da missão", "Quantas horas antes do início o seguro já vale. Siga a apólice.", "h", "missao", TODOS, true),
   SEGURO_DEPOIS_H: r("seguro", "Seguro: depois da missão", "Quantas horas depois do fim o seguro ainda vale. Siga a apólice.", "h", "missao", TODOS, true),
+  SESSAO_EQUIPE_H: r("contas", "Sessão do painel", "Depois de quantas horas sem uso a equipe precisa entrar de novo, com senha e código. Mesmo usando todo dia, a entrada vale no máximo 7 dias.", "h", "sessao", [], true),
   GUARDA_ACESSO_MESES: r("contas", "Guarda dos registros de acesso", "Por quantos meses o IP e a data dos acessos ficam guardados depois que a pessoa exclui a conta. A lei pede pelo menos 6.", "meses", "exclusao", TODOS, true),
   RASCUNHO_DIAS: r("contas", "Cadastro abandonado", "Depois de quantos dias sem mexer os dados de um cadastro não enviado são apagados.", "dias", "agora", TODOS, true),
   AVISO_VALE_H: r("contas", "Aviso atrasado", "Por quantas horas um aviso que não saiu ainda pode ser enviado. Depois disso, ele não vai mais ao celular nem ao e-mail.", "h", "agora", [], true),
@@ -132,6 +135,28 @@ export const CATALOGO = {
   CURSOS_LIGADOS: r("modulos", "Cursos", "Cursos no aplicativo. Só desliga quando nenhuma função ligada nem missão aberta pedir curso.", "sim ou não", "modulo", []),
   TURMAS_LIGADAS: r("modulos", "Cursos presenciais", "Inscrição em turma. Desligados, as turmas já marcadas acontecem.", "sim ou não", "modulo", []),
   ANTECIPACAO_LIGADA: r("modulos", "Antecipação", "Receber antes do dia do repasse. Desligada, o que já foi pedido é pago.", "sim ou não", "modulo", []),
+  // Prazo interno: só a equipe vê. Prazo de lei e os que já tinham regra não passam por aqui.
+  PRAZO_CADASTROS_H: r("prazos", "Prazo: análise de cadastro", "Em quantas horas corridas a equipe quer resolver um cadastro enviado. 0 é sem prazo.", "h", "prazo", []),
+  PRAZO_REVISOES_H: r("prazos", "Prazo: revisão de cadastro", "Em quantas horas corridas a equipe quer resolver quem pediu para rever a recusa do cadastro. 0 é sem prazo.", "h", "prazo", []),
+  PRAZO_DOCUMENTOS_H: r("prazos", "Prazo: documentos", "Em quantas horas corridas a equipe quer resolver um documento enviado. A carteira de trabalho tem o prazo dela. 0 é sem prazo.", "h", "prazo", []),
+  PRAZO_ALERTAS_H: r("prazos", "Prazo: contas em verificação", "Em quantas horas corridas a equipe quer resolver uma conta em verificação. 0 é sem prazo.", "h", "prazo", []),
+  PRAZO_VINCULOS_H: r("prazos", "Prazo: ligação com a empresa", "Em quantas horas corridas a equipe quer resolver um gestor sem a ligação definida. 0 é sem prazo.", "h", "prazo", []),
+  PRAZO_TURMAS_H: r("prazos", "Prazo: presença em turma", "Em quantas horas corridas a equipe quer resolver a marcação de presença, contada do fim da turma. 0 é sem prazo.", "h", "prazo", []),
+  PRAZO_HORAS_H: r("prazos", "Prazo: horas em desacordo", "Em quantas horas corridas a equipe quer resolver horas em que pessoa e loja não concordam. 0 é sem prazo.", "h", "prazo", []),
+  PRAZO_NEGADAS_H: r("prazos", "Prazo: entrada negada", "Em quantas horas corridas a equipe quer resolver uma entrada negada em que a loja discorda. 0 é sem prazo.", "h", "prazo", []),
+  PRAZO_SUSPENSOES_H: r("prazos", "Prazo: justificativa de falta", "Em quantas horas corridas a equipe quer resolver a justificativa de uma falta. 0 é sem prazo.", "h", "prazo", []),
+  PRAZO_CONTESTACOES_H: r("prazos", "Prazo: valores contestados", "Em quantas horas corridas a equipe quer resolver um valor contestado. 0 é sem prazo.", "h", "prazo", []),
+  PRAZO_AVALIACOES_H: r("prazos", "Prazo: notas contestadas", "Em quantas horas corridas a equipe quer resolver uma nota contestada. 0 é sem prazo.", "h", "prazo", []),
+  PRAZO_RETIDOS_H: r("prazos", "Prazo: valores retidos", "Em quantas horas corridas a equipe quer resolver um valor retido. 0 é sem prazo.", "h", "prazo", []),
+  PRAZO_SUPORTE_H: r("prazos", "Prazo: suporte", "Em quantas horas corridas a equipe quer resolver uma mensagem do suporte. 0 é sem prazo.", "h", "prazo", []),
+  PRAZO_SEGURO_H: r("prazos", "Prazo: relato de acidente", "Em quantas horas corridas a equipe quer resolver um relato de acidente. 0 é sem prazo.", "h", "prazo", []),
+  PRAZO_CONTAS_H: r("prazos", "Prazo: pedidos da conta", "Em quantas horas corridas a equipe quer resolver um pedido de revisão da conta. 0 é sem prazo.", "h", "prazo", []),
+  PRAZO_RECARGAS_H: r("prazos", "Prazo: conferência de recarga", "Em quantas horas corridas a equipe quer resolver uma recarga que a empresa informou que pagou. 0 é sem prazo.", "h", "prazo", []),
+  PRAZO_PIX_FALHOU_H: r("prazos", "Prazo: Pix que falhou", "Em quantas horas corridas a equipe quer resolver um Pix que falhou. 0 é sem prazo.", "h", "prazo", []),
+  PRAZO_ENCERRAMENTOS_H: r("prazos", "Prazo: encerramento de empresa", "Em quantas horas corridas a equipe quer resolver um pedido de encerramento. 0 é sem prazo.", "h", "prazo", []),
+  PRAZO_COMUNIDADE_H: r("prazos", "Prazo: Comunidade", "Em quantas horas corridas a equipe quer resolver uma publicação que espera aprovação, foi denunciada ou contestada. 0 é sem prazo.", "h", "prazo", []),
+  PRAZO_CAMISETAS_H: r("prazos", "Prazo: camisetas", "Em quantas horas corridas a equipe quer resolver um pedido de camiseta. 0 é sem prazo.", "h", "prazo", []),
+  PRAZO_DICAS_H: r("prazos", "Prazo: dicas", "Em quantas horas corridas a equipe quer resolver uma dica enviada. 0 é sem prazo.", "h", "prazo", []),
 };
 for (const [regra, c] of Object.entries(CATALOGO)) c.porFuncao = POR_FUNCAO.includes(regra);
 export const NOME_DE = { FUNCOES: "Funções e valor da hora", RECEBER: "Dados para receber" };

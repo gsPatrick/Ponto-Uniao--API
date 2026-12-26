@@ -5,7 +5,7 @@ import { partes } from "../../utils/paginar.js";
 export const listar = { query: z.object({ limite: z.coerce.number().int().min(1).max(100).default(20), cursor: z.string().max(200).optional() }) };
 const dia = z.iso.date("Data inválida.").optional();
 export const todas = { query: z.object({ quando: z.enum(["proximas", "acontecendo", "encerradas", "canceladas", "todas"]).default("proximas"), empresa: id.optional(), funcao: funcaoId.optional(), de: dia, ate: dia,
-  comVaga: z.stringbool().default(false), busca: texto(80).default(""), ...partes(24) }) };
+  comVaga: z.stringbool().default(false), semCheckin: z.stringbool().default(false), busca: texto(80).default(""), ...partes(24) }) };
 export const faltas = { query: z.object({ conta: id.optional(), empresa: id.optional(), busca: texto(80).default(""), ...partes() }) };
 export const porId = { params: z.object({ id }) };
 const hora = z.string("Escolha o horário.").regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Escolha o horário.");

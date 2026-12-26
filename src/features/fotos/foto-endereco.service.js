@@ -11,6 +11,12 @@ import { daLogo, PAPEL } from "./fotos.constants.js";
  */
 export const enderecoFoto = (id, area, tamanho = 128) => (id ? `/v1/fotos/${area}/${id}/${tamanho}` : "");
 
+/** Map contaId → endereço, para a equipe. Esconder a foto em Privacidade vale para as lojas. */
+export async function fotosParaEquipe(contaIds, tamanho = 128) {
+  if (!contaIds.length) return new Map();
+  const linhas = await sequelize.query("SELECT conta_id AS conta, id FROM arquivos WHERE conta_id IN (:ids) AND papel = :papel AND situacao = 'pronto'", { replacements: { ids: [...new Set(contaIds)], papel: PAPEL[512] }, type: QueryTypes.SELECT });
+  return new Map(linhas.map((l) => [l.conta, `/v1/equipe/fotos/${l.id}/${tamanho}`]));
+}
 /** Map contaId → endereço, para a loja. Quem escondeu a foto em Privacidade fica de fora. A lista já deve ser só de quem reservou ali. */
 export async function fotosDePessoas(contaIds, tamanho = 128, transaction) {
   const ids = [...new Set(contaIds)];

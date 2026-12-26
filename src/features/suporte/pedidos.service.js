@@ -46,7 +46,7 @@ export const mexer = (q, id, fn) => sequelize.transaction(async (transaction) =>
   return p;
 });
 /** Grava a data mesmo se a situação é a mesma: a lista ordena pela última mensagem. */
-export const marcar = (p, situacao, transaction) => { p.situacao = situacao; p.changed("situacao", true); return p.save({ transaction }); };
+export const marcar = (p, situacao, transaction) => { if (situacao === "enviado" && !["enviado", "atendimento"].includes(p.situacao)) p.esperaDesde = agora(); p.situacao = situacao; p.changed("situacao", true); return p.save({ transaction }); };
 export const reler = async (id) => verPedido(await Pedido.findByPk(id, { include: CONVERSA }));
 
 /** Mensagem e anexos na mesma transação. */

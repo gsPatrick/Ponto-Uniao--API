@@ -4,6 +4,7 @@ import { AppError, naoPermitido } from "../../utils/app-error.js";
 import { log } from "../../utils/log.js";
 import { agora } from "../../utils/relogio.js";
 import { abrir } from "../acesso/acesso.service.js";
+import { anotarEquipe, semEsperar } from "../acesso/registro-equipe.service.js";
 import { darPasse, gastarDesafio, guardarDesafio } from "./desafio.service.js";
 
 const TIPO = { autonomo: "autonomo", empresa: "gestor", equipe: "equipe" };
@@ -28,11 +29,13 @@ export async function entrarComChave({ desafio, resposta, tipo }, cliente) {
   const pergunta = await gastarDesafio(desafio, "entrar");
   const chave = await ChaveAcesso.findOne({ where: { credencial: resposta.id } });
   if (!chave) throw semChave();
-  await conferir(chave, resposta, pergunta);
+  const falhou = () => semEsperar(async () => anotarEquipe(await Conta.findByPk(chave.contaId), "falhou", cliente.ip, { etapa: "chave" }));
+  await conferir(chave, resposta, pergunta).catch(async (e) => { await falhou(); throw e; });
   const conta = await Conta.findOne({ where: { id: chave.contaId, excluidaEm: null } });
   if (!conta) throw semChave();
-  // Só depois de provar quem é: antes disso, a resposta contaria que a conta existe.
-  if (tipo ? conta.tipo !== TIPO[tipo] : conta.tipo === "equipe") {
+  // Só depois de provar quem é: antes disso, a resposta contaria que a conta existe. Sem tipo, o papel da conta decide a área, como na senha.
+  if (tipo && conta.tipo !== TIPO[tipo]) {
+    if (conta.tipo === "equipe") { await falhou(); throw recusada(); } // "outra área" contaria que é a da equipe
     throw naoPermitido("outra-area", conta.tipo === "gestor" ? "Esta é a sua conta de empresa. Entre pelo aplicativo da empresa." : "Esta conta é de outra área.");
   }
   return abrir(conta, cliente);

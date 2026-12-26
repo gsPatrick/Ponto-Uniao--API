@@ -1,3 +1,4 @@
+import { channel } from "node:diagnostics_channel";
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomInt } from "node:crypto";
 import { hash, verify } from "@node-rs/argon2";
 import { env } from "../config/env.js";
@@ -32,8 +33,11 @@ export const seisNumeros = () => String(randomInt(0, 1_000_000)).padStart(6, "0"
 const ARGON = { memoryCost: 19456, timeCost: 2, parallelism: 1 }; // Argon2id, mínimo do OWASP
 export const guardarSenha = (senha) => hash(senha, ARGON);
 const FALSA = await hash(segredo(), ARGON);
+/** Avisa que uma senha foi conferida, sem dizer qual nem de quem. Os testes contam por aqui, e não pelo relógio. */
+export const conferencias = channel("ponto-uniao:senha-conferida");
 /** Sem conta, confere contra uma senha falsa: a demora é a mesma. */
 export async function conferirSenha(guardada, senha) {
+  conferencias.publish(null);
   try { return (await verify(guardada || FALSA, senha)) && !!guardada; } catch (e) {
     if (e.code !== "InvalidArg") throw e;
     // O que está no banco não é uma senha guardada: ninguém entra com ela, e a pessoa pode criar outra.

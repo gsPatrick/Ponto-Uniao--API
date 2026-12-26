@@ -34,7 +34,8 @@ async function mudar(contaId, campos) {
     if (!ativa) throw naoPermitido("sem-suspensao", "Suas reservas já estão liberadas.");
     const s = await Suspensao.findByPk(ativa.id, { lock: true, transaction });
     if (s.encerradaEm) throw naoPermitido("sem-suspensao", "Suas reservas já estão liberadas.");
-    await s.update(campos, { transaction });
+    // Reescrever a justificativa não recomeça a espera.
+    await s.update({ ...campos, justificadaEm: campos.justificativa ? (s.justificativa && s.justificadaEm) || agora() : null }, { transaction });
     await mudou({ conta: contaId }, transaction);
   });
 }

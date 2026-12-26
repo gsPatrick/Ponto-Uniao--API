@@ -131,7 +131,8 @@ test("só a equipe entra na equipe", async () => {
   const { n } = await contaNova();
   assert.equal((await n.get("/v1/equipe/cadastros")).status, 401); assert.equal((await navegador().get("/v1/equipe/cadastros")).status, 401);
   await equipe();
-  assert.equal((await navegador().post("/v1/acesso/entrar", { email: "equipe@exemplo.com", senha: SENHA })).status, 401, "o login comum não revela conta da equipe");
+  // 25/12/2026: o login passou a ser um só. Nem a senha certa conta a área, só o código. O resto está em seguranca/login-unico.test.js.
+  adiantar(6e4); assert.deepEqual((await navegador().post("/v1/acesso/entrar", { email: "equipe@exemplo.com", senha: SENHA })).corpo, { duasEtapas: true });
 });
 test("repetir a mesma chave não decide duas vezes", async () => {
   await pessoaEnviada(); const eq = await equipe(); const { id } = await unico(eq, "analise");

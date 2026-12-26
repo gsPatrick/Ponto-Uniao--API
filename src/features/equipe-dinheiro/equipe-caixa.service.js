@@ -11,12 +11,14 @@ const taxaSql = (centavos) => `(${comTaxaSql(centavos)} - ${centavos})`;
 /** Quem ainda está na missão e não teve as horas confirmadas. Falta e entrada negada aceita já devolveram o valor à empresa. */
 const POR_CONFERIR = "p.horas_ok_em IS NULL AND (p.situacao IN ('reservada','confirmada','presente','analise','finalizada') OR (p.situacao = 'barrada' AND p.negada->>'stage' <> 'certa'))";
 /** O que as empresas já pagaram por missões que ainda não fecharam: lugares vazios de missão que não terminou, e pessoas por conferir. */
-const EM_MISSOES = `SELECT m.id, m.modo, m.paga_antes, coalesce(p.pessoas, 0) AS pessoas, coalesce(p.taxa, 0) AS taxa,
+export const EM_MISSOES = `SELECT m.id, m.unidade_id, m.modo, m.paga_antes, coalesce(p.pessoas, 0) AS pessoas, coalesce(p.taxa, 0) AS taxa,
     CASE WHEN m.sobra_em IS NULL AND (m.paga_antes OR m.fim_em > :agora) THEN greatest(0, m.vagas - p.quantos) ELSE 0 END AS vazios, ${VAGA} AS vaga, ${taxaSql(VAGA)} AS taxa_vaga
   FROM missoes m CROSS JOIN LATERAL (SELECT count(*) FILTER (WHERE p.situacao NOT IN ('saiu','perdeu')) AS quantos,
       sum(${COMBINADO_CENTAVOS}) FILTER (WHERE ${POR_CONFERIR}) AS pessoas, sum(${taxaSql(COMBINADO_CENTAVOS)}) FILTER (WHERE ${POR_CONFERIR}) AS taxa
     FROM participacoes p WHERE p.missao_id = m.id) p
   WHERE m.cancelada_em IS NULL AND (p.pessoas > 0 OR (m.sobra_em IS NULL AND (m.paga_antes OR m.fim_em > :agora)))`;
+
+export const RESERVADO = "pessoas + taxa + vazios * (vaga + taxa_vaga)";
 
 /**
  * Unidade no vermelho não cobre o saldo das outras: aparece à parte, em `devendo`.
@@ -28,7 +30,7 @@ export async function caixa(modos = MODOS) {
   const [l] = await consulta(`WITH em_missoes AS (${EM_MISSOES}) SELECT
     (SELECT coalesce(sum(greatest(0, s)), 0) FROM (SELECT sum(centavos) AS s FROM movimentos WHERE modo IN (:modos) GROUP BY unidade_id, modo) u)::bigint AS saldo,
     (SELECT coalesce(-sum(least(0, s)), 0) FROM (SELECT sum(centavos) AS s FROM movimentos WHERE modo IN (:modos) GROUP BY unidade_id, modo) u)::bigint AS devendo,
-    (SELECT coalesce(sum(pessoas + taxa + vazios * (vaga + taxa_vaga)), 0) FROM em_missoes WHERE paga_antes AND modo IN (:modos))::bigint AS reservado,
+    (SELECT coalesce(sum(${RESERVADO}), 0) FROM em_missoes WHERE paga_antes AND modo IN (:modos))::bigint AS reservado,
     (SELECT coalesce(sum(centavos), 0) FROM ganhos WHERE repasse_id IS NULL AND modo IN (:modos))::bigint AS livres,
     (SELECT coalesce(sum(centavos), 0) FROM repasses WHERE situacao = 'enviando' AND modo IN (:modos))::bigint AS na_fila,
     (SELECT coalesce(sum(centavos), 0) FROM repasses WHERE situacao = 'falhou' AND id_externo LIKE 'cred-%' AND modo IN (:modos))::bigint AS creditos,

@@ -1,11 +1,10 @@
 import { Op } from "sequelize";
-import { SESSAO_DIAS } from "../../config/regras.js";
 import { contar, devolverTentativa } from "../../middlewares/limite.js";
 import { Auditoria, ChaveAcesso, Conta, Sessao } from "../../models/index.js";
 import { conflito, naoExiste, naoPermitido } from "../../utils/app-error.js";
 import { conferirSenha } from "../../utils/cripto.js";
 import { digitos } from "../../utils/documentos.js";
-import { daqui } from "../../utils/relogio.js";
+import { usadaDesde } from "../../utils/sessao-vale.js";
 import { enviarCodigo, gastarCodigo } from "../acesso/codigo.service.js";
 import { gastarPasse, PASSE } from "../biometria/desafio.service.js";
 import { encerrarSessao, encerrarTodas } from "../acesso/sessao.service.js";
@@ -20,14 +19,14 @@ export async function exigirSenha(conta, senha) {
   if (!(await conferirSenha(conta.senhaHash, senha))) throw naoPermitido("senha-incorreta", "Senha incorreta.", { campo: "senha" });
   await devolverTentativa(chave);
 }
-const abertas = (contaId) => ({ contaId, encerradaEm: null, ultimoAcesso: { [Op.gt]: daqui({ dias: -SESSAO_DIAS }) } });
+const abertas = ({ id, tipo }) => ({ contaId: id, encerradaEm: null, ultimoAcesso: { [Op.gt]: usadaDesde(tipo) } });
 /** O que a tela só lê: há chave de acesso? Há outro aparelho com a conta aberta? Muda pelas rotas próprias, nunca em /preferencias. */
 export async function acessosDe(conta, atual) {
-  const [chaves, outros] = await Promise.all([ChaveAcesso.count({ where: { contaId: conta.id } }), Sessao.count({ where: { ...abertas(conta.id), id: { [Op.ne]: atual.id } } })]);
+  const [chaves, outros] = await Promise.all([ChaveAcesso.count({ where: { contaId: conta.id } }), Sessao.count({ where: { ...abertas(conta), id: { [Op.ne]: atual.id } } })]);
   return { biometria: chaves > 0, outroAparelho: outros > 0 };
 }
 export async function listarSessoes(conta, atual) {
-  const lista = await Sessao.findAll({ where: abertas(conta.id), order: [["ultimoAcesso", "DESC"]] });
+  const lista = await Sessao.findAll({ where: abertas(conta), order: [["ultimoAcesso", "DESC"]] });
   return lista.map((s) => ({ id: s.id, aparelho: s.aparelho, navegador: s.navegador, sistema: s.sistema, desde: s.criadoEm, ultimoAcesso: s.ultimoAcesso, atual: s.id === atual.id }));
 }
 export async function desligarSessao(conta, id) {

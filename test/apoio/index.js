@@ -131,8 +131,18 @@ let serie = 0;
 /** Navegador já dentro da conta. Só serve para os testes. */
 export async function entrarComo(conta) {
   const token = segredo();
-  await M.Sessao.create({ contaId: conta.id, tokenHash: resumo(token), ultimoAcesso: agora() });
-  return navegador({ authorization: `Bearer ${token}` });
+  await M.Sessao.create({ contaId: conta.id, tipo: conta.tipo, tokenHash: resumo(token), ultimoAcesso: agora(), criadoEm: agora() });
+  const n = navegador({ authorization: `Bearer ${token}` });
+  return conta.tipo === "equipe" ? sempreDentro(n, resumo(token)) : n;
+}
+/** A sessão da equipe dura horas, e muitos testes adiantam dias: aqui ela entra de novo antes do pedido. O prazo é testado em seguranca/login-unico.test.js. */
+function sempreDentro(n, tokenHash) {
+  let ultima = agora();
+  const antes = (pedir) => async (...tudo) => {
+    if (Math.abs(agora() - ultima) > 36e5) { ultima = agora(); await M.Sessao.update({ ultimoAcesso: ultima, criadoEm: ultima }, { where: { tokenHash } }); }
+    return pedir(...tudo);
+  };
+  return { cookies: n.cookies, ...Object.fromEntries(["get", "post", "put", "patch", "delete"].map((m) => [m, antes(n[m])])) };
 }
 const criarConta = (tipo, extra) => M.Conta.create({ tipo, email: `${tipo}${++serie}@exemplo.com`, senhaHash: "x", emailConfirmadoEm: agora(), ...extra });
 export async function novoAutonomo(extra = {}) {

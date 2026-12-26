@@ -5,6 +5,7 @@
  * Ação nova que grava usa `regrasAgora(transaction)`; registro que já existe usa `regrasDe(versao)`. Veja features/regras/regras.service.js.
  */
 export const SESSAO_DIAS = 90; // [EX] sem uso
+export const SESSAO_EQUIPE_MAX_DIAS = 7; // segurança: depois disso a equipe entra de novo, mesmo usando todo dia
 export const SESSAO_NOVA_MIN = 10; // quem entrou há pouco não repete a senha
 export const CHAVES_MAX = 10; // aparelhos com rosto ou digital por conta
 export const SESSAO_TOQUE_MIN = 5; // de quanto em quanto tempo anotar o último acesso
@@ -87,10 +88,13 @@ const OUTRAS = {
   // Seguro, antes e depois da missão
   SEGURO_ANTES_H: 2, SEGURO_DEPOIS_H: 2,
   // Contas
+  SESSAO_EQUIPE_H: 12, // [EX] sem uso; o teto de 7 dias é fixo
   GUARDA_ACESSO_MESES: 6, RASCUNHO_DIAS: 180, AVISO_VALE_H: 24, TROCA_EMPRESA_PEDE_ACEITE: true,
   // Dinheiro automático: só o dono troca, com a senha
   MODO_FINANCEIRO: "manual", COBRANCA_TAXA: "adicional_empresa", GATEWAY_TESTE_VALE_H: 24, GATEWAY_ANTIGA_DIAS: 30, GATEWAY_AVISA_DIAS: [1, 7, 15, 30],
   TARIFA_GATEWAY: "ponto_uniao", SAIDA_TENTA_MIN: 60,
+  // Prazo interno da equipe em cada fila, em horas corridas. 0 é sem prazo: ninguém prometeu nenhum
+  PRAZO_CADASTROS_H: 0, PRAZO_REVISOES_H: 0, PRAZO_DOCUMENTOS_H: 0, PRAZO_ALERTAS_H: 0, PRAZO_VINCULOS_H: 0, PRAZO_TURMAS_H: 0, PRAZO_HORAS_H: 0, PRAZO_NEGADAS_H: 0, PRAZO_SUSPENSOES_H: 0, PRAZO_CONTESTACOES_H: 0, PRAZO_AVALIACOES_H: 0, PRAZO_RETIDOS_H: 0, PRAZO_SUPORTE_H: 0, PRAZO_SEGURO_H: 0, PRAZO_CONTAS_H: 0, PRAZO_RECARGAS_H: 0, PRAZO_PIX_FALHOU_H: 0, PRAZO_ENCERRAMENTOS_H: 0, PRAZO_COMUNIDADE_H: 0, PRAZO_CAMISETAS_H: 0, PRAZO_DICAS_H: 0,
   // Partes do aplicativo que ligam e desligam. A Vida fica de fora por decisão do cliente [C]; o que a pessoa guardou continua
   // A Comunidade espera o advogado aprovar os termos dela: quem liga é a equipe, no painel. Na demonstração do front, ela aparece ligada
   VIDA_LIGADA: false, COMUNIDADE_LIGADA: false, CAMISETA_LIGADA: true, SEGURO_LIGADO: true, CURSOS_LIGADOS: true, TURMAS_LIGADAS: true, ANTECIPACAO_LIGADA: true,

@@ -5,8 +5,9 @@ import { listarFaltas, verFalta } from "./faltas.service.js";
 import { listarFila, verCaso } from "./fila.service.js";
 import { reservasDaPessoa } from "./reservas.service.js";
 import { listarMissoes, verMissao } from "./lista.service.js";
+import { comPrazo } from "../equipe-painel/prazo-da-fila.service.js";
 
-export const listar = (fila) => async (req, res) => res.json(await listarFila(fila, req.valido.query));
+export const listar = (fila) => async (req, res) => res.json(await comPrazo([fila], await listarFila(fila, req.valido.query)));
 export const todas = async (req, res) => res.json(await listarMissoes(req.valido.query));
 export const faltas = async (req, res) => res.json(await listarFaltas(req.valido.query));
 export const falta = async (req, res) => res.json(await verFalta(req.valido.params.id));

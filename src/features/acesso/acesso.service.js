@@ -6,7 +6,9 @@ import { conferirSenha, guardarSenha, indice, resumo, segredo } from "../../util
 import { nomeDoAparelho } from "../../utils/aparelho.js";
 import { momentoPorExtenso } from "../../utils/calendario.js";
 import { agora } from "../../utils/relogio.js";
-import { codigoErrado, darPermissao, enviarCodigo, gastarCodigo, pedidoVale } from "./codigo.service.js";
+import { marcaDe, marcaNova } from "./aparelho-conhecido.js";
+import { abrirJanela, codigoErrado, darPermissao, enviarCodigo, gastarCodigo, gastarJanela, pedidoVale } from "./codigo.service.js";
+import { anotarEquipe, anotarLimite, semEsperar } from "./registro-equipe.service.js";
 import { confirmarCadastro } from "./registrar.service.js";
 import { abrirSessao, encerrarTodas } from "./sessao.service.js";
 import { AREA } from "../avisos/avisos.constants.js";
@@ -14,9 +16,10 @@ import { tentarEmail } from "../emails/emails.service.js";
 
 const TIPOS = { autonomo: "autonomo", empresa: "gestor", equipe: "equipe" };
 const DO_TIPO = { autonomo: "autonomo", gestor: "empresa", equipe: "equipe" };
-const QUARTO = 900;
-/** A equipe só é encontrada quando pedida: o login comum nunca cai nela. */
-const contasDe = (email, tipo) => Conta.findAll({ where: { email, excluidaEm: null, tipo: tipo ? TIPOS[tipo] : { [Op.ne]: "equipe" } }, order: ["tipo"] });
+const NINGUEM = "00000000-0000-0000-0000-000000000000";
+const QUARTO = 900, TENTATIVAS = 10, NO_CONHECIDO = 8;
+const pedidos = (tipo) => (tipo ? [TIPOS[tipo]] : Object.values(TIPOS));
+const contasDe = (email, tipo) => Conta.findAll({ where: { email, excluidaEm: null, tipo: pedidos(tipo) }, order: ["tipo"] });
 
 /** Para onde a pessoa vai depois de entrar. */
 export async function resumoDaConta(conta) {
@@ -28,17 +31,34 @@ export async function resumoDaConta(conta) {
   return { ...base, conta: parada.situacao, contaMotivo: parada.motivo, nome: dono?.nome || "", destino: dono ? "area" : "cadastro", cadastro: dono ? null : cadastro?.status ?? null };
 }
 
+/** O navegador que já entrou nesta conta conta à parte: quem erra de fora não o tranca. */
+async function contarTentativa(email, { ip, aparelho }) {
+  const marca = marcaDe(aparelho, email);
+  try {
+    await contar(`entrar:${indice(email)}${marca ? `:${resumo(marca)}` : ""}`, marca ? NO_CONHECIDO : TENTATIVAS, QUARTO, "Muitas tentativas. Espere alguns minutos ou recupere a senha.");
+  } catch (e) { await anotarLimite(email, ip); throw e; }
+}
+/**
+ * O login é um só, e o papel da conta decide a área. Até o código da equipe ser conferido, nada na resposta conta que ela existe:
+ * a senha é conferida uma vez por área, tenha conta ou não, e a equipe responde como qualquer conta com duas etapas.
+ */
 export async function entrar({ email, senha, tipo }, cliente) {
-  await contar(`entrar:${indice(email)}`, 10, QUARTO, "Muitas tentativas. Espere alguns minutos ou recupere a senha.");
+  await contarTentativa(email, cliente);
   const contas = await contasDe(email, tipo);
-  const certas = [];
-  for (const c of contas.length ? contas : [null]) if (await conferirSenha(c?.senhaHash, senha) && c) certas.push(c);
-  const [conta] = certas;
-  if (!conta) throw new AppError(401, "senha-incorreta", "E-mail ou senha incorretos.");
-  // A mesma pessoa pode ter as duas contas, com a mesma senha: a tela pergunta em qual entrar.
-  if (certas.length > 1) return { resposta: { escolher: certas.map((c) => DO_TIPO[c.tipo]) } };
-  if (!conta.emailConfirmadoEm || conta.duasEtapas) {
-    const uso = conta.emailConfirmadoEm ? "duasEtapas" : "cadastro";
+  const lidas = await Promise.all(pedidos(tipo).map(async (t) => {
+    const c = contas.find((x) => x.tipo === t);
+    return { c, certa: await conferirSenha(c?.senhaHash, senha) };
+  }));
+  const certas = lidas.filter((l) => l.certa).map((l) => l.c), daEquipe = certas.find((c) => c.tipo === "equipe");
+  if (!certas.length) {
+    await anotarEquipe(contas.find((c) => c.tipo === "equipe"), "falhou", cliente.ip, { etapa: "senha" });
+    throw new AppError(401, "senha-incorreta", "E-mail ou senha incorretos.");
+  }
+  // A mesma pessoa pode ter as duas contas, com a mesma senha: a tela pergunta em qual entrar. A da equipe não entra na pergunta: ela contaria o papel antes do código.
+  if (certas.length > 1 && !daEquipe) return { resposta: { escolher: certas.map((c) => DO_TIPO[c.tipo]) } };
+  const conta = daEquipe ?? certas[0];
+  if (daEquipe || !conta.emailConfirmadoEm || conta.duasEtapas) {
+    const uso = daEquipe || conta.emailConfirmadoEm ? "duasEtapas" : "cadastro";
     const pedido = segredo();
     await enviarCodigo(conta, uso, { pedido });
     return { pedido, resposta: uso === "cadastro" ? { confirmarEmail: true } : { duasEtapas: true } };
@@ -54,33 +74,52 @@ async function exigirEmpresa(conta) {
 export async function abrir(conta, cliente) {
   await exigirEmpresa(conta);
   const { token, sessao } = await abrirSessao(conta, cliente);
-  if (conta.preferencias.novoAcesso !== false) await tentarEmail(conta.email, "novo-acesso", { area: AREA[conta.tipo], aparelho: nomeDoAparelho(sessao), quando: momentoPorExtenso(agora()) });
-  return { token, tipoConta: conta.tipo, resposta: await resumoDaConta(conta) };
+  await anotarEquipe(conta, "entrar", cliente.ip, { aparelho: nomeDoAparelho(sessao) });
+  // Para a equipe, o aviso não desliga.
+  if (conta.tipo === "equipe" || conta.preferencias.novoAcesso !== false) await tentarEmail(conta.email, "novo-acesso", { area: AREA[conta.tipo], aparelho: nomeDoAparelho(sessao), quando: momentoPorExtenso(agora()) });
+  return { token, tipoConta: conta.tipo, aparelho: marcaNova(conta.email), resposta: await resumoDaConta(conta) };
 }
 
-/** A resposta é a mesma, exista ou não a conta. */
+/** A resposta é a mesma, exista ou não a conta. Na senha nova ninguém espera o envio: a demora também contaria. */
 export async function pedirCodigo({ email, uso, tipo }, pedido) {
   const contas = await contasDe(email, tipo);
-  for (const conta of contas) {
-    if (uso === "senha" ? !conta.emailConfirmadoEm : !(await pedidoVale(conta.id, uso, pedido))) continue;
-    await enviarCodigo(conta, uso, { pedido: uso === "senha" ? undefined : pedido }).catch((e) => { if (uso !== "senha") throw e; });
+  if (uso === "senha") {
+    await abrirJanela(email);
+    await semEsperar(async () => {
+      for (const conta of contas.filter((c) => c.emailConfirmadoEm)) await enviarCodigo(conta, uso).catch((e) => { if (!(e instanceof AppError)) throw e; });
+    });
+    return { reenviarEm: 30 };
   }
+  for (const conta of contas) if (await pedidoVale(conta.id, uso, pedido)) await enviarCodigo(conta, uso, { pedido });
   return { reenviarEm: 30 };
 }
 
+/** Quais contas este navegador pode confirmar. Sem o pedido certo, responde "incorreto" e não gasta a tentativa de quem começou. */
+async function aConfirmar({ email, uso, tipo }, pedido) {
+  const contas = (await contasDe(email, tipo)).filter((c) => uso !== "cadastro" || (c.tipo !== "equipe" && !c.emailConfirmadoEm));
+  // Uma conferência por área, tenha conta ou não: a consulta a mais aparecia na demora.
+  if (uso === "senha") return pedidos(tipo).map((t) => contas.find((c) => c.tipo === t) ?? { id: NINGUEM });
+  const valem = await Promise.all(contas.map((c) => pedidoVale(c.id, uso, pedido)));
+  return contas.filter((_, i) => valem[i]);
+}
 export async function conferirCodigo({ email, uso, code, tipo }, pedido, cliente) {
-  const contas = (await contasDe(email, tipo)).filter((c) => uso !== "cadastro" || !c.emailConfirmadoEm);
+  if (uso === "senha") await gastarJanela(email);
+  const contas = await aConfirmar({ email, uso, tipo }, pedido);
   let conta, gasto, falha = codigoErrado(), vencidos = 0;
   for (const c of contas) {
-    try { gasto = await gastarCodigo(c.id, uso, code, pedido); conta = c; break; } catch (e) { if (!(e instanceof AppError)) throw e; if (e.statusCode === 410) vencidos++; if (vencidos === contas.length) falha = e; }
+    try { gasto = await gastarCodigo(c.id, uso, code, pedido); conta = c; break; } catch (e) { if (!(e instanceof AppError)) throw e; if (e.statusCode === 410) vencidos++; if (vencidos === contas.length && uso !== "senha") falha = e; }
   }
-  if (!conta) throw falha;
+  if (!conta) {
+    await anotarEquipe(contas.find((c) => c.tipo === "equipe"), "falhou", cliente.ip, { etapa: "codigo", uso });
+    throw falha;
+  }
   if (uso === "senha") return { resposta: { permissao: await darPermissao(gasto.id) } };
   if (uso === "cadastro") await confirmarCadastro(conta);
   return abrir(conta, cliente);
 }
 
-export async function trocarSenha({ permissao, senha }) {
+/** Não abre sessão: quem trocou a senha entra de novo, e a equipe passa pelo código. */
+export async function trocarSenha({ permissao, senha }, ip) {
   const senhaHash = await guardarSenha(senha);
   const contaId = await sequelize.transaction(async (transaction) => {
     const passe = await Codigo.findOne({ where: { permissaoHash: resumo(permissao), permissaoVenceEm: { [Op.gt]: agora() } }, lock: true, transaction });
@@ -90,5 +129,7 @@ export async function trocarSenha({ permissao, senha }) {
     await passe.destroy({ transaction });
     return passe.contaId;
   });
-  await tentarEmail((await Conta.findByPk(contaId)).email, "senha-mudou");
+  const conta = await Conta.findByPk(contaId);
+  await anotarEquipe(conta, "senha-trocada", ip);
+  await tentarEmail(conta.email, "senha-mudou");
 }

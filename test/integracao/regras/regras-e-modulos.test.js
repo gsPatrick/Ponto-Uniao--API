@@ -127,7 +127,7 @@ test("dinheiro automático: só o dono troca, com a senha; ligar e descontar da 
   assert.ok(nega(await salvar(dono, { MODO_FINANCEIRO: "automatico" }, { senha: SENHA }), 422, "falta-para-ativar").falta.length);
   nega(await salvar(dono, { COBRANCA_TAXA: "desconto_trabalhador" }, { senha: SENHA }), 422, "nao-liberado");
   ok(await salvar(comum, { LIMITE_AVISO_PCT: 70 }), 201);
-  assert.equal(ok(await comum.n.get(REGRAS)).regras.filter((r) => r.soDono).length, 7); assert.doesNotMatch(JSON.stringify(ok(await comum.n.get("/v1/config"))), /MONEY_MODE|GATEWAY/);
+  assert.equal(ok(await comum.n.get(REGRAS)).regras.filter((r) => r.soDono).length, 8); assert.doesNotMatch(JSON.stringify(ok(await comum.n.get("/v1/config"))), /MONEY_MODE|GATEWAY/);
 });
 test("razão social nova pede novo aceite só quando a regra do dia da troca manda", async () => {
   const { n } = await novaEquipe(), versao = async () => ok(await n.get("/v1/config")).legal.versao, inicial = await versao();

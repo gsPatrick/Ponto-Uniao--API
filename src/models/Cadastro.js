@@ -13,5 +13,5 @@ export const Cadastro = sequelize.define("Cadastro", {
     set(v) { this.setDataValue("dadosCifrados", cifrarTexto(JSON.stringify(v))); },
   },
   cnpj: T.TEXT, motivo: { type: T.TEXT, defaultValue: "" }, corrigir: { type: T.JSONB, defaultValue: [] }, motivos: { type: T.JSONB, defaultValue: {} }, revisao: { type: T.BOOLEAN, defaultValue: false },
-  enviadoEm: T.DATE, decididoEm: T.DATE, decididoPor: T.UUID,
+  enviadoEm: T.DATE, revisaoEm: T.DATE, decididoEm: T.DATE, decididoPor: T.UUID,
 }, { tableName: "cadastros" });

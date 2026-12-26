@@ -25,16 +25,40 @@ As tabelas abaixo só citam os erros próprios de cada rota.
 ## Início
 
 ### GET /painel
-`?de=&ate=`, até um ano; sem datas, 30 dias. Responde `periodo`, `hoje`, `missoes`, `contas`, `dinheiro`, `porDia`, `filas` e `tarefasComFalha`.
+`?de=&ate=`, até um ano; sem datas, 30 dias. Responde `periodo`, `hoje`, `missoes`, `contas`, `dinheiro`, `porDia`, `conta`, `filas` e `tarefasComFalha`. 400 `dado-invalido`: datas trocadas ou mais de um ano.
+```json
+{ "hoje": { "missoes": 12, "acontecendo": 4, "vagasAbertas": 9, "semCheckin": { "missoes": 1, "pessoas": 2 } }, "conta": { "comeco": 140, "entrou": { "total": 140, "recargas": 100, "faturas": 0, "adicionado": 50, "correcoes": -10 }, "saiu": { "total": 32, "pix": 25, "empresas": 7 }, "fim": 248 } }
+```
+- `hoje.semCheckin`: missões acontecendo com alguém que passou da tolerância sem check-in. A lista é `GET /missoes?quando=acontecendo&semCheckin=true`.
+- `conta` fecha: `comeco` + `entrou.total` - `saiu.total` = `fim`. Sem `ate`, `fim` é agora. `recargas` é o que chegou, e não o que foi pedido. `adicionado`: saldo posto direto pela equipe. `correcoes` diminui o que entrou. `empresas`: saldo devolvido no encerramento.
+- `conta` é o movimento do sistema, e não o saldo do banco: tarifa do banco e retirada do dono não são registradas e não estão nela. A tela precisa dizer isso. Pix que voltou deixa de contar como saída desde o dia em que foi feito.
+
+### GET /agenda
+O que fazer, para quem e até quando, em uma chamada. Uma linha por fila e por prazo, já na ordem. Sem parâmetros.
+```json
+{ "em": "2026-12-25T15:00:00Z", "quantos": 31, "itens": [{ "id": "antecipacoes-hoje", "fila": "antecipacoes", "acao": "Pagar antecipação", "quando": "hoje", "prazo": "2026-12-26T01:00:00Z", "desde": "2026-12-25T10:00:00Z", "quantos": 2, "nomes": ["Ana Paiva", "Bia Reis"], "mais": 0, "total": 180, "alertas": 1 }] }
+```
+- `quando`: `atrasado`, `hoje`, `amanha`, `semana` (até 7 dias), `depois` ou `livre`, sem prazo. No dia de Brasília.
+- `prazo`: o mais perto da linha. Existe em `antecipacoes` (hora combinada), `pixDaSemana` (fim do dia do Pix), `pixParados`, `faturasVencidas` (vencimento), `carteiras` (regra `CARTEIRA_ANALISE_DIAS`, gravada no envio) e `lgpd` (gravado no pedido). As outras 21 filas têm um prazo interno, nas regras `PRAZO_..._H`, que começa desligado: enquanto for `null`, mostre `desde`.
+- Prazo interno: horas corridas desde que o caso passou a esperar, pela regra que valia nessa hora. Trocar a regra não mexe no que já espera. É só da equipe: autônomo e empresa nunca veem.
+- Nas listas dessas 21 filas, cada item traz `responderAte` (`null` sem prazo) e `atrasado`. É o mesmo `prazo` da agenda. Pedido de dados (`lgpd`) usa o `prazo` dele, e `responderAte` vem `null`.
+- `nomes`: até 3, sem repetir; empresa, no que é dela. "e mais `mais`". `total` é `null` na fila sem dinheiro.
+- `alertas`: quantos têm a chave Pix trocada. `pixComAlerta` não vira linha, porque os mesmos Pix já estão nas outras.
+- A soma de `quantos` e de `total` de uma fila é a mesma de `GET /filas`.
+
+### GET /fotos/:id/:tamanho
+A imagem do campo `foto`: use o endereço como veio. `tamanho`: `64`, `128` ou `512`. 404: sem foto, conta excluída, ou o arquivo não é foto de perfil nem logo.
 
 ### GET /filas
-Os contadores, leves para repetir. As de dinheiro trazem `total`; `antecipacoes` traz também o prazo mais perto.
+Os contadores, leves para repetir. As de dinheiro trazem `total`; `antecipacoes` e as filas com prazo interno trazem `ate`, o prazo mais perto (`null` sem prazo), e `atrasado`.
 ```json
 { "filas": { "recargas": { "quantos": 2, "desde": "2026-12-24T12:00:00Z", "total": 700 }, "antecipacoes": { "quantos": 1, "desde": "...", "total": 78.4, "ate": "2026-12-29T01:00:00Z", "atrasado": false }, "alertas": { "quantos": 1, "desde": "..." } } }
 ```
-Filas: `cadastros`, `revisoes`, `documentos`, `carteiras`, `alertas`, `vinculos`, `turmas`, `horas`, `negadas`, `suspensoes`, `contestacoes`, `avaliacoes`, `retidos`, `suporte`, `lgpd`, `seguro`, `contas`, `recargas`, `pixDaSemana`, `antecipacoes`, `pixComFalha`, `faturasVencidas`, `encerramentos`, `camisetas`, `dicas`.
+Filas: `cadastros`, `revisoes`, `documentos`, `carteiras`, `alertas`, `vinculos`, `turmas`, `horas`, `negadas`, `suspensoes`, `contestacoes`, `avaliacoes`, `retidos`, `suporte`, `lgpd`, `seguro`, `contas`, `recargas`, `pixDaSemana`, `antecipacoes`, `pixComFalha`, `faturasVencidas`, `encerramentos`, `camisetas`, `dicas`, `comunidade`, `pixParados`.
 
-`pixComAlerta`: Pix à espera com chave trocada. Já contados em `pixDaSemana` e `antecipacoes`.
+`pixParados`: do automático, à espera do limite, do saldo, do acesso ou da conferência da chave.
+
+`pixComAlerta`: Pix à espera com chave trocada. Já contados em `pixDaSemana`, `antecipacoes` e `pixParados`: não some.
 
 ### GET /auditoria
 `?grupo=&quem=&alvo=&de=&ate=&busca=`. Só o que a equipe fez. Grupos: `dinheiro`, `cadastros`, `contas`, `documentos`, `suspeitas`, `missoes`, `turmas`, `pedidos`, `regras`. `alvo` aceita o id de uma pessoa ou empresa.
@@ -55,6 +79,13 @@ De quem é o dinheiro que está na conta.
 ```json
 { "periodo": { "de": "2026-12-01", "ate": "2026-12-25" }, "total": 33.6, "missoes": { "taxa": 32, "base": 320, "quantas": 2 }, "antecipacoes": { "taxa": 1.6, "quantas": 1 }, "previsto": { "taxa": 16, "missoes": 1 }, "porMes": [{ "mes": "2026-12", "missoes": 32, "antecipacoes": 1.6 }], "empresas": { "itens": [{ "id": "...", "nome": "Mercado", "missoes": 2, "base": 320, "taxa": 32 }], "proximo": null, "total": 1 } }
 ```
+
+### GET /dinheiro/saldos-baixos
+Unidades com saldo abaixo da regra `SALDO_BAIXO` (`minimo`), do menor saldo ao maior. Só quem já recarregou. Quem paga por fatura não entra, nem empresa desativada ou encerrando. `total` conta unidades; `empresas`, empresas.
+```json
+{ "minimo": 200, "empresas": 1, "itens": [{ "empresa": { "id": "...", "nome": "Mercado", "situacao": "ativa" }, "unidade": { "id": "...", "nome": "Centro" }, "saldo": 50, "reservado": 176, "recarga": { "id": "...", "fase": "conferencia", "valor": 100, "criadaEm": "...", "informadaEm": "..." } }], "proximo": null, "total": 1 }
+```
+`reservado` já saiu do saldo e paga as missões publicadas. `recarga`: a que está em aberto, `aguardando` ou `conferencia`; `null` se não há. `saldo` pode ser negativo.
 
 ### GET /dinheiro/recargas
 `?fase=`: `aguardando`, `conferencia`, `confirmada`, `diferente`, `recusada`, `vencida` ou `cancelada`. As que esperam vêm da mais antiga. `?busca=`: a empresa, por nome, razão social ou CNPJ, com ou sem pontos, sem diferença de acento ou maiúscula; todas as palavras precisam aparecer. No CNPJ, a partir de 3 números. Junto com `limite` e `cursor`; `total` é o do filtro.
@@ -104,7 +135,7 @@ Sem `recebido`, chegou o valor pedido. O saldo recebe o que chegou.
 { "dia": "2026-12-25", "pagar": { "quantos": 29, "total": 6497 }, "antecipacoes": { "quantos": 1, "total": 78.4, "ate": "..." }, "comAlerta": { "quantos": 2, "total": 180 }, "proximo": { "dia": "2027-01-01", "quantos": 3, "total": 240 }, "semChave": [{ "conta": "...", "nome": "Ana Paiva", "total": 80 }] }
 ```
 
-`comAlerta`: quantos dos que esperam têm chave trocada. Já estão em `pagar` e `antecipacoes`: não some de novo.
+`comAlerta`: quantos dos que a equipe paga têm chave trocada. Já estão em `pagar` e `antecipacoes`: não some de novo.
 
 ### Alerta de chave trocada
 O dinheiro vai sempre para a chave de agora. Se ela mudou, a equipe confere antes de pagar. O campo `alerta` vem igual na lista, em um Pix, em `/chave`, no reenvio, na ficha da pessoa e na recusa. Nulo: nada a conferir.
@@ -119,9 +150,12 @@ O dinheiro vai sempre para a chave de agora. Se ela mudou, a equipe confere ante
 `?alerta=sim` ou `nao`: só com, ou só sem alerta. Sem ele, todos.
 
 `?situacao=`: `falhou` (padrão), `enviando`, `pago`, `todas`. `?tipo=`: `semanal`, `antecipado`, `todos`. Também `busca`, `de`, `ate`. Traz `soma` do filtro inteiro.
+
+`?fila=`: `pixDaSemana`, `antecipacoes`, `pixParados`, `pixComFalha` ou `pixComAlerta`: os mesmos Pix do contador de `/filas`. Já diz a situação; `situacao` é ignorada. `?conta=`: só de uma pessoa; com `situacao=todas`, o histórico dela.
 ```json
-{ "itens": [{ "id": "...", "conta": "...", "nome": "Ana Paiva", "tipo": "antecipado", "early": true, "date": "2026-12-25", "situacao": "enviando", "motivo": "", "total": 78.4, "fee": 1.6, "missoes": 1, "regraVersao": 1, "chave": "an•••@exemplo.com", "pixTipo": "email", "pedidoEm": "...", "pagoEm": null, "idBanco": "...", "ate": "...", "atrasado": false, "alerta": null }], "proximo": null, "total": 1, "soma": 78.4 }
+{ "itens": [{ "id": "...", "conta": "...", "nome": "Ana Paiva", "tipo": "antecipado", "early": true, "date": "2026-12-25", "situacao": "enviando", "motivo": "", "total": 78.4, "fee": 1.6, "missoes": 1, "regraVersao": 1, "chave": "an•••@exemplo.com", "pixTipo": "email", "pedidoEm": "...", "pagoEm": null, "idBanco": "...", "ate": "...", "atrasado": false, "alerta": null, "foto": "/v1/equipe/fotos/.../128", "emVerificacao": false, "retido": 0 }], "proximo": null, "total": 1, "soma": 78.4 }
 ```
+`foto`: vazio se não há. `emVerificacao`: há alerta travando a conta. `retido`: quanto da pessoa está retido agora, fora deste Pix. Os três também vêm em um Pix.
 
 ### GET /dinheiro/repasses.csv
 Os mesmos filtros. A chave sai escondida. As quatro últimas colunas são do alerta: qual é, quando trocou, quem trocou e a chave anterior.
@@ -160,6 +194,8 @@ Com alerta e fora de `conferidos`, o Pix não é marcado e volta em `falhas`, co
 `{ "motivo": "Chave não encontrada", "valor": 30 }`. `motivo`: 5 letras ou mais; a pessoa lê. Mesma resposta de `feito`, com `situacao: "falhou"`, `valor` (o que ficou com a pessoa) e `voltou`.
 
 `valor` é opcional: o total deste Pix que voltou até agora, em reais. Sem ele, voltou tudo. Voltou uma parte: `situacao` continua `pago`. `0`: a equipe conferiu, e nada voltou. Vale para o Pix da equipe e para o que a Efí já pagou. 409 `ainda-nao-pago`, `pix-do-gateway` · 422 `valor`.
+
+Na tela: "Voltou tudo" não manda `valor`. "Voltou uma parte" pede o valor **somado até agora**: voltaram R$ 30 e depois R$ 10, mande 40. O máximo é `total` + `voltou`. Depois, `total` é o que ficou com a pessoa, a parte que voltou entra no próximo Pix dela, e a taxa da antecipação volta na mesma proporção.
 
 Nas listas, `voltou` diz quanto já voltou, e `conferirDevolucao`, desde quando a Efí avisou sem dizer o valor.
 
@@ -378,10 +414,12 @@ Com `aceitar`, o arquivo passa a valer; sem ele, volta o anterior, menos na proc
 ## Missões
 
 ### GET /missoes
-`?quando=`: `proximas`, `acontecendo`, `encerradas`, `canceladas`, `todas`; `empresa`, `funcao`, `de`, `ate`, `comVaga`, `busca`.
+`?quando=`: `proximas`, `acontecendo`, `encerradas`, `canceladas`, `todas`; `empresa`, `funcao`, `de`, `ate`, `comVaga`, `semCheckin`, `busca`.
 ```json
-{ "itens": [{ "id": "...", "state": "proxima", "role": "caixa", "name": "Operador de caixa", "date": "2026-12-27", "start": 9, "hours": 4, "rate": 20, "seats": 2, "reservadas": 1, "feitas": 0, "faltas": 0, "valor": 0, "prepaid": true, "empresa": { "id": "...", "nome": "Mercado" }, "unidade": { "id": "...", "nome": "Centro" } }], "proximo": null, "total": 1 }
+{ "itens": [{ "id": "...", "state": "proxima", "role": "caixa", "name": "Operador de caixa", "date": "2026-12-27", "start": 9, "hours": 4, "rate": 20, "seats": 2, "reservadas": 1, "feitas": 0, "faltas": 0, "chegaram": 0, "semCheckin": [{ "conta": "...", "nome": "Ana Paiva", "minutos": 25 }], "valor": 0, "prepaid": true, "empresa": { "id": "...", "nome": "Mercado" }, "unidade": { "id": "...", "nome": "Centro" } }], "proximo": null, "total": 1 }
 ```
+
+`reservadas`: com lugar. `chegaram`: fizeram check-in. `semCheckin`: quem passou da tolerância (`TOLERANCIA_MIN` da missão) sem check-in, com os minutos desde o começo. Lugar vazio é `seats` - `reservadas`.
 
 ### GET /missoes/:id
 A missão com as pessoas e `casos: [{ id, person, status }]`. O código da entrada não sai.

@@ -81,6 +81,6 @@ export async function enviarCadastro(conta) {
   return verCadastro(conta);
 }
 export async function pedirRevisao(conta, revisao) {
-  await mudar(conta.id, ["recusado"], async (c) => { c.revisao = revisao; });
+  await mudar(conta.id, ["recusado"], async (c) => { if (c.revisao !== revisao) c.revisaoEm = revisao ? agora() : null; c.revisao = revisao; });
   return verCadastro(conta);
 }

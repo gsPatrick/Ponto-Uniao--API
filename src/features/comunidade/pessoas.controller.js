@@ -4,6 +4,7 @@ import * as pontos from "./pontos.service.js";
 import { resumo as verResumo } from "./resumo.service.js";
 import * as seguranca from "./seguranca.service.js";
 import * as ver from "./ver.service.js";
+import { comPrazo } from "../equipe-painel/prazo-da-fila.service.js";
 
 const p = (req) => req.valido.params, b = (req) => req.valido.body, q = (req) => req.valido.query;
 const foto = (res, { mime, conteudo }) => res.set({ "Content-Type": mime, "Cache-Control": "private, max-age=600", "Content-Security-Policy": "sandbox; default-src 'none'" }).send(conteudo);
@@ -29,7 +30,7 @@ export const desbloquear = async (req, res) => res.json(await seguranca.bloquear
 export const denunciar = async (req, res) => { await seguranca.denunciar(req.conta, b(req)); res.status(204).end(); };
 export const contestar = async (req, res) => res.status(201).json(await seguranca.contestar(req.conta, b(req)));
 
-export const fila = async (req, res) => res.json(await equipe.fila(q(req)));
+export const fila = async (req, res) => res.json(await comPrazo(["comunidade"], await equipe.fila(q(req))));
 export const fotoDoItem = async (req, res) => foto(res, await equipe.fotoDoItem(p(req).id));
 export const decidirItem = async (req, res) => res.json(await equipe.decidirItem(req.conta, p(req).id, b(req), req.ip));
 export const decidirPerfil = async (req, res) => res.json(await equipe.decidirPerfil(req.conta, p(req).id, b(req), req.ip));

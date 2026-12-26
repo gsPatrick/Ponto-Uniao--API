@@ -1,5 +1,6 @@
 /** O que desfazer para o erro voltar. `de` precisa aparecer uma vez só no arquivo. Rode com `npm run test:provas`. */
 const EMAILS = "test/regressao/emails.test.js";
+const LOGIN = "test/seguranca/login-unico.test.js";
 export const PROVAS = [
   { teste: "test/regressao/taxa-publica.test.js", nome: "nenhuma rota diz a taxa da empresa a quem não entrou, nem quando a equipe usa {taxa} no texto", arquivo: "src/config/regras-texto/frases.js", de: 'taxa: "Você vê a taxa antes de publicar."', para: "taxa: `${porcento(r.COMPANY_FEE)}.`" },
   { teste: "test/regressao/arquivos.test.js", nome: "dois envios ao mesmo tempo para o mesmo arquivo: um só vale, com o tipo certo", arquivo: "src/features/arquivos/arquivos.service.js", de: 'if (!n) throw conflito("em-andamento"', para: 'if (false) throw conflito("em-andamento"' },
@@ -126,4 +127,16 @@ export const PROVAS = [
   { teste: "test/integracao/comunidade/pontos.test.js", nome: "a soma aparece junto do nome, nos comentários e no perfil, e quem prefere esconde", arquivo: "src/features/comunidade/ver.service.js", de: "pontos: l.mostra_pontos ? l.pontos_dela : null", para: "pontos: l.pontos_dela ?? 0" },
   { teste: "test/integracao/comunidade/pontos.test.js", nome: "resumo do Início: pontos, novidades desde a visita, respostas dos outros e duas publicações recentes, sem bloqueados", arquivo: "src/features/comunidade/resumo.service.js", de: "i.conta_id <> :eu AND", para: "" },
   { teste: "test/integracao/comunidade/pontos.test.js", nome: "no sino, os pontos vêm em uma linha só; não saem por e-mail nem no celular, e a pessoa desliga", arquivo: "src/features/avisos/avisos-pendencias-autonomo.service.js", de: "noSino(\"comunidade-pontos\", \"comunidade\")", para: "noSino(\"comunidade-pontos\")" },
+  // Login único: test/seguranca/login-unico.test.js.
+  { teste: LOGIN, nome: "a senha é conferida o mesmo número de vezes: a demora não conta quem existe", arquivo: "src/features/acesso/acesso.service.js", de: "await conferirSenha(c?.senhaHash, senha)", para: "!!c && await conferirSenha(c.senhaHash, senha)" },
+  { teste: LOGIN, nome: "código: sem ter começado a entrada, a resposta é a mesma para todos e não gasta a tentativa de quem começou", arquivo: "src/features/acesso/acesso.service.js", de: "return contas.filter((_, i) => valem[i]);", para: "return contas;" },
+  { teste: LOGIN, nome: "a equipe entra pelo login comum, e a área só aparece depois do código", arquivo: "src/features/acesso/acesso.service.js", de: "if (daEquipe || !conta.emailConfirmadoEm", para: "if (!conta.emailConfirmadoEm" },
+  { teste: LOGIN, nome: "mesmo e-mail e senha em outra área: não conta que há equipe, e cada área abre a sua", arquivo: "src/features/acesso/acesso.service.js", de: "certas.length > 1 && !daEquipe", para: "certas.length > 1" },
+  { teste: LOGIN, nome: "senha nova: pedido e código errado respondem igual para todos, até acabar", arquivo: "src/features/acesso/acesso.service.js", de: "if (uso === \"senha\") await gastarJanela(email);", para: "" },
+  { teste: LOGIN, nome: "quem erra de fora não tranca quem já entrou; de fora, a décima primeira para", arquivo: "src/features/acesso/acesso.service.js", de: "const marca = marcaDe(aparelho, email);", para: "const marca = null;" },
+  { teste: LOGIN, nome: "a auditoria guarda entrada e falha, sem senha nem código, e o aviso por e-mail não desliga", arquivo: "src/features/acesso/acesso.service.js", de: "conta.tipo === \"equipe\" || conta.preferencias", para: "conta.preferencias" },
+  { teste: LOGIN, nome: "pedir muitos códigos de senha nova não impede a equipe de entrar", arquivo: "src/features/acesso/codigo.service.js", de: "codigo-hora:${conta.id}:${uso}", para: "codigo-hora:${conta.id}" },
+  { teste: LOGIN, nome: "sessão de uma área não serve na outra, nem se a conta mudar de papel", arquivo: "src/utils/sessao-vale.js", de: "if (sessao.tipo ? sessao.tipo !== tipo : tipo === \"equipe\") return false;", para: "" },
+  { teste: LOGIN, nome: "sessão da equipe: vence parada, tem teto de 7 dias, e a regra muda o prazo", arquivo: "src/utils/sessao-vale.js", de: "tipo === \"equipe\" ? { minutos: -regra.SESSAO_EQUIPE_H * 60 } : { dias: -SESSAO_DIAS }", para: "{ dias: -SESSAO_DIAS }" },
+  { teste: LOGIN, nome: "passkey: a da equipe entra pelo login comum, e falha não conta de quem ela é", arquivo: "src/features/biometria/biometria-usar.service.js", de: 'if (conta.tipo === "equipe") { await falhou(); throw recusada(); }', para: "" },
 ];

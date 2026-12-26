@@ -1,8 +1,6 @@
 /** Quem pode saber de cada mudança. Na dúvida, não recebe. */
-import { Op } from "sequelize";
-import { SESSAO_DIAS } from "../../config/regras.js";
+import { sessaoVale } from "../../utils/sessao-vale.js";
 import { Conta, Gestor, Sessao } from "../../models/index.js";
-import { daqui } from "../../utils/relogio.js";
 import { gestorVe } from "../avisos/avisos-regras.service.js";
 import { VAI_JUNTO } from "./eventos.constants.js";
 
@@ -20,8 +18,8 @@ export const oQueVai = (m) => ({ ...Object.fromEntries(VAI_JUNTO.filter((k) => m
 /** Uma consulta para todas as sessões abertas: devolve só as que ainda valem. */
 export async function sessoesQueValem(ids) {
   const sessoes = await Sessao.findAll({
-    where: { id: ids, encerradaEm: null, ultimoAcesso: { [Op.gt]: daqui({ dias: -SESSAO_DIAS }) } }, attributes: ["id"],
-    include: { model: Conta, as: "conta", required: true, attributes: [], where: { excluidaEm: null, situacao: "ativa" } },
+    where: { id: ids, encerradaEm: null }, attributes: ["id", "tipo", "ultimoAcesso", "criadoEm"],
+    include: { model: Conta, as: "conta", required: true, attributes: ["tipo"], where: { excluidaEm: null, situacao: "ativa" } },
   });
-  return new Set(sessoes.map((s) => s.id));
+  return new Set(sessoes.filter((s) => sessaoVale(s, s.conta.tipo)).map((s) => s.id));
 }

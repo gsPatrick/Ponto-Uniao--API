@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { id, senhaAtual, texto } from "../../utils/campos.js";
 import { diasEntre } from "../../utils/calendario.js";
+import { FILAS_DE_PIX } from "../pagamentos/pix-filas.js";
 import { FASES } from "../saldo/recarga-fase.js";
 import { partes } from "../../utils/paginar.js";
 import { agora } from "../../utils/relogio.js";
@@ -12,9 +13,11 @@ const porque = texto(400).min(10, "Explique em pelo menos 10 letras por que est�
 const valor = z.number("Digite um valor em reais.").min(0.01, "Digite um valor em reais.").max(1e6);
 export const porId = { params: z.object({ id }) };
 const dia = z.iso.date("Data inválida.");
-const filtrosPix = { situacao: z.enum(["falhou", "enviando", "pago", "todas"]).default("falhou"), tipo: z.enum(["semanal", "antecipado", "todos"]).default("todos"), busca: texto(80).default(""), de: dia.optional(), ate: dia.optional(), alerta: z.enum(["sim", "nao"]).optional() };
+/** `fila`: a mesma de /filas, e já diz a situação. */
+const filtrosPix = { conta: id.optional(), fila: z.enum(Object.keys(FILAS_DE_PIX)).optional(), situacao: z.enum(["falhou", "enviando", "pago", "todas"]).default("falhou"), tipo: z.enum(["semanal", "antecipado", "todos"]).default("todos"), busca: texto(80).default(""), de: dia.optional(), ate: dia.optional(), alerta: z.enum(["sim", "nao"]).optional() };
 export const repasses = { query: z.object({ ...filtrosPix, ...partes() }) };
 export const repassesCsv = { query: z.object(filtrosPix) };
+export const saldosBaixos = { query: z.object(partes()) };
 const motivoPix = texto(200).min(5, "Diga o que o banco respondeu. A pessoa vai ler.");
 export const devolvido = { ...porId, body: z.strictObject({ motivo: motivoPix, valor: z.number("Diga quanto voltou.").min(0, "O valor não pode ser negativo.").max(1e6).optional() }) };
 /** O `trocadaEm` do alerta que a equipe conferiu, como veio. */

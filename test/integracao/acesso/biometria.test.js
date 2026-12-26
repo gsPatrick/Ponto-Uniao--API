@@ -79,7 +79,7 @@ test("ninguém vê, remove ou usa a chave de outra pessoa", async () => {
   const p = (await outra.n.post(`${RAIZ}/opcoes`)).corpo;
   assert.equal((await n.post(RAIZ, { desafio: p.desafio, resposta: aparelhoFalso().criar(p.opcoes) })).status, 410, "pergunta feita para outra conta");
 });
-test("cada conta entra na sua área; a equipe só quando pedida", async () => {
+test("cada conta entra na sua área, e a da equipe também pelo login comum", async () => {
   const { empresa } = await novaEmpresa();
   const g = await novoGestor(empresa, "gerente"), e = await novaEquipe();
   const { a, o } = await ligar(g.n);
@@ -87,7 +87,7 @@ test("cada conta entra na sua área; a equipe só quando pedida", async () => {
   assert.equal((await entrar(a, { tipo: "autonomo" })).r.corpo.error, "outra-area");
   assert.equal((await entrar(a, { tipo: "empresa" })).r.corpo.tipo, "empresa");
   const deles = await ligar(e.n);
-  assert.equal((await entrar(deles.a)).r.status, 422);
+  assert.equal((await entrar(deles.a)).r.corpo.tipo, "equipe"); // 25/12/2026: o login passou a ser um só
   assert.equal((await entrar(deles.a, { tipo: "equipe" })).r.status, 200);
 });
 test("com duas etapas, o rosto entra direto", async () => {

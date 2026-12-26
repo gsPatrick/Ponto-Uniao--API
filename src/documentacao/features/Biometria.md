@@ -21,7 +21,7 @@ Entrar sem senha usando chaves de acesso (passkeys, padrão WebAuthn). O aparelh
 - Cada pergunta vale uma vez, por 10 minutos.
 - `senha` só é pedida para ligar ou remover quando o login tem mais de 10 minutos (`confirme-senha`).
 - Até 10 aparelhos por conta. A mesma pessoa pode ter chave de autônomo e de empresa.
-- Conta da equipe só entra quando `tipo` é `equipe`.
+- Sem `tipo`, o papel da conta decide a área, inclusive a da equipe. A área só aparece depois da passkey conferida; passkey da equipe pedida em outra área responde `chave-recusada`, como qualquer falha.
 
 ## Erros comuns
 

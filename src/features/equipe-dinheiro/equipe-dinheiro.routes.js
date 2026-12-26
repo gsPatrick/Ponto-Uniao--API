@@ -13,6 +13,7 @@ const grava = [...equipe, idempotencia];
 export default Router()
   .get("/dinheiro/caixa", equipe, catchAsync(c.verCaixa))
   .get("/dinheiro/ganho", equipe, validar(s.ganho), catchAsync(c.verGanho))
+  .get("/dinheiro/saldos-baixos", equipe, validar(s.saldosBaixos), catchAsync(c.saldosBaixos))
   .get("/dinheiro/recargas", equipe, validar(s.recargas), catchAsync(c.recargas))
   .get("/dinheiro/recargas/:id/comprovante", equipe, validar(s.porId), catchAsync(c.comprovanteDaRecarga))
   .post("/dinheiro/recargas/:id/confirmar", grava, validar(s.confirmarRecarga), catchAsync(c.confirmarRecarga))

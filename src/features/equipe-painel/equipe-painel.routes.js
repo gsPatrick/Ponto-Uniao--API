@@ -4,11 +4,14 @@ import { validar } from "../../middlewares/validar.js";
 import { catchAsync } from "../../utils/catch-async.js";
 import * as c from "./equipe-painel.controller.js";
 import * as s from "./equipe-painel.schema.js";
+import { abrirDaEquipe } from "../fotos/fotos.schema.js";
 
 const equipe = [autenticar("equipe"), contaAtiva];
 
 export default Router()
   .get("/painel", equipe, validar(s.ver), catchAsync(c.ver))
+  .get("/agenda", equipe, catchAsync(c.verAgenda))
+  .get("/fotos/:id/:tamanho", equipe, validar(abrirDaEquipe), catchAsync(c.verFoto))
   .get("/recusas", equipe, catchAsync(c.verRecusas))
   .get("/auditoria", equipe, validar(s.registro), catchAsync(c.verRegistro))
   .get("/filas", equipe, catchAsync(c.verFilas));
