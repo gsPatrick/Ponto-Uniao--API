@@ -13,6 +13,7 @@ const equipe = [autenticar("equipe"), contaAtiva], grava = [...equipe, idempoten
 export default Router()
   .get("/turmas", equipe, validar(listarTurmas), catchAsync(c.listar))
   .post("/turmas", grava, validar(s.criarTurma), catchAsync(c.criar))
+  .get("/turmas/enderecos", equipe, catchAsync(c.enderecos))
   .get("/turmas/:id", equipe, validar(s.porTurma), catchAsync(c.ver))
   .put("/turmas/:id", grava, validar(s.editarTurma), catchAsync(c.editar))
   .post("/turmas/:id/cancelar", grava, validar(s.cancelarTurma), catchAsync(c.cancelar))

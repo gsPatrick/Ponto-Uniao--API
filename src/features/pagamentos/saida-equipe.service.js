@@ -28,7 +28,7 @@ export async function soltarChave(equipe, id, conferido, ip) {
 export async function assumir(equipe, id, { senha, motivo }, ip) {
   await exigirSenha(equipe, senha);
   const alvo = await achar(id);
-  if (alvo.modo !== "automatico" || alvo.situacao !== "enviando") throw conflito("situacao", "Só dá para assumir um Pix do gateway que ainda não saiu.");
+  if (alvo.modo !== "automatico" || alvo.situacao !== "enviando") throw conflito("situacao", "Este Pix já saiu ou já está com a equipe. Só dá para pagar à mão um Pix parado.");
   if (alvo.esperaMotivo === "equipe") return tela(id);
   // Nunca tentado: não há o que perguntar, e a credencial dele pode nem existir mais.
   let la = { situacao: "desconhecido" }; if (alvo.tentadoEm) try { la = await provedorDe(alvo).consultarPix(alvo.idExterno); } catch { throw foraDoAr("A Efí não respondeu. Sem a resposta dela, este Pix não pode ser pago à mão."); }

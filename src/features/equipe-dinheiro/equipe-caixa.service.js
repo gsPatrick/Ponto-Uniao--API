@@ -53,9 +53,9 @@ export async function ganho({ de, ate, limite, cursor }) {
     consulta(`SELECT coalesce(sum(${taxaSql("p.valor_centavos")}), 0)::bigint AS taxa, coalesce(sum(p.valor_centavos), 0)::bigint AS base, count(DISTINCT m.id)::int AS missoes FROM participacoes p JOIN missoes m ON m.id = p.missao_id WHERE ${FEITO}`, valores),
     consulta(`SELECT coalesce(sum(taxa_centavos), 0)::bigint AS taxa, count(*)::int AS quantas FROM repasses WHERE ${ADIANTADO}`, valores),
     consulta(`WITH em_missoes AS (${EM_MISSOES}) SELECT coalesce(sum(taxa + vazios * taxa_vaga), 0)::bigint AS taxa, count(*) FILTER (WHERE taxa + vazios * taxa_vaga > 0)::int AS missoes FROM em_missoes`, valores),
-    consulta(`SELECT mes, sum(missoes)::bigint AS missoes, sum(antes)::bigint AS antes FROM (
-        SELECT to_char(${LOCAL("p.horas_ok_em")}, 'YYYY-MM') AS mes, sum(${taxaSql("p.valor_centavos")}) AS missoes, 0 AS antes FROM participacoes p JOIN missoes m ON m.id = p.missao_id WHERE ${FEITO} GROUP BY 1
-        UNION ALL SELECT to_char(${LOCAL("pago_em")}, 'YYYY-MM'), 0, sum(taxa_centavos) FROM repasses WHERE ${ADIANTADO} GROUP BY 1) t GROUP BY 1 ORDER BY 1`, valores),
+    consulta(`SELECT mes, sum(missoes)::bigint AS missoes, sum(antes)::bigint AS antes, sum(quantas)::int AS quantas, sum(pedidos)::int AS pedidos FROM (
+        SELECT to_char(${LOCAL("p.horas_ok_em")}, 'YYYY-MM') AS mes, sum(${taxaSql("p.valor_centavos")}) AS missoes, 0 AS antes, count(DISTINCT m.id) AS quantas, 0 AS pedidos FROM participacoes p JOIN missoes m ON m.id = p.missao_id WHERE ${FEITO} GROUP BY 1
+        UNION ALL SELECT to_char(${LOCAL("pago_em")}, 'YYYY-MM'), 0, sum(taxa_centavos), 0, count(*) FROM repasses WHERE ${ADIANTADO} GROUP BY 1) t GROUP BY 1 ORDER BY 1`, valores),
     consulta(`SELECT e.id, e.nome, count(DISTINCT m.id)::int AS missoes, sum(p.valor_centavos)::bigint AS base, sum(${taxaSql("p.valor_centavos")})::bigint AS taxa, count(*) OVER ()::int AS total
       FROM participacoes p JOIN missoes m ON m.id = p.missao_id JOIN empresas e ON e.id = m.empresa_id WHERE ${FEITO} GROUP BY e.id, e.nome ORDER BY taxa DESC, e.nome, e.id LIMIT :limite OFFSET :cursor`, valores),
   ]);
@@ -63,7 +63,7 @@ export async function ganho({ de, ate, limite, cursor }) {
     periodo: { de, ate }, total: reais(missoes.taxa + antes.taxa),
     missoes: { taxa: reais(missoes.taxa), base: reais(missoes.base), quantas: missoes.missoes }, antecipacoes: { taxa: reais(antes.taxa), quantas: antes.quantas },
     previsto: { taxa: reais(previsto.taxa), missoes: previsto.missoes },
-    porMes: porMes.map((m) => ({ mes: m.mes, missoes: reais(m.missoes), antecipacoes: reais(m.antes) })),
+    porMes: porMes.map((m) => ({ mes: m.mes, missoes: reais(m.missoes), antecipacoes: reais(m.antes), quantas: m.quantas, pedidos: m.pedidos, total: reais(m.missoes + m.antes) })),
     empresas: emPartes(porEmpresa.map((e) => ({ id: e.id, nome: e.nome, missoes: e.missoes, base: reais(e.base), taxa: reais(e.taxa) })), porEmpresa[0]?.total ?? 0, { limite, cursor }),
   };
 }

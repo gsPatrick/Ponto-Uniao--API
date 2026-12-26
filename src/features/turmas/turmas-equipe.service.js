@@ -2,6 +2,7 @@
 import { Op } from "sequelize";
 import { Auditoria, Autonomo, sequelize, Turma, TurmaInscricao } from "../../models/index.js";
 import { invalido, naoExiste, naoPermitido } from "../../utils/app-error.js";
+import { contem, palavras, semAcentoSql } from "../../utils/busca.js";
 import { emPartes } from "../../utils/paginar.js";
 import { agora } from "../../utils/relogio.js";
 import { instante } from "../../utils/tempo.js";
@@ -16,19 +17,49 @@ const FILTRO = {
   passadas: () => ({ canceladaEm: null, fimEm: { [Op.lte]: agora() } }), canceladas: () => ({ canceladaEm: { [Op.ne]: null } }),
 };
 const daEquipe = (t, n = 0) => { const { mine, ...resto } = ver(t, n); return { ...resto, taken: n }; };
-export async function listarTurmas({ situacao = "proximas", limite = 20, cursor = 0 }) {
-  const { rows, count } = await Turma.findAndCountAll({ where: FILTRO[situacao](), order: [["inicioEm", situacao === "proximas" ? "ASC NULLS FIRST" : "DESC NULLS LAST"], ["nome", "ASC"], ["id", "ASC"]], limit: limite, offset: cursor });
-  const n = await inscritosEm(rows.map((t) => t.id));
-  return emPartes(rows.map((t) => daEquipe(t, n.get(t.id))), count, { limite, cursor });
+/** `encerradas`: a aba Passadas do painel, com as feitas e as canceladas. A que ainda espera a presença fica em `marcar`. */
+const TUDO_MARCADO = sequelize.literal(`NOT EXISTS (SELECT 1 FROM turma_inscricoes i WHERE i.turma_id = "Turma"."id" AND i.situacao = 'inscrita')`);
+FILTRO.feitas = () => ({ [Op.and]: [FILTRO.passadas(), TUDO_MARCADO] });
+FILTRO.encerradas = () => ({ [Op.or]: [FILTRO.canceladas(), FILTRO.feitas()] });
+/** Pelo nome ou pelo endereço, como na tela. */
+export const buscaDaTurma = (busca) => palavras(busca).map((p) => sequelize.where(sequelize.literal(semAcentoSql(`"Turma"."nome" || ' ' || "Turma"."lugar"`)), { [Op.like]: contem(p) }));
+FILTRO.todas = () => ({});
+/** O número de cada aba e filtro da tela, com a mesma busca. */
+export async function quantasTurmas(busca = "") {
+  const conta = (onde) => Turma.count({ where: { [Op.and]: [onde, ...buscaDaTurma(busca)] } });
+  const [proximas, passadas, feitas, canceladas] = await Promise.all(["proximas", "passadas", "feitas", "canceladas"].map((k) => conta(FILTRO[k]())));
+  return { proximas, marcar: passadas - feitas, encerradas: feitas + canceladas, feitas, canceladas };
+}
+/** Map de turma para quantas pessoas ainda estão sem marca. */
+async function semMarcaEm(ids) {
+  const linhas = await TurmaInscricao.findAll({ where: { turmaId: ids, situacao: "inscrita" }, attributes: ["turmaId", [sequelize.fn("count", sequelize.literal("*")), "n"]], group: ["turmaId"], raw: true });
+  return new Map(linhas.map((l) => [l.turmaId, Number(l.n)]));
+}
+/** `porMarcar`: 0 enquanto a turma não começa, e na cancelada. */
+export async function listarTurmas({ situacao = "proximas", busca = "", pessoas = false, limite = 20, cursor = 0 }) {
+  const { rows, count } = await Turma.findAndCountAll({ where: { [Op.and]: [FILTRO[situacao](), ...buscaDaTurma(busca)] }, order: [["inicioEm", situacao === "proximas" ? "ASC NULLS FIRST" : "DESC NULLS LAST"], ["nome", "ASC"], ["id", "ASC"]], limit: limite, offset: cursor });
+  const ids = rows.map((t) => t.id), [n, sem, gente] = await Promise.all([inscritosEm(ids), semMarcaEm(ids), pessoas && pessoasDas(ids)]);
+  return emPartes(rows.map((t) => { const v = daEquipe(t, n.get(t.id)); return { ...v, porMarcar: v.started && !v.canceled ? sem.get(t.id) ?? 0 : 0, ...(gente && { people: gente.get(t.id) ?? [] }) }; }), count, { limite, cursor });
+}
+/** Os últimos endereços usados, para escolher sem escrever de novo. */
+export async function enderecosUsados() {
+  const linhas = await Turma.findAll({ where: { lugar: { [Op.ne]: "" } }, attributes: ["lugar", [sequelize.fn("max", sequelize.col("criado_em")), "em"]], group: ["lugar"], order: [[sequelize.literal("em"), "DESC"], ["lugar", "ASC"]], limit: 4, raw: true });
+  return { itens: linhas.map((l) => l.lugar) };
+}
+/** Map de turma para quem ocupa lugar nela, por nome. */
+async function pessoasDas(ids) {
+  const lista = await TurmaInscricao.findAll({ where: { turmaId: ids, situacao: OCUPAM_LUGAR } }), porTurma = new Map();
+  const nomes = new Map((await Autonomo.findAll({ where: { contaId: [...new Set(lista.map((i) => i.contaId))] }, attributes: ["contaId", "nome"] })).map((a) => [a.contaId, a.nome]));
+  for (const i of lista) porTurma.set(i.turmaId, [...(porTurma.get(i.turmaId) ?? []), { conta: i.contaId, name: nomes.get(i.contaId) ?? "", stage: i.situacao, em: i.inscritaEm, marcadaEm: i.marcadaEm }]);
+  for (const l of porTurma.values()) l.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  return porTurma;
 }
 /** Com quem se inscreveu, por nome. */
 export async function verTurma(id) {
   const t = await Turma.findByPk(id);
   if (!t) throw naoExiste("Não encontramos esta turma.");
-  const lista = await TurmaInscricao.findAll({ where: { turmaId: id, situacao: OCUPAM_LUGAR } });
-  const nomes = new Map((await Autonomo.findAll({ where: { contaId: lista.map((i) => i.contaId) }, attributes: ["contaId", "nome"] })).map((a) => [a.contaId, a.nome]));
-  const people = lista.map((i) => ({ conta: i.contaId, name: nomes.get(i.contaId) ?? "", stage: i.situacao, em: i.inscritaEm, marcadaEm: i.marcadaEm })).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-  return { ...daEquipe(t, lista.length), people };
+  const people = (await pessoasDas([id])).get(id) ?? [];
+  return { ...daEquipe(t, people.length), people };
 }
 async function campos({ name, text = "", curso = "", place, how = "", date, start, hours, seats }) {
   if (curso && !(await conteudoAtual()).cursos.some((c) => c.id === curso)) throw invalido("curso", "Escolha um curso da lista.", { campo: "curso" });

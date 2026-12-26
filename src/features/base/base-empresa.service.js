@@ -28,10 +28,11 @@ export async function baseEmpresa({ conta, gestor, sessao }) {
   const { favorites, blocked, ...empresa } = dados;
   const { gastoMes, gastoPorMes, ...caixa } = dinheiro;
   return {
-    day: diaEm(agora()), company: { name: empresa.nome, units: empresa.unidades, managers: empresa.gestores, favorites, blocked, ...caixa },
+    // De quem é o retrato: o aparelho não manda por uma conta o que outra deixou esperando internet.
+    conta: conta.id, day: diaEm(agora()), company: { name: empresa.nome, units: empresa.unidades, managers: empresa.gestores, favorites, blocked, ...caixa },
     missions, events: avisos.events,
     // Quem não cuida do dinheiro recebe `null` no gasto, e não o valor escondido só pela tela.
     numeros: { ...numeros, gastoMes, gastoPorMes, porUnidade: pode(gestor, "dinheiro") ? porUnidade : Object.fromEntries(Object.entries(porUnidade).map(([id, n]) => [id, { ...n, gastoMes: null }])) },
-    settings: { ...verPreferencias(conta, sessao), ...empresa, ...apoio, ...acessos, verificacao, semProcuracao, modelos: modelos.itens, contestadas, notasContestadas, lidos: avisos.lidos },
+    settings: { ...verPreferencias(conta, sessao), ...empresa, ...apoio, ...acessos, verificacao, semProcuracao, modelos: modelos.itens, ultima: modelos.ultima, contestadas, notasContestadas, lidos: avisos.lidos },
   };
 }

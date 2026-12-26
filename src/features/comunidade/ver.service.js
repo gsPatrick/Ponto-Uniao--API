@@ -67,12 +67,12 @@ export async function comentarios(conta, id, { limite, cursor }) {
   await exigirLeitura(conta); await acharPublicacao(conta.id, id);
   const linhas = await consultar(`SELECT ${COLUNAS}, ${AUTOR} ${DE} WHERE i.pai_id = :id AND ${SOU_EU_OU_APARECE} ORDER BY i.criado_em, i.id LIMIT :limite OFFSET :cursor`, { eu: conta.id, id, limite: limite + 1, cursor });
   const pagina = await comSoma(linhas.slice(0, limite)), pontos = await pontosDosItens(pagina.map((l) => l.id), conta.id);
-  return { itens: pagina.map((l) => itemVe(l, pontos)), proximo: linhas.length > limite ? String(cursor + limite) : null };
+  return { itens: pagina.map((l) => ({ ...itemVe(l, pontos), pai: id })), proximo: linhas.length > limite ? String(cursor + limite) : null };
 }
 /** O que escrevi e ainda não apareceu, ou saiu, e o que contestei. */
 const minhas = (eu) => consultar(`SELECT ${COLUNAS}, (SELECT json_build_object('situacao', x.situacao, 'resposta', x.resposta) FROM comunidade_contestacoes x WHERE x.item_id = i.id) AS contestacao
   FROM comunidade_itens i WHERE i.conta_id = :eu AND i.situacao <> 'publicada' ORDER BY i.criado_em DESC LIMIT 50`, { eu })
-  .then((l) => l.map((i) => ({ id: i.id, texto: i.texto, em: i.em.toISOString(), comentario: !!i.pai_id, situacao: i.situacao, motivo: i.motivo, contestacao: i.contestacao })));
+  .then((l) => l.map((i) => ({ id: i.id, texto: i.texto, em: i.em.toISOString(), comentario: !!i.pai_id, pai: i.pai_id ?? "", assunto: i.assunto ?? "", foto: i.arquivo_id ? `/v1/comunidade/publicacoes/${i.id}/foto` : "", situacao: i.situacao, motivo: i.motivo, contestacao: i.contestacao })));
 const FUNCOES = "SELECT m.funcao AS id, count(*)::int AS n FROM participacoes x JOIN missoes m ON m.id = x.missao_id WHERE x.conta_id = :conta AND x.situacao = 'finalizada' GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 6";
 /** Só o que a pessoa ligou. Função, sem dizer loja, dia nem quantas vezes. */
 async function publico(p) {

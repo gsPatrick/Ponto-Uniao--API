@@ -34,7 +34,7 @@ export const porId = { params };
 export const cancelar = { params, body: z.object({ motivo: texto(200).default("") }) };
 const filtros = { unidade: id.optional(), funcao: funcaoId.optional(), dia: dia.optional(), mes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mês inválido.").optional(), busca: texto(80).default("") };
 export const listar = { query: z.object({
-  ...filtros, aba: z.enum(["proximas", "conferir", "encerradas"]).default("proximas"), comVaga: z.stringbool().default(false),
+  ...filtros, aba: z.enum(["proximas", "conferir", "encerradas"]).default("proximas"), comVaga: z.stringbool().default(false), inteiras: z.enum(["sim", "nao"]).default("nao").transform((v) => v === "sim"),
   limite: z.coerce.number().int().min(1).max(100).default(24), cursor: z.string().max(200).optional(), pagina: z.coerce.number().int().min(1).max(10000).optional(),
 }) };
 export const diasComMissao = { query: z.object({ unidade: id.optional() }) };

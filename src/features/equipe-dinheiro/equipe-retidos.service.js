@@ -2,11 +2,13 @@
 import { Auditoria, Empresa, Ganho, Missao, Repasse, Retencao, sequelize } from "../../models/index.js";
 import { funcao } from "../../config/funcoes.js";
 import { conflito, naoExiste, naoPermitido } from "../../utils/app-error.js";
+import { contem, palavras, semAcentoSql } from "../../utils/busca.js";
 import { paraCentavos, reais } from "../../utils/horas.js";
 import { emPartes } from "../../utils/paginar.js";
 import { agora } from "../../utils/relogio.js";
 import { diaCurto, diaEm } from "../../utils/tempo.js";
 import { avisar } from "../avisos/avisar.service.js";
+import { fotosParaEquipe } from "../fotos/foto-endereco.service.js";
 import { consulta, ganhoTela } from "../ganhos/ganhos-lista.service.js";
 import { travarCarteira } from "../pagamentos/pix.service.js";
 
@@ -17,10 +19,24 @@ export async function ganhosDe({ conta, limite, cursor }) {
     LEFT JOIN retencoes x ON x.ganho_id = g.id AND x.situacao IN ('analise','contestado') WHERE g.conta_id = :conta ORDER BY m.inicio_em DESC, g.id LIMIT :limite OFFSET :cursor`, { conta, limite, cursor });
   return emPartes(linhas.map((l) => ({ ...ganhoTela(l), ganho: l.ganho, pix: l.pix, retido: l.retido })), linhas[0]?.total ?? 0, { limite, cursor });
 }
-export async function listarRetidos({ situacao, limite, cursor }) {
-  const linhas = await consulta(`SELECT x.*, ${CAMPOS}, count(*) OVER () AS total ${DE} JOIN retencoes x ON x.ganho_id = g.id ${situacao === "abertos" ? "WHERE x.situacao IN ('analise','contestado')" : situacao === "todos" ? "" : "WHERE x.situacao = :situacao"}
-    ORDER BY x.criado_em, x.id LIMIT :limite OFFSET :cursor`, { situacao, limite, cursor });
-  return emPartes(linhas.map((l) => ({ id: l.id, conta: l.conta, nome: l.nome, item: ganhoTela(l), motivo: l.motivo, situacao: l.situacao, texto: l.texto, desde: l.criado_em, fim: l.resolvida_em })), linhas[0]?.total ?? 0, { limite, cursor });
+const SITUACOES = { abertos: "x.situacao IN ('analise','contestado')", fechados: "x.situacao NOT IN ('analise','contestado')", todos: "true" };
+/** O que a auditoria guardou da retenção: o desconto grava por cima do motivo de reter e do valor, e quem olha depois precisa dos dois. */
+const daAuditoria = (acoes, campo) => `(SELECT a.detalhe->>'${campo}' FROM auditoria a WHERE a.alvo = x.id::text AND a.acao IN (${acoes.map((a) => `'${a}'`).join(",")}) ORDER BY a.id DESC LIMIT 1)`;
+/** `valor` é o da missão antes do desconto; `ficou`, o que foi ou vai para a pessoa. `soma`, `ficaram` e `pessoas` são do filtro inteiro. */
+export async function listarRetidos({ situacao, busca = "", limite, cursor }) {
+  const valores = { situacao, limite, cursor };
+  const nomes = palavras(busca).map((p, i) => { valores[`p${i}`] = contem(p); return `AND ${semAcentoSql("a.nome || ' ' || e.nome")} LIKE :p${i}`; }).join(" ");
+  const BASE = `SELECT x.*, ${CAMPOS}, m.inicio_min, m.valor_hora_centavos AS hora, ${daAuditoria(["retido.reter"], "motivo")} AS motivo_de_reter, coalesce(${daAuditoria(["retido.descontar", "retido.liberar"], "antes")}::bigint, g.centavos) AS antes, coalesce(${daAuditoria(["retido.descontar"], "desconto")}::bigint, 0) AS desconto
+    ${DE} JOIN retencoes x ON x.ganho_id = g.id WHERE ${SITUACOES[situacao] ?? "x.situacao = :situacao"} ${nomes}`;
+  const [linhas, [conta]] = await Promise.all([
+    consulta(`${BASE} ORDER BY ${situacao === "fechados" ? "x.resolvida_em DESC" : "x.criado_em"}, x.id LIMIT :limite OFFSET :cursor`, valores),
+    consulta(`SELECT count(*)::int AS total, coalesce(sum(antes), 0)::bigint AS soma, coalesce(sum(antes - desconto), 0)::bigint AS ficaram, count(DISTINCT conta)::int AS pessoas FROM (${BASE}) y`, valores),
+  ]);
+  const fotos = await fotosParaEquipe([...new Set(linhas.map((l) => l.conta))]);
+  return { ...emPartes(linhas.map((l) => ({
+    id: l.id, conta: l.conta, nome: l.nome, foto: fotos.get(l.conta) ?? "", item: { ...ganhoTela(l), name: funcao(l.funcao)?.nome ?? l.funcao, start: l.inicio_min / 60, hours: l.hora > 0 ? Math.round((l.antes * 60) / l.hora) / 60 : 0 }, valor: reais(l.antes), desconto: reais(l.desconto), ficou: reais(l.antes - l.desconto),
+    motivo: l.motivo, motivoDeReter: l.motivo_de_reter ?? l.motivo, ...(l.situacao === "descontado" && { porque: l.motivo }), situacao: l.situacao, texto: l.texto, desde: l.criado_em, fim: l.resolvida_em,
+  })), conta.total, { limite, cursor }), soma: reais(conta.soma), ficaram: reais(conta.ficaram), pessoas: conta.pessoas };
 }
 const contar = (ganho, modelo, chave, transaction) => {
   const { missao: m } = ganho;
@@ -48,9 +64,9 @@ export async function resolver(equipe, id, { desconto, motivo }, ip) {
   return sequelize.transaction(async (transaction) => {
     await travarCarteira(alvo.ganho.contaId, transaction);
     const r = await Retencao.findByPk(id, { include: { model: Ganho, as: "ganho", include: COM_MISSAO }, transaction });
-    if (!["analise", "contestado"].includes(r.situacao)) throw naoPermitido("ja-respondida", "Este valor já foi resolvido.");
+    if (!["analise", "contestado"].includes(r.situacao)) throw naoPermitido("ja-respondida", "Outra pessoa da equipe já decidiu este valor.");
     const tira = desconto === undefined ? 0 : paraCentavos(desconto);
-    if (tira > r.ganho.centavos) throw naoPermitido("desconto-alto", "O desconto é maior que o valor.", { campo: "desconto" });
+    if (tira > r.ganho.centavos) throw naoPermitido("desconto-alto", "O desconto é maior que o valor da missão. Escolha um valor menor.", { campo: "desconto" });
     const antes = r.ganho.centavos;
     if (tira) await r.ganho.update({ centavos: antes - tira }, { transaction });
     await r.update({ situacao: tira ? "descontado" : "liberado", resolvidaEm: agora(), ...(tira && { motivo }) }, { transaction });

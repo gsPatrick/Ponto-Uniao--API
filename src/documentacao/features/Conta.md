@@ -6,7 +6,7 @@ Todas pedem sessão. Endereços a partir de `/api/v1/conta`.
 |---|---|---|
 | `GET /preferencias` | | Só o que a pessoa mudou; os padrões ficam no front |
 | `PATCH /preferencias` | qualquer opção da área | Junta com o que já existe. O que é estado do servidor (`biometria`, `outroAparelho`, `duasEtapas`, `documentos`, `trocados`) vem calculado na base e aqui é recusado |
-| `POST /preferencias/restaurar` | | Volta ao padrão, mantendo meta e reserva |
+| `POST /preferencias/restaurar` | | Volta ao padrão, mantendo meta, reserva e, na equipe, o nome |
 | `GET /sessoes` · `DELETE /sessoes/:id` | | Aparelhos conectados. Encerrar o atual também tira o cookie |
 | `DELETE /sessoes` | | Sai de todos os outros aparelhos: `{ encerradas }` |
 | `POST` e `DELETE /duas-etapas` | `senha` | Liga e desliga |

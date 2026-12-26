@@ -15,7 +15,7 @@ export const decidirNota = (equipe, contestacaoId, { aceita, resposta }, ip = ""
   // A mesma trava de quem contesta e de quem retira, na mesma ordem.
   const p = await Participacao.findByPk(pedido.participacaoId, { lock: true, transaction });
   const c = await pedido.reload({ transaction });
-  if (c.situacao !== "analise") throw naoPermitido("ja-decidido", "Este pedido não está esperando resposta.");
+  if (c.situacao !== "analise") throw naoPermitido("ja-decidido", "Outra pessoa da equipe já decidiu esta nota.");
   const lado = c.empresaId ? "loja" : "pessoa";
   const nota = lado === "loja" ? { estrelas: p.notaLoja, texto: p.notaLojaTexto } : { estrelas: p.notaPessoa, texto: p.notaPessoaTexto };
   await c.update({ situacao: aceita ? "aceita" : "negada", resposta, respondidaEm: agora(), respondidaPor: equipe.id }, { transaction });

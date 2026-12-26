@@ -11,8 +11,8 @@ export const publicar = { body: z.strictObject({ assunto: opcao, texto: texto(TE
 export const comentar = { params: z.object({ id }), body: z.strictObject({ texto: texto(TETO) }) };
 export const denunciar = { body: z.strictObject({ tipo: z.enum(["item", "perfil"]), id, motivo: opcao, texto: texto(400).default("") }) };
 export const contestar = { body: z.strictObject({ id: id.optional(), texto: texto(TETO) }) };
-export const fila = { query: z.object({ filtro: z.enum(["analise", "denuncias", "contestacoes", "retiradas"]).default("analise"), ...partes() }) };
+export const fila = { query: z.object({ filtro: z.enum(["analise", "denuncias", "contestacoes", "retiradas", "todos", "fora"]).default("analise"), busca: texto(80).default(""), ...partes() }) };
 const motivo = texto(300);
-const decide = (sim, nao) => ({ params: z.object({ id }), body: z.discriminatedUnion("decisao", [z.strictObject({ decisao: z.literal(sim), motivo: motivo.default("") }), z.strictObject({ decisao: z.literal(nao), motivo: motivo.min(3, "Diga o motivo. A pessoa vai ler.") })]) });
-export const decidirItem = decide("publicar", "retirar");
+const decide = (sim, nao, mais = {}) => ({ params: z.object({ id }), body: z.discriminatedUnion("decisao", [z.strictObject({ decisao: z.literal(sim), motivo: motivo.default("") }), z.strictObject({ decisao: z.literal(nao), motivo: motivo.min(3, "Diga o motivo. A pessoa vai ler."), ...mais })]) });
+export const decidirItem = decide("publicar", "retirar", { limitar: z.boolean().default(false) });
 export const decidirPerfil = decide("liberar", "parar");

@@ -113,9 +113,9 @@ test("números por unidade somam o total da empresa, e o gasto é só de quem cu
   const { porUnidade: por, ...numeros } = ok(await e.n.get("/v1/empresa/base")).numeros;
   assert.deepEqual([por[a.id].seats, por[a.id].taken, por[a.id].people, por[a.id].hours, por[a.id].rating], [3, 1, 2, 4, "5"]);
   assert.deepEqual([por[b.id].seats, por[b.id].people, por[b.id].rating], [0, 1, "4"]);
-  assert.deepEqual({ ...por[c.id] }, { seats: 0, taken: 0, people: 0, hours: 0, rating: "–", gastoMes: { done: 0, booked: 0 } });
+  assert.deepEqual({ ...por[c.id] }, { seats: 0, taken: 0, people: 0, hours: 0, rating: "–", missoes: 0, abertas: 0, gastoMes: { done: 0, booked: 0 } });
   const total = await numerosDaEmpresa({ empresaId: e.empresa.id });
-  for (const k of ["seats", "taken", "hours"]) assert.equal(Object.values(por).reduce((t, n) => t + n[k], 0), total[k], k);
+  for (const k of ["seats", "taken", "hours", "missoes", "abertas"]) assert.equal(Object.values(por).reduce((t, n) => t + n[k], 0), total[k], k);
   for (const k of ["done", "booked"]) assert.equal(Object.values(por).reduce((t, n) => t + n.gastoMes[k], 0), numeros.gastoMes[k], k);
   const g = ok(await (await novoGestor(e.empresa, "gerente", b.id)).n.get("/v1/empresa/base")).numeros;
   assert.deepEqual([Object.keys(g.porUnidade), g.porUnidade[b.id].gastoMes], [[b.id], null]);

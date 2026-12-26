@@ -6,7 +6,7 @@ Funções, regras, cursos, dicas, frases, versículos, conquistas, motivos, dúv
 
 O que vale fica em `conteudos_versoes`, que só cresce: cada troca é uma linha, com antes, depois, quem, quando e motivo. O número é um só para todas as chaves. `src/config/conteudo/` tem os valores iniciais, e mudar lá **não muda o que está valendo**: grave com `gravarInicial` (`utils/conteudo-inicial.js`) em uma migração nova. Um teste acusa quem esquecer. `aplicativo.minima` só muda no código.
 
-`remetente`, `emails`, `avisos` e `recusas` não saem nesta rota, que é pública. O cabeçalho manda perguntar sempre (`no-cache`), e o 304 é barato. A base das duas áreas traz `configVersao`: mudou, a tela lê de novo.
+`remetente`, `emails`, `avisos` e `recusas` não saem nesta rota, que é pública. O cabeçalho manda perguntar sempre (`no-cache`), e o 304 é barato. A base das duas áreas traz `configVersao`: mudou, a tela lê de novo. Traz também `regrasVersao`, a versão das regras que valem: há regra que não sai aqui, como a taxa da empresa, e só por ela a tela sabe que mudou. E `conta`, o número da conta que entrou, para o aparelho nunca juntar dados de duas pessoas. `regras.BILLING` diz se a fatura mensal está ligada: o site público fala dela.
 
 ## No código
 
@@ -49,6 +49,8 @@ Vazio não vira exemplo: sem WhatsApp, o botão some. O WhatsApp é guardado com
 | `situacoes` | os nomes de `enviado`, `atendimento`, `respondido` e `encerrado` | só o nome muda |
 | `bloqueio` | o que a empresa bloqueada lê: `divida`, `equipe`, `motivo` e `vencida` | vale o texto do dia do bloqueio |
 | `limites` | tamanho de cada texto, com mínimo e máximo em `campos`: justificativa, notas, dados, apresentação, horários informados, entrada negada, valores, cobrança e suporte | |
+
+Fora destas chaves: `camiseta.tamanhos`, `[{ id, nome, ligado }]`, que vira só os nomes ligados em `/config`; `assuntos.desligados` e `duvidas.desligadas`, opcionais, com o mesmo formato da parte ligada: o que está desligado fica guardado para a equipe e não sai em `/config`.
 
 Item: `{ id, nome, ligado }`. Mande todos: tirar um dá 422 `em-uso`, com o caminho em `campo`. Desligado, some da escolha, e quem já tinha continua com ele. O `grupo` de uma recusa não muda. Voltar a uma versão antiga deixa desligado o que nasceu depois.
 
@@ -118,10 +120,12 @@ A equipe decide em `GET /equipe/dicas` e `POST /equipe/dicas/:id/decisao`: `publ
 - Quem publica, o que passa por aprovação, tamanhos, limites, assuntos, motivos e o que cada situação da conta pode ficam na chave `comunidade` de `conteudos_versoes`.
 - `COMUNIDADE_LIGADA` começa **desligada**, e a equipe liga no painel depois que o advogado aprovar os termos. Na demonstração do front, ela aparece ligada. Desligada, não deixa entrar, publicar, comentar e dar ponto. Tirar o ponto, ler, apagar, sair, bloquear, denunciar e contestar continuam.
 - `autor.pontos` é a soma do que as publicações e os comentários da pessoa receberam; `null` se ela esconde (`mostra.pontos`). Só conta o que está no ar: apagado, escondido, retirado ou de quem saiu não soma, e volta a somar se for liberado. **Não muda a Pontuação de 0 a 100 nem libera missão.**
+- Em `GET /eu`, cada item de `minhas` traz `pai` (vazio na publicação), `assunto` e `foto`. O comentário também traz `pai`: é por ele que a tela pergunta "Apagar o comentário?" ou "Apagar a publicação?".
+- O site mostra até as 200 publicações mais novas, e só busca os comentários de uma conversa quando a pessoa a abre.
 - Ponto não manda e-mail nem push. No sino há uma linha com o total desde a última visita (`comunidade-pontos`), e a escolha `comunidade` desliga.
 - Exclusão da conta apaga perfil, textos, fotos e pontos. "Baixar meus dados" traz tudo em `comunidade`.
 
-Equipe: `GET /equipe/comunidade/fila?filtro=analise|denuncias|contestacoes|retiradas`, `POST /equipe/comunidade/itens/:id/decisao` (`publicar` ou `retirar`) e `POST /equipe/comunidade/perfis/:id/decisao` (`liberar` ou `parar`). Tirar e parar pedem `motivo`, que a pessoa lê. Tudo fica na auditoria, e quem denunciou nunca é mostrado à pessoa.
+Equipe: `GET /equipe/comunidade/fila?filtro=todos|analise|denuncias|contestacoes|retiradas|fora`, `POST /equipe/comunidade/itens/:id/decisao` (`publicar` ou `retirar`) e `POST /equipe/comunidade/perfis/:id/decisao` (`liberar` ou `parar`). Tirar e parar pedem `motivo`, que a pessoa lê. Tudo fica na auditoria, e quem denunciou nunca é mostrado à pessoa.
 
 ## Vida
 

@@ -1,0 +1,39 @@
+/**
+ * A API do teste ligado: porta própria, banco próprio que nasce vazio, contas prontas. Quem chama é Ponto-Uniao--FRONT/test/ligado.mjs.
+ * CEP, CNPJ e e-mail são de mentira, como nos outros testes. Uma porta a mais, só deste computador, serve ao teste:
+ *   GET /codigo?email=   o último código mandado para aquele e-mail
+ *   GET /link?email=     o último endereço de convite mandado para aquele e-mail
+ *   POST /semear?em=     apaga tudo e refaz as contas, como se fosse aquela hora
+ *   POST /relogio?em=    muda a hora da API; sem `em`, volta para a de agora
+ */
+import { execFileSync } from "node:child_process";
+import { createServer } from "node:http";
+import { fileURLToPath } from "node:url";
+import { bancoDeTeste, prepararBanco } from "../apoio/banco-de-teste.js";
+
+const RAIZ = fileURLToPath(new URL("../../", import.meta.url)), { PORT, APOIO_PORTA, DATABASE_URL } = process.env;
+if (process.env.NODE_ENV !== "test") throw new Error("O teste ligado só roda com NODE_ENV=test.");
+await prepararBanco(bancoDeTeste(DATABASE_URL, "_ligado_test"), { doZero: true });
+execFileSync(process.execPath, ["scripts/migrate.js"], { cwd: RAIZ, stdio: ["ignore", "ignore", "inherit"] });
+
+const { codigoPara, limpar } = await import("../apoio/index.js"), { app } = await import("../../app.js"), { semearContas } = await import("./contas.js");
+const { enviados } = await import("../../src/providers/email/index.js");
+const { iniciarFila, pararFila } = await import("../../src/queues/index.js"), { pararEventos } = await import("../../src/features/eventos/eventos.service.js"), { acertar, adiantar } = await import("../../src/utils/relogio.js");
+const irPara = (em) => { acertar(); if (em) adiantar(new Date(em) - Date.now()); };
+const refazer = async (em) => { await limpar(); irPara(em); await semearContas(); }; // limpar() acerta o relógio: a hora entra depois
+await refazer().catch((e) => { console.error(`As contas do teste não foram criadas: ${e.message}`, e.sql?.slice(0, 200) ?? e.stack); process.exit(1); });
+const servidor = app.listen(Number(PORT), "127.0.0.1");
+iniciarFila();
+const apoio = createServer(async (req, res) => {
+  const u = new URL(req.url, "http://x"), dizer = (corpo, status = 200) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(corpo)); };
+  try {
+    if (u.pathname === "/codigo") return dizer({ codigo: codigoPara(u.searchParams.get("email")) ?? null });
+    if (u.pathname === "/link") return dizer({ link: enviados.filter((e) => e.para === u.searchParams.get("email")).at(-1)?.texto.match(/\/convite\?g=[\w-]+/)?.[0] ?? null });
+    if (req.method === "POST" && u.pathname === "/semear") { await refazer(u.searchParams.get("em")); return dizer({ ok: true }); }
+    if (req.method === "POST" && u.pathname === "/relogio") { irPara(u.searchParams.get("em")); return dizer({ ok: true }); }
+    return dizer({ erro: "não existe" }, 404);
+  } catch (e) { return dizer({ erro: e.stack }, 500); }
+}).listen(Number(APOIO_PORTA), "127.0.0.1");
+console.log("API pronta");
+const parar = async () => { apoio.close(); await Promise.allSettled([pararEventos(), pararFila()]); servidor.closeAllConnections(); servidor.close(() => process.exit(0)); };
+process.on("SIGTERM", parar).on("SIGINT", parar);

@@ -46,13 +46,13 @@ export const decidirAlerta = (equipe, id, { decisao, nota, aceitar = false, func
   if (!contaId) throw naoExiste("Não encontramos este alerta.");
   await travarPessoa(contaId, transaction);
   const a = await Alerta.findByPk(id, { lock: true, transaction }), limpar = decisao === "limpar";
-  if (a.situacao === "limpo" || (!limpar && a.situacao === "confirmado")) throw naoPermitido("ja-decidido", "Este alerta já foi respondido.");
+  if (a.situacao === "limpo" || (!limpar && a.situacao === "confirmado")) throw naoPermitido("ja-decidido", "Esta verificação já foi respondida.");
   const presa = () => (a.empresaId ? empresaEmVerificacao(a.empresaId, transaction) : contaEmVerificacao(contaId, transaction)), estava = await presa();
   await a.update({ situacao: limpar ? "limpo" : "confirmado", decididoPor: equipe.id, decididoEm: agora(), decisaoNota: conferirNota(nota) }, { transaction });
   await Auditoria.create({ contaId: equipe.id, acao: `alerta.${decisao}`, alvo: a.empresaId ?? contaId, detalhe: { alerta: id, origem: a.origem, doc: a.doc, aceitou: limpar && aceitar }, ip, em: agora() }, { transaction });
   if (limpar) {
     const { aceitar: aceita, soltar } = ORIGENS[a.origem];
-    if (aceitar && !aceita) throw naoPermitido("sem-aceite", "Limpe o alerta e responda o arquivo na fila dele.");
+    if (aceitar && !aceita) throw naoPermitido("sem-aceite", "Libere a conta sem aceitar o arquivo e responda em Documentos.");
     await (aceitar ? aceita : soltar)?.(equipe, a, { funcoes }, ip, transaction);
     if (estava && !(await presa())) await avisar({ chave: `verificada:${id}`, ...(await avisoDeFim(a, transaction)) }, transaction);
     else await mudou(a.empresaId ? { empresa: a.empresaId } : { conta: contaId }, transaction);

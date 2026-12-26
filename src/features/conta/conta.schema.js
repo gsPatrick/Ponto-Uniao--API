@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { code, email, id, senhaAtual } from "../../utils/campos.js";
+import { code, email, id, senhaAtual, texto } from "../../utils/campos.js";
 import { ehCelular } from "../../utils/documentos.js";
 
 const sim = z.boolean();
@@ -13,18 +13,20 @@ const comuns = {
 };
 const doAutonomo = {
   distancia: z.enum(["1", "2", "5", "10", "todas"]), minimo: z.enum(["0", "70", "100", "150"]), liberadas: sim,
-  funcoes: z.array(z.string().max(20)).max(20), dias: z.array(z.enum(["0", "1", "2", "3", "4", "5", "6"])).max(7), periodos: z.array(z.enum(["manha", "tarde", "noite"])).max(3),
+  funcoes: z.array(z.string().max(60)).max(60), dias: z.array(z.enum(["0", "1", "2", "3", "4", "5", "6"])).max(7), periodos: z.array(z.enum(["manha", "tarde", "noite"])).max(3),
   meta: z.number().min(0).max(100000), reserva: z.string().regex(/^\d{1,2}$/), ocultar: sim, comprovante: sim,
   localizacao: z.enum(["uso", "nunca"]), fotoLojas: sim, perto: sim, lembrete: sim, pagamentos: sim, comunidade: sim, antes: z.enum(["1", "3", "12"]),
 };
 const daEmpresa = { vagas: sim, chegadas: sim, horas: sim, faturas: sim };
+/** `nome`: aparece no menu e no Registro. Os quatro avisos são os grupos do sino do painel. */
+const daEquipe = { nome: texto(60).min(1, "Escreva o seu nome."), ocultar: sim, dinheiro: sim, cadastros: sim, atendimento: sim, operacao: sim };
 /** Valem só neste aparelho: ficam na sessão. */
 export const DO_APARELHO = ["vibrar", "numero", "pushDepois"];
 const aparelho = { vibrar: sim, numero: sim, pushDepois: z.number().int().min(0) };
 const PREFERENCIAS = {
   autonomo: z.strictObject({ ...comuns, ...doAutonomo, ...aparelho }).partial(),
   gestor: z.strictObject({ ...comuns, ...daEmpresa, ...aparelho }).partial(),
-  equipe: z.strictObject(comuns).partial(),
+  equipe: z.strictObject({ ...comuns, ...daEquipe, ...aparelho }).partial(),
 };
 export const preferencias = (req) => ({ body: PREFERENCIAS[req.conta.tipo] });
 export const porSessaoId = { params: z.object({ id }) };

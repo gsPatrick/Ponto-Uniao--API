@@ -21,7 +21,7 @@ const avisarEmpresa = (empresa, unidadeId, modelo, chave, transaction) => avisar
 /** O mesmo pedido outra vez devolve o que já foi feito. Com outros dados, é engano: avisa em vez de calar. */
 async function jaFeito(chave, centavos, unidadeId, transaction) {
   const m = await Movimento.findOne({ where: { chave }, transaction });
-  if (m && (m.centavos !== centavos || (unidadeId && m.unidadeId !== unidadeId))) throw conflito("chave-repetida", "Este pedido já foi feito com outros dados. Abra a tela de novo.");
+  if (m && (m.centavos !== centavos || (unidadeId && m.unidadeId !== unidadeId))) throw conflito("chave-repetida", "Este pedido já foi feito com outros dados. Atualize a página e confira o saldo antes de repetir.");
   return m;
 }
 

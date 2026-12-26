@@ -53,38 +53,38 @@ const cheio = (onde, extra) => ({ obrigatorio: true, onde, ...extra });
 /** Nome e ligado de cada item de uma lista. Item não sai: desliga. */
 const lista = (parte, nome, onde, extra = [], uso) => [c(`${parte}.*.nome`, `${nome}: nome`, "linha", 60, cheio(onde, { neutro: parte !== "itens" })), uso ?? c(`${parte}.*.ligado`, `${nome}: ligado`, "simNao", null, { ajuda: "Desligado, some da escolha. Quem já usou continua com ele.", onde }), ...extra];
 const documento = (area, nome) => lista(area, nome, ["app.dados"], [
-  c(`${area}.*.ajuda`, `${nome}: ajuda curta`, "linha", 160, cheio(["app.dados"], { neutro: true })), c(`${area}.*.texto`, `${nome}: como enviar`, "texto", 200, cheio(["app.dados"], { neutro: true })),
+  c(`${area}.*.ajuda`, `${nome}: ajuda curta`, "linha", 160, cheio(["app.dados"], { neutro: true })), c(`${area}.*.texto`, `${nome}: como enviar`, "texto", 400, cheio(["app.dados"], { neutro: true })),
   c(`${area}.*.tipo`, `${nome}: tipo`, "linha", 60, cheio(["app.dados"], { neutro: true })), c(`${area}.*.soFoto`, `${nome}: só foto`, "simNao", null, { ajuda: "Desligado, também aceita PDF.", onde: ["app.dados"] })],
   c(`${area}.*.uso`, `${nome}: exigência`, "escolha", 10, cheio(["app.dados"], { opcoes: Object.keys(EXIGENCIA), ajuda: "Vale para quem começar o cadastro depois. Quem já foi aprovado não muda." })));
 const ONDE_LIMITE = { justificativa: "autonomo.suspensao", contestacaoDaNota: "autonomo.avaliacoes", pedidoDosDados: "app.dados", acertoDeHoras: "autonomo.missao", entradaNegada: "autonomo.missao", contestacaoDoGanho: "autonomo.ganhos", contestacaoDaFatura: "empresa.faturas", mensagemDoSuporte: "autonomo.ajuda", apresentacao: "autonomo.perfil", experiencias: "autonomo.perfil", relatoDeAcidente: "autonomo.relato", prazoDosDados: "app.dados" };
 export const CAMPOS = {
   contatos: [
     c("whatsapp", "WhatsApp do suporte", "whatsapp", 20, { ajuda: "Com DDD. Vai também no rodapé dos e-mails.", vazio: "O botão some, e a pessoa escreve pelo aplicativo.", onde: ["site.rodape", "site.legais", "entrar", ...AJUDAS] }),
-    c("whatsappMensagem", "Mensagem que já vem escrita", "linha", 160, { vazio: "A conversa abre sem mensagem.", onde: ["entrar", ...AJUDAS] }),
+    c("whatsappMensagem", "Mensagem que já vem escrita", "linha", 200, { vazio: "A conversa abre sem mensagem.", onde: ["entrar", ...AJUDAS] }),
     c("telefone", "Telefone", "telefone", 20, { ajuda: "Com DDD, ou 0800.", vazio: SOME, onde: ["site.rodape", "site.legais", ...AJUDAS] }),
     c("email", "E-mail do suporte", "email", 80, { vazio: SOME, onde: ["site.rodape", "site.legais", "email", ...AJUDAS] }),
-    c("horario", "Horário de atendimento", "linha", 80, { ajuda: "Como: de segunda a sexta, das 9h às 18h.", vazio: SOME, onde: ["site.rodape", "email", ...AJUDAS] }),
+    c("horario", "Horário de atendimento", "linha", 200, { ajuda: "Como: de segunda a sexta, das 9h às 18h.", vazio: SOME, onde: ["site.rodape", "email", ...AJUDAS] }),
     c("endereco", "Endereço de atendimento", "linha", 200, { vazio: SOME, onde: ["site.rodape"] }),
     c("redes.*.rede", "Rede social", "escolha", 20, { opcoes: Object.keys(REDES), onde: ["site.rodape"] }), c("redes.*.url", "Endereço na rede", "endereco-web", 200, { ajuda: "Começa com https://", vazio: "A rede não aparece.", onde: ["site.rodape"] }),
   ],
   empresa: [
-    c("razao", "Razão social", "linha", 120, { ajuda: "Vai também no topo dos papéis novos.", novoAceite: true, vazio: "Os termos continuam como minuta.", onde: ["site.legais", ...PAPEL_DOS_DOIS] }), c("cnpj", "CNPJ", "cnpj", 18, { novoAceite: true, vazio: "Os termos continuam como minuta.", onde: ["site.legais", ...PAPEL_DOS_DOIS] }),
-    c("endereco", "Endereço da sede", "linha", 200, { vazio: "Os termos continuam como minuta.", onde: ["site.legais", ...PAPEL_DOS_DOIS] }), c("rodape", "Frase do fim do site", "linha", 160, { vazio: SOME, onde: ["site.rodape"] }),
-    c("papel", "Frase do fim dos papéis", "linha", 200, { ajuda: "Vale para os papéis novos. Os antigos ficam como estavam.", vazio: SOME, onde: PAPEL_DOS_DOIS }), c("nomeDaTaxa", "Nome da taxa", "linha", 40, { obrigatorio: true, onde: ["empresa.papeis"] }),
+    c("razao", "Razão social", "linha", 200, { ajuda: "Vai também no topo dos papéis novos.", novoAceite: true, vazio: "Os termos continuam como minuta.", onde: ["site.legais", ...PAPEL_DOS_DOIS] }), c("cnpj", "CNPJ", "cnpj", 18, { novoAceite: true, vazio: "Os termos continuam como minuta.", onde: ["site.legais", ...PAPEL_DOS_DOIS] }),
+    c("endereco", "Endereço da sede", "linha", 200, { vazio: "Os termos continuam como minuta.", onde: ["site.legais", ...PAPEL_DOS_DOIS] }), c("rodape", "Frase do fim do site", "linha", 200, { vazio: SOME, onde: ["site.rodape"] }),
+    c("papel", "Frase do fim dos papéis", "linha", 200, { ajuda: "Vale para os papéis novos. Os antigos ficam como estavam.", vazio: SOME, onde: PAPEL_DOS_DOIS }), c("nomeDaTaxa", "Nome da taxa", "linha", 200, { obrigatorio: true, onde: ["empresa.papeis"] }),
   ],
   papeis: Object.entries(SOBRE_PAPEIS).flatMap(([id, [nome, chave]]) => {
     const onde = id === "aceite" ? PAPEL_DOS_DOIS : [["extrato", "informe", "pix"].includes(id) ? "autonomo.papeis" : "empresa.papeis"];
     return [c(`${id}.titulo`, `${nome}: título`, "linha", 60, { obrigatorio: true, onde, ...(chave && { chaves: [chave], pede: [chave], ajuda: `Mantenha {${chave}}.` }) }), c(`${id}.observacao`, `${nome}: observação`, "texto", 300, { ajuda: "Aparece antes do fim do papel.", vazio: SOME, onde })];
   }),
-  privacidade: [c("encarregado", "Nome do encarregado", "linha", 80, { vazio: "A tela diz que ainda não foi informado e mostra o botão do pedido.", onde: ["site.legais", "app.dados"] }), c("email", "E-mail do encarregado", "email", 80, { vazio: SOME, onde: ["site.legais", "app.dados"] })],
+  privacidade: [c("encarregado", "Nome do encarregado", "linha", 200, { vazio: "A tela diz que ainda não foi informado e mostra o botão do pedido.", onde: ["site.legais", "app.dados"] }), c("email", "E-mail do encarregado", "email", 80, { vazio: SOME, onde: ["site.legais", "app.dados"] })],
   remetente: [c("nome", "Nome de quem envia", "linha", 60, { obrigatorio: true, onde: ["email"] }), c("resposta", "E-mail que recebe as respostas", "email", 80, { vazio: "Vale o do servidor. Sem ele, o e-mail sai sem endereço de resposta.", onde: ["email"] })],
   legal: [
     c("versao", "Versão", "linha", 7, cheio(["site.legais"], { ajuda: "Maior que a de hoje, como 1.0.", novoAceite: true })), c("data", "Data", "linha", 40, cheio(["site.legais"], { novoAceite: true })),
     c("minuta", "Ainda é minuta", "simNao", null, { ajuda: "Só desliga sem partes entre [[ ]] e com razão social, CNPJ, endereço e encarregado preenchidos.", onde: ["site.legais"] }),
     c("mudancas.autonomo.*.0", "O que mudou, para o autônomo: título", "linha", 80, cheio(["app.aceite"], { chaves: "todos" })), c("mudancas.autonomo.*.1", "O que mudou, para o autônomo: texto", "texto", 300, cheio(["app.aceite"], { chaves: "todos" })),
     c("mudancas.empresa.*.0", "O que mudou, para a empresa: título", "linha", 80, cheio(["app.aceite"], { chaves: "empresa" })), c("mudancas.empresa.*.1", "O que mudou, para a empresa: texto", "texto", 300, cheio(["app.aceite"], { chaves: "empresa" })),
-    c("textos.*.title", "Nome do texto", "linha", 80, cheio(["site.legais"], { chaves: "todos", novoAceite: true })), c("textos.*.lead", "Abertura", "texto", 300, cheio(["site.legais"], { chaves: "todos", novoAceite: true })), c("textos.*.summary.*", "Resumo", "texto", 300, cheio(["site.legais"], { chaves: "todos", novoAceite: true })),
-    c("textos.*.sections.*.title", "Parte: título", "linha", 100, cheio(["site.legais"], { chaves: "todos", novoAceite: true })), c("textos.*.sections.*.body.*", "Parte: parágrafo ou lista", "texto", 3000, cheio(["site.legais"], { ajuda: "Item de lista vai até 1.000 letras.", chaves: "todos", novoAceite: true })),
+    c("textos.*.title", "Nome do texto", "linha", 80, cheio(["site.legais"], { chaves: "todos", novoAceite: true })), c("textos.*.lead", "Abertura", "texto", 3000, cheio(["site.legais"], { chaves: "todos", novoAceite: true })), c("textos.*.summary.*", "Resumo", "texto", 3000, cheio(["site.legais"], { chaves: "todos", novoAceite: true })),
+    c("textos.*.sections.*.title", "Parte: título", "linha", 100, cheio(["site.legais"], { chaves: "todos", novoAceite: true })), c("textos.*.sections.*.body.*", "Parte: parágrafo ou lista", "texto", 3000, cheio(["site.legais"], { chaves: "todos", novoAceite: true })),
   ],
   duvidas: [...duvida("trabalhar", "Para trabalhar", "todos"), ...duvida("empresa", "Para empresas", "empresa")],
   assuntos: [["autonomo", "Autônomo", "autonomo.ajuda"], ["empresa", "Empresa", "empresa.ajuda"]].flatMap(([area, nome, lugar]) => [c(`${area}.suporte.*`, `${nome}: assunto do suporte`, "linha", 60, cheio([lugar])), c(`${area}.problema.*`, `${nome}: problema na missão`, "linha", 60, cheio([lugar]))]),
@@ -100,7 +100,8 @@ export const CAMPOS = {
   frases: [c("*.text", "Frase", "texto", 280, cheio(["autonomo.vida"]))],
   versiculos: [c("*.ref", "Referência", "linha", 60, cheio(["autonomo.vida"])), c("*.text", "Versículo", "texto", 400, cheio(["autonomo.vida"]))],
   novidades: [c("versao", "Versão do aplicativo", "linha", 12, cheio(["app.novidades"])), c("autonomo.*", "Novidade do autônomo", "linha", 160, cheio(["app.novidades"])), c("empresa.*", "Novidade da empresa", "linha", 160, cheio(["app.novidades"]))],
-  camiseta: [c("local", "Onde retirar", "linha", 200, cheio(["autonomo.camiseta"])), c("etapas.*.*.1", "Nome da etapa", "linha", 40, cheio(["autonomo.camiseta"])), c("etapas.*.*.2", "Texto da etapa", "linha", 100, cheio(["autonomo.camiseta"]))],
+  camiseta: [c("local", "Onde retirar", "linha", 200, cheio(["autonomo.camiseta"])), c("etapas.*.*.1", "Nome da etapa", "linha", 40, cheio(["autonomo.camiseta"])), c("etapas.*.*.2", "Texto da etapa", "linha", 100, cheio(["autonomo.camiseta"])),
+    c("tamanhos.*.nome", "Tamanho", "linha", 60, cheio(["autonomo.camiseta"], { neutro: true })), c("tamanhos.*.ligado", "Tamanho: ligado", "simNao", null, { ajuda: "Desligado, some da escolha. Quem já pediu continua com o tamanho.", onde: ["autonomo.camiseta"] })],
   emails: CAMPOS_EMAIL,
   avisos: CAMPOS_AVISO,
   comunidade: CAMPOS_COMUNIDADE,
@@ -117,7 +118,7 @@ export const CAMPOS = {
     ...lista("segmentos", "Tipo de negócio", ["empresa.dados"]), ...lista("transporte", "Como a pessoa vai", ["autonomo.perfil"]), ...lista("experiencias", "Experiência", ["autonomo.perfil"])],
   documentos: [...documento("autonomo", "Documento do autônomo"), ...documento("empresa", "Documento da empresa")],
   recusas: lista("itens", "Motivo da recusa", ["equipe.recusas"], [
-    c("itens.*.grupo", "Tipo da recusa", "escolha", 10, cheio(["equipe.recusas"], { opcoes: ["envio", "fraude"], ajuda: "envio: o arquivo não serviu. fraude: abre um alerta. Depois de criado, não muda." })), c("itens.*.texto", "O que a pessoa lê", "texto", 200, cheio(["equipe.recusas"], { neutro: true }))]),
+    c("itens.*.grupo", "Tipo da recusa", "escolha", 10, cheio(["equipe.recusas"], { opcoes: ["envio", "fraude"], ajuda: "envio: o arquivo não serviu. fraude: abre um alerta. Depois de criado, não muda." })), c("itens.*.texto", "O que a pessoa lê", "texto", 300, cheio(["equipe.recusas"], { neutro: true }))]),
   // A decisão pede motivo de 10 letras, e o nome vai como motivo.
   motivosDaEquipe: [...lista("cadastro", "Motivo de não aprovar o cadastro", ["equipe.motivos"]), ...lista("desativarAutonomo", "Motivo de desativar um autônomo", ["equipe.motivos"]),
     ...lista("desativarEmpresa", "Motivo de desativar uma empresa", ["equipe.motivos"]), ...lista("bloquearEmpresa", "Motivo de bloquear uma empresa", ["equipe.motivos"])].map((x) => (x.tipo === "linha" ? { ...x, min: 10 } : x)),

@@ -7,7 +7,7 @@ Tudo começa em `/api/v1`. Só a própria pessoa, com sessão de autônomo, salv
 | Rota | Para quê |
 |---|---|
 | `GET /autonomo/perfil` | Os campos do perfil, com os nomes de `settings` do front |
-| `PATCH /autonomo/perfil` | `apelido` (30), `bio` (160), `experiencias`, `transporte`, `contatoNome`, `contatoTelefone`, `endereco`. Só o que mudou |
+| `PATCH /autonomo/perfil` | `apelido` (30), `bio` (160), `experiencias`, `transporte`, `contatoNome`, `contatoTelefone`, `cep`, `endereco`, `enderecoPartes` (`rua`, `numero`, `complemento`, `bairro`, `cidade`, `uf`; com elas, a API monta `endereco`, e sem `cep` no pedido o CEP e a distância ficam como estão). Só o que mudou |
 | `GET /autonomo/perfil-publico` | "Como a loja vê": nome curto, nota, presença, funções, conquistas |
 | `GET` e `PUT /autonomo/agenda` | `bloqueados` (dias) e `dias` (da semana). A lista vai inteira |
 
@@ -21,7 +21,7 @@ Na agenda, só os dias **novos** são conferidos: precisam ser de hoje em diante
 |---|---|
 | `GET /autonomo/reputacao` | Nota, estrelas, pontuação com as três partes, conquistas especiais e o que falta, presença |
 | `GET /autonomo/avaliacoes?estrelas=&limite=&cursor=` | `estrelas`: `todas`, `5`, `4`, `3` (até 3). Páginas de 10 |
-| `GET /autonomo/conquistas` | As 16, com `now`, `max`, `ok` e `left` |
+| `GET /autonomo/conquistas` | As 16, com `now`, `max`, `ok` e `left`. Na base, `numeros.ganhas` traz os nomes das que a pessoa já tinha quando a meta subiu |
 | `POST` e `DELETE /avaliacoes/:id/contestacao` | `{ motivo, texto }`. Autônomo e empresa (permissão `conta`) |
 
 Nota, presença, cursos e conquistas saem **só** de `fichaDe()`, em `missoes/requisitos.service.js`. A pontuação soma nota (40), presença (40) e experiência (20, até 25 missões); os pesos são do painel. Sem nota e sem falta, vale 70.
@@ -42,7 +42,7 @@ Uma contestação por avaliação. Em análise, a nota continua valendo e dá pa
 
 Pasta `features/turmas`, tabelas `turmas` e `turma_inscricoes`. (`inscricoes` é outra coisa: os avisos do aparelho.)
 
-- `POST` e `DELETE /cursos/turmas/:id/inscricao` devolvem `{ turma }`, com os lugares que restam e até quando dá para sair.
+- `POST` e `DELETE /cursos/turmas/:id/inscricao` devolvem `{ turma }`, com os lugares que restam e até quando dá para sair. Em `mine`, `at` e `ruleVersion` dizem quando e com qual regra a pessoa entrou; `changedAt`, a última troca de dia da turma.
 - Cada turma tem o seu limite, que começa em `TURMA_LUGARES`. Baixar o limite não tira ninguém: só fecha novas inscrições.
 - O prazo para sair é `TURMA_CANCELA_ATE_H`, da regra do dia da inscrição. Se a turma mudou de dia ou foi cancelada, dá para sair até o começo.
 - O horário não pode bater com missão reservada, contando a hora extra aceita, nem com outra turma. `turmaNoHorario()` faz o caminho contrário, dentro da transação da reserva.

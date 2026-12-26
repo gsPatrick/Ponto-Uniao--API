@@ -12,7 +12,7 @@ A API confere todas ao subir (`src/config/env.js`) e não sobe se algo estiver e
 | `DATABASE_POOL` | não | `10` | `10` | Conexões ao mesmo tempo |
 | `WEB_ORIGENS` | **sim, na prática** | vazio | `https://site.exemplo.com` | Sites que podem chamar a API, separados por vírgula. O primeiro entra no link do convite |
 | `PROXIES` | não | `0` | `1` | Proxies confiáveis na frente. Errado, o limite de tentativas conta o endereço errado |
-| `CHAVE_DADOS` | **sim** | | 32 bytes em base64 | Cifra CPF, chave Pix e arquivos. Trocar torna o antigo ilegível |
+| `CHAVE_DADOS` | **sim** | | 32 bytes em base64 | Cifra CPF, chave Pix e arquivos. Dela sai também a chave dos convites de gestor. Trocar torna o antigo ilegível; o convite já enviado continua abrindo, mas a empresa só copia o endereço depois de reenviar |
 | `CHAVE_BUSCA` | **sim** | | 32 bytes em base64 | Procura CPF sem abrir. Trocar solta os CPFs já usados |
 | `CHAVES_DOMINIO` | **em produção** | `localhost` | `site.exemplo.com` | Domínio do Face ID e da digital. Trocar depois invalida todas as chaves |
 | `CHAVES_ORIGENS` | não | `WEB_ORIGENS` | `https://site.exemplo.com` | De onde as chaves podem ser usadas, separados por vírgula. Aplicativo Android nativo entra como `android:apk-key-hash:...` |

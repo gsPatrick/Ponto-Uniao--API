@@ -23,11 +23,11 @@ const anotar = (equipe, acao, r, detalhe, ip, transaction) => Auditoria.create({
 const tela = (r, repetido) => ({ id: r.id, situacao: r.situacao, motivo: r.motivo, pagoEm: r.pagoEm, valor: reais(r.centavos), voltou: reais(r.devolvidoCentavos), repetido });
 
 /** O Pix do gateway, só o gateway conclui. A não ser que o dono tenha assumido, com a certeza de que ele não está lá. */
-function exigirMaos(r) { if (r.modo === "automatico" && r.esperaMotivo !== "equipe") throw conflito("pix-do-gateway", "Este Pix sai pela Efí, e é ela que confirma. Para pagar à mão, o dono precisa assumir antes."); }
+function exigirMaos(r) { if (r.modo === "automatico" && r.esperaMotivo !== "equipe") throw conflito("pix-do-gateway", "Este Pix sai sozinho pela Efí. Para fazer no seu banco, o dono precisa tocar em Pagar à mão antes."); }
 /** `conferido`: o horário da troca de chave que a equipe viu e conferiu. Só é pedido quando o Pix tem alerta. */
 export async function marcarPixFeito(equipe, id, ip, conferido) {
   const feito = await comPix(id, async (r, transaction, autonomo) => {
-    if (r.situacao === "falhou") throw conflito("pix-devolvido", "Este Pix já foi devolvido. Reenvie antes de marcar como feito.");
+    if (r.situacao === "falhou") throw conflito("pix-devolvido", "O banco devolveu este Pix. Toque em Mandar de novo antes de marcar como feito.");
     if (r.situacao === "pago") return tela(r, true);
     exigirMaos(r);
     const alerta = await exigirConferencia(r, autonomo, conferido, transaction);
@@ -50,7 +50,7 @@ export async function marcarPixDevolvido(equipe, id, motivo, ip, valor) {
     if (r.situacao === "falhou") return tela(r, true);
     if (r.situacao === "enviando") {
       exigirMaos(r);
-      if (valor !== undefined && Math.round(valor * 100) !== r.centavos) throw conflito("ainda-nao-pago", "Este Pix ainda não foi pago. Devolução de uma parte só vale para Pix pago.");
+      if (valor !== undefined && Math.round(valor * 100) !== r.centavos) throw conflito("ainda-nao-pago", "Este Pix ainda não foi marcado como feito. Só dá para registrar a volta de uma parte depois disso.");
       await anotar(equipe, "pix.devolvido", r, { de: r.situacao, motivo }, ip, transaction);
       await devolver(r, motivo, transaction);
       return tela(r, false);

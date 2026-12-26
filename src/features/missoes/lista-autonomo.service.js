@@ -63,7 +63,6 @@ export async function missoesDaBase({ conta, autonomo }) {
   const [ids, vagas] = await Promise.all([
     minhas(conta), vagasDaAbertura({ contaId: conta.id, posicao: autonomo }, { distancia: conta.preferencias.distancia ?? "todas", marcadas: BASE_VAGAS / 2, perto: BASE_VAGAS }),
   ]);
-  const daPessoa = new Set(ids);
-  const todas = await abrir([...new Set([...ids, ...vagas])], autonomo);
-  return todas.map((m) => (daPessoa.has(m.id) ? m : resumida(m)));
+  // Com recado e endereço: a tela abre o detalhe da vaga com o que já está na base, sem outro pedido.
+  return abrir([...new Set([...ids, ...vagas])], autonomo);
 }

@@ -18,10 +18,10 @@ const erro = (campo, texto, extra) => { throw invalido("dado-invalido", texto, {
 export function conferirTextos(chave, valor, taxas = taxasDaEmpresa()) {
   for (const [caminho, v] of pontas(valor)) {
     if (typeof v !== "string") continue;
-    const campo = campoDe(chave, caminho) ?? {};
-    if (temCodigo(v)) erro(caminho, "Use só texto, sem código nem etiquetas como <b>.");
+    const campo = campoDe(chave, caminho.replace(/^desligad[oa]s\./, "")) ?? {}; // o que está desligado segue as mesmas regras
+    if (temCodigo(v)) erro(caminho, "Use só texto, sem os sinais < e >.");
     const [errada] = chavesErradas(v, campo.chaves);
-    if (errada) erro(caminho, `${errada} não existe${campo.chaves ? ". Use uma chave da lista." : " neste campo. Escreva sem as chaves { }."}`);
+    if (errada) erro(caminho, `${errada} não existe${campo.chaves ? ". Toque em um dos nomes que aparecem embaixo do texto." : " neste campo. Escreva sem as chaves { }."}`);
     const falta = v && (campo.pede ?? []).find((k) => !v.includes(`{${k}}`));
     if (falta) erro(caminho, `Mantenha {${falta}}: sem ele, a mensagem fica sem a informação principal.`);
     const taxa = campo.livre ? "" : taxaEscrita(v, taxas);
@@ -59,7 +59,7 @@ export async function conferirEntreChaves(chave, valor, transaction) {
   if (chave === "seguro") await prenderImagem(valor.imagem, transaction);
   if (chave === "cursos") {
     const { valores } = await regrasAgora(transaction), preso = valores.FUNCOES.find((f) => f.curso && !valor.some((c) => c.id === f.id));
-    if (preso) throw naoPermitido("em-uso", `A função ${preso.nome} depende de um curso que não está na lista. Mantenha o curso "${preso.id}".`);
+    if (preso) throw naoPermitido("em-uso", `A função ${preso.nome} depende de um curso que não está na lista. Mantenha esse curso na lista.`);
   }
   if (!["legal", "empresa", "privacidade"].includes(chave) || (await de("legal")).minuta) return;
   for (const [outra, campo, nome] of FALTAM) if (!(await de(outra))[campo]) throw naoPermitido("em-uso", chave === "legal" ? `Antes de tirar a marca de minuta, preencha ${nome}.` : `Os termos publicados citam ${nome}. Troque, mas não deixe vazio.`, { campo: chave === "legal" ? "minuta" : campo });

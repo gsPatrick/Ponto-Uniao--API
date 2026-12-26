@@ -1,0 +1,8 @@
+/** Cada tarefa automática na língua de quem usa o painel: "Tarefa automática parada: lembretes das missões". Tarefa nova sem nome aqui reprova o teste. */
+export const TAREFA_NOME = {
+  "avisos-distribuir": "envio de avisos", "avisos-entregar": "envio de avisos", emails: "envio de e-mails", "reservas-suspensas": "cancelamento de reservas de quem está suspenso", "sem-confirmacao": "saída de quem não confirmou presença",
+  "pedir-presenca": "pedido de confirmação de presença", lembretes: "lembretes das missões", "vagas-em-aberto": "aviso de lugares vazios", "fim-da-missao": "aviso de fim da missão", sobras: "devolução do saldo de lugares vazios", "horas-sozinhas": "confirmação automática das horas",
+  "conferir-pagamentos": "conferência dos pagamentos", "avisos-do-gateway": "leitura dos avisos da Efí", "saida-do-gateway": "envio dos Pix pela Efí", "pix-devolvidos": "busca de Pix devolvidos", "conferencia-do-gateway": "conferência da conta da Efí", comissao: "separação do seu ganho",
+  repasses: "Pix da semana", faturas: "fechamento das faturas", bloqueio: "bloqueio de faturas atrasadas", vencimentos: "aviso de fatura vencendo", suspensoes: "fim das suspensões", exclusoes: "exclusão de contas", encerramentos: "encerramento de empresas", posicoes: "localização dos endereços",
+  "vagas-perto": "aviso de missões por perto", "limite-do-mes": "aviso de limite do mês", "saldo-baixo": "aviso de saldo acabando", convites: "aviso de convites", documentos: "aviso de documentos vencendo", "documentos-para-todos": "pedido de documento a todos", credenciais: "prazo do certificado da Efí", limpeza: "limpeza de arquivos antigos",
+};

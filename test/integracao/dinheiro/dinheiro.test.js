@@ -72,7 +72,7 @@ test("ganhos: vazio, com a loja, confirmado, retido, reservado e antecipado", as
   await novaMissao({ empresa: loja.empresa, unidade: loja.unidades[0], emHoras: 0.5, pessoas: [[a.conta, "confirmada", { extraMin: 60, extraEstado: "aceita" }]] });
   const g = (await a.n.get("/v1/autonomo/ganhos")).corpo;
   assert.deepEqual([g.ready, g.waiting, g.held, g.booked], [76.33, 80, 0, { total: 100, n: 1 }]);
-  assert.deepEqual(g.next, { date: proximoRepasse(hoje()), total: 76.33, later: [], items: [{ id: m1.id, key: m1.id, mission: m1.id, role: "caixa", place: loja.empresa.nome, date: m1.dia, pay: 76.33, hours: 229 / 60, repasse: proximoRepasse(hoje()) }] });
+  assert.deepEqual(g.next, { date: proximoRepasse(hoje()), total: 76.33, later: [], items: [{ id: m1.id, key: m1.id, mission: m1.id, role: "caixa", place: loja.empresa.nome, date: m1.dia, pay: 76.33, hours: 229 / 60, repasse: proximoRepasse(hoje()), due: proximoRepasse(hoje()) }] });
   assert.deepEqual((await ganhosBase(a.conta.id)), { next: g.next, paid: [], advances: [], holds: [], descontados: [], falhou: null });
 });
 

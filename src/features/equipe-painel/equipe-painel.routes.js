@@ -15,4 +15,5 @@ export default Router()
   .get("/motivos", equipe, catchAsync(c.verMotivos))
   .get("/recusas", equipe, catchAsync(c.verRecusas))
   .get("/auditoria", equipe, validar(s.registro), catchAsync(c.verRegistro))
+  .get("/auditoria/quem", equipe, catchAsync(c.verQuemFez))
   .get("/filas", equipe, catchAsync(c.verFilas));

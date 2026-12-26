@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ETAPAS, PAPEIS_ARQUIVO } from "../cadastro/cadastro.constants.js";
 import { id, texto } from "../../utils/campos.js";
 
-export const listar = { query: z.object({ situacao: z.enum(["analise", "revisao", "recusado", "corrigir", "aprovado"]).default("analise"), limite: z.coerce.number().int().min(1).max(100).default(20), pagina: z.coerce.number().int().min(1).default(1) }) };
+export const listar = { query: z.object({ situacao: z.enum(["analise", "revisao", "recusado", "corrigir", "aprovado", "decididos"]).default("analise"), busca: texto(80).default(""), limite: z.coerce.number().int().min(1).max(100).default(20), pagina: z.coerce.number().int().min(1).default(1), cursor: z.coerce.number().int().min(1).optional() }).transform(({ cursor, ...q }) => (cursor ? { ...q, pagina: cursor } : q)) }; // `cursor`: o `proximo` das outras listas
 export const porConta = { params: z.object({ id }) };
 /** Arquivo para trocar ou etapa para rever. */
 const FIXOS = new Set([...Object.values(PAPEIS_ARQUIVO), ...Object.values(ETAPAS)].flat());

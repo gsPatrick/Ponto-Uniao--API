@@ -23,6 +23,7 @@ export const criarUnidade = async (req, res) => res.status(201).json(await unida
 export const editarUnidade = async (req, res) => res.json(await unidades.editarUnidade(req, req.valido.params.id, req.valido.body));
 export const removerUnidade = async (req, res) => { await unidades.removerUnidade(req, req.valido.params.id); res.status(204).end(); };
 export const convidar = async (req, res) => responderConvite(res, 201, await gestores.convidar(req, req.valido.body));
+export const verConvite = async (req, res) => { const corpo = await gestores.verConvite(req.empresa.id, req.valido.params.id); res.set("Cache-Control", "private, no-store").json(corpo); };
 export const reenviar = async (req, res) => responderConvite(res, 200, await gestores.reenviar(req, req.valido.params.id));
 export const editarGestor = async (req, res) => responderConvite(res, 200, await gestores.editarGestor(req, req.valido.params.id, req.valido.body));
 export const removerGestor = async (req, res) => { await gestores.removerGestor(req, req.valido.params.id, req.valido.body.senha); res.status(204).end(); };

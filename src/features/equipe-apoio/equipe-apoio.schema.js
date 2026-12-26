@@ -18,10 +18,10 @@ const lista = (campos = {}) => ({ query: z.object({ ...campos, ...partes() }) })
 
 export const porId = { params };
 export const pagina = lista();
-export const pedidos = lista({ grupo: z.enum(["suporte", "lgpd", "seguro", "conta"]).optional(), situacao: z.enum(["esperando", "respondidos", "encerrados", "todos"]).default("esperando"), busca: texto(80).default("") });
+export const pedidos = lista({ grupo: z.enum(["suporte", "lgpd", "seguro", "conta"]).optional(), situacao: z.enum(["esperando", "respondidos", "encerrados", "todos"]).default("esperando"), ordem: z.enum(["espera", "recentes"]).default("espera"), busca: texto(80).default("") });
 export const responder = { params, body: mensagem(2000, "Escreva a resposta ou anexe um arquivo.") };
 export const mudarPedido = { params, body: z.strictObject({ situacao: z.enum(["atendimento", "encerrado"]) }) };
-export const documentos = lista({ situacao: z.enum(["analise", "pedidos", "todos"]).default("analise"), conta: id.optional(), empresa: id.optional() });
+export const documentos = lista({ situacao: z.enum(["analise", "pedidos", "decididos", "todos"]).default("analise"), conta: id.optional(), empresa: id.optional(), busca: texto(80).default("") });
 export const pedirDocumento = { params, body: z.strictObject({ documento: texto(60).min(3, "Diga qual documento."), motivo, ate }) };
 const paraQuem = { area: areas, documento: z.string("Escolha o documento.").min(1, "Escolha o documento.").max(40) };
 export const previaParaTodos = { body: z.strictObject(paraQuem) };
@@ -39,14 +39,18 @@ const recusar = z.strictObject({ decisao: z.literal("recusar"), recusa: recusaId
   if (v.motivo) erro("motivo", "Na suspeita, a pessoa lê só o texto padrão. Escreva na nota da equipe.");
 });
 export const decidirDocumento = { params, body: z.discriminatedUnion("decisao", [z.strictObject({ decisao: z.literal("aprovar"), ...visto }), recusar]) };
-export const carteiras = lista({ situacao: z.enum(["analise", "aceita", "recusada", "todas"]).default("analise"), conta: id.optional() });
+export const carteiras = lista({ situacao: z.enum(["analise", "aceita", "recusada", "respondidas", "todas"]).default("analise"), conta: id.optional(), busca: texto(80).default("") });
 export const decidirCarteira = { params, body: z.discriminatedUnion("decisao", [z.strictObject({ decisao: z.literal("aceitar"), funcoes: z.array(z.string().max(60)).min(1).max(60).optional(), motivo: texto(400).optional() }), z.strictObject({ decisao: z.literal("recusar"), recusa: recusaId, motivo: texto(400).optional(), nota: texto(1000).optional() })]) };
-export const camisetas = lista({ estado: z.enum([...ETAPAS_CAMISETA, "recusada"]).default("pedida") });
+export const camisetas = lista({ estado: z.enum([...ETAPAS_CAMISETA, "recusada"]).default("pedida"), busca: texto(80).default("") });
+export const mudarCamisetas = { body: z.strictObject({ camisetas: z.array(id).min(1, "Escolha pelo menos uma camiseta.").max(100, "Mude até 100 por vez."), estado: z.enum(ETAPAS_CAMISETA.slice(1)) }) };
+export const avaliacoes = lista({ situacao: z.enum(["analise", "decididas"]).default("analise"), busca: texto(80).default("") });
 export const mudarCamiseta = { params, body: z.discriminatedUnion("estado", [z.strictObject({ estado: z.enum(ETAPAS_CAMISETA.slice(1)) }), z.strictObject({ estado: z.literal("recusada"), motivo })]) };
-export const dicas = lista({ situacao: z.enum(["analise", "publicada", "recusada"]).default("analise") });
+export const dicas = lista({ situacao: z.enum(["analise", "publicada", "recusada"]).default("analise"), busca: texto(80).default("") });
 export const decidirDica = { params, body: z.discriminatedUnion("decisao", [z.strictObject({ decisao: z.literal("publicar"), assunto: z.enum(ASSUNTOS_DA_DICA, "Escolha o assunto da dica.") }), z.strictObject({ decisao: z.literal("recusar"), motivo: motivo.optional() })]) };
 export const contas = lista({ area: areas, estado: z.enum(NOMES_ESTADOS).optional(), situacao: z.enum(["ativa", "bloqueada", "desativada", "encerrada"]).optional(), origem: z.enum(["divida", "equipe"]).optional(), busca: texto(80).optional() });
 export const verConta = { params: z.object({ area: areas, id }) };
-export const mudarConta = { params: z.object({ area: areas, id }), body: z.discriminatedUnion("situacao", [z.strictObject({ situacao: z.literal("desativada"), motivo }), z.strictObject({ situacao: z.literal("ativa") })]) };
+export const mudarConta = { params: z.object({ area: areas, id }), body: z.discriminatedUnion("situacao", [z.strictObject({ situacao: z.literal("desativada"), motivo }), z.strictObject({ situacao: z.literal("ativa"), motivo: motivo.optional() })]) };
 export const decidir = { params, body: z.strictObject({ aceita: z.boolean(), resposta }) };
+/** `encerrar`: negar e fechar a conversa de uma vez, como a tela diz. Aceitar sempre encerra. */
+export const decidirRevisao = { params, body: decidir.body.extend({ encerrar: z.boolean().default(false) }) };
 export { abrirAnexo, prepararAnexo } from "../suporte/suporte.schema.js";

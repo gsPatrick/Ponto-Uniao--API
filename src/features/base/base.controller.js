@@ -1,7 +1,7 @@
 import { momentoCompleto } from "../../utils/tempo.js";
 import { resumo } from "../../utils/cripto.js";
 import { agora } from "../../utils/relogio.js";
-import { configVersao } from "../conteudo/conteudo-atual.service.js";
+import { configVersao, regrasVersao } from "../conteudo/conteudo-atual.service.js";
 import { baseAutonomo } from "./base-autonomo.service.js";
 import { baseEmpresa } from "./base-empresa.service.js";
 
@@ -14,8 +14,8 @@ const objeto = (textos) => `{${[...textos].map(([nome, t]) => `${JSON.stringify(
  * Cada parte vira texto uma vez só, e esse texto serve à marca, à versão e à resposta: com 200 missões, repetir custava mais que montar.
  */
 const enviar = (montar) => async (req, res) => {
-  // configVersao mudou? A tela lê GET /v1/config de novo.
-  const textos = new Map(Object.entries({ ...(await montar(req)), configVersao: configVersao() }).filter(([, v]) => v !== undefined).map(([nome, v]) => [nome, JSON.stringify(v)]));
+  // configVersao mudou? A tela lê GET /v1/config de novo. regrasVersao mudou? Lê GET /v1/regras.
+  const textos = new Map(Object.entries({ ...(await montar(req)), configVersao: configVersao(), regrasVersao: regrasVersao() }).filter(([, v]) => v !== undefined).map(([nome, v]) => [nome, JSON.stringify(v)]));
   const versao = marcaDe(objeto(textos), 27);
   res.set("ETag", `W/"${versao}"`);
   // O Express responderia 200: o fetch acrescenta "no-cache" quando é o próprio código que envia If-None-Match.

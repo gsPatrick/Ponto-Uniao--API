@@ -1,8 +1,9 @@
 import { Op } from "sequelize";
 import { Auditoria, Camiseta, Conta, sequelize } from "../../models/index.js";
-import { conflito, naoPermitido } from "../../utils/app-error.js";
+import { conflito, invalido, naoPermitido } from "../../utils/app-error.js";
 import { diaEm } from "../../utils/tempo.js";
 import { mudou } from "../avisos/avisar.service.js";
+import { conteudoAgora } from "../conteudo/conteudos-ler.service.js";
 
 const atual = (contaId, transaction) => Camiseta.findOne({ where: { contaId, estado: { [Op.ne]: "cancelada" } }, transaction });
 export const verCamiseta = (c) => c && { tamanho: c.tamanho, modo: c.modo, estado: c.estado, em: diaEm(c.criadoEm), ...(c.estado === "recusada" && { motivo: c.motivo }) };
@@ -25,6 +26,7 @@ async function guardar(c, transaction) {
 }
 export const pedir = ({ conta, autonomo }, { tamanho, modo }) => comConta(conta.id, async (c, transaction) => {
   if (c && !TERMINOU.includes(c.estado)) throw conflito("ja-pedida", "Você já tem uma camiseta a caminho.");
+  if (!(await conteudoAgora("camiseta", transaction)).valor.tamanhos.some((t) => t.ligado && t.nome === tamanho)) throw invalido("dado-invalido", "Escolha um tamanho.", { campo: "tamanho" });
   if (modo === "entrega" && !autonomo.endereco) throw naoPermitido("sem-endereco", "Você ainda não informou o endereço.", { campo: "modo" });
   if (c) await guardar(c, transaction);
   return verCamiseta(await Camiseta.create({ contaId: conta.id, tamanho, modo, estado: "pedida" }, { transaction }));

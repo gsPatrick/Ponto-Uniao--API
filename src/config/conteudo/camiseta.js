@@ -1,5 +1,8 @@
 /** Igual a WorkerShirt.js do front. */
 export const TAMANHOS = ["PP", "P", "M", "G", "GG", "XG"];
+/** Como a equipe edita: desligado some da escolha, e o pedido já feito continua com o tamanho. */
+export const TAMANHOS_EDITAVEIS = TAMANHOS.map((nome) => ({ id: nome.toLowerCase(), nome, ligado: true }));
+export const tamanhosNaTela = (l) => l.filter((t) => t.ligado).map((t) => t.nome);
 export const ETAPAS_CAMISETA = ["pedida", "separada", "pronta", "entregue"];
 export const CAMISETA = {
   tamanhos: TAMANHOS,

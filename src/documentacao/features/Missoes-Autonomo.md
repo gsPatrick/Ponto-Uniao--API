@@ -19,6 +19,8 @@ Filtros da lista: `dia`, `distancia` (1, 2, 5, 10, todas), `minimo` (reais), `fu
 - `seguidas`: `{ max, scope, back }` quando a reserva passaria do limite. `scope` é `unidade` ou `empresa`; `back`, o primeiro dia em que a pessoa pode voltar ali. A missão continua na lista.
 - `analise`: o que está com a equipe e impede a reserva nova. `{ tipo: "documento", doc, name, recusado }` ou `{ tipo: "carteira", funcoes, ate }`. Documento com foto e selfie valem para toda missão [EX]; a carteira, só para a função que ela libera.
 - `startsAt` é o instante do começo. `date` e `start` são a hora do lugar; prazos se contam por `startsAt`.
+- `settings.turmas`, na base, são as turmas presenciais de `GET /cursos`, com `left` e `mine`: a tela confere o horário e mostra a inscrição sem outro pedido.
+- As vagas da base trazem `notes` e `address`: o detalhe abre com elas. As listas de `GET /autonomo/missoes` continuam sem.
 - `settings.cepLocalizado`, na base, diz se a posição da pessoa já é conhecida.
 - `busca` ignora acento e maiúscula, e procura em função, loja, unidade e endereço. Todas as palavras precisam aparecer.
 
@@ -44,7 +46,7 @@ A resposta é sempre a missão atualizada. **[OFF]** aceita `X-Feito-Em`, a hora
 *Os números são os iniciais. Valem os da versão gravada, como abaixo.
 
 **Qual regra vale**
-- A missão guarda a versão da publicação: abertura para reserva, entrada antecipada, tolerância e hora extra. Vem em `rules` e `opensOn`.
+- A missão guarda a versão da publicação: abertura para reserva, entrada antecipada, tolerância e hora extra. Vem em `ruleVersion`, `rules` e `opensOn`. Com a versão, a tela sabe se o seguro e o curso da função valiam naquele dia (`GET /regras/:versao`).
 - A reserva guarda a versão do instante em que foi feita: confirmar, cancelar, falta e suspensão. Vem na pessoa, em `ruleVersion` e `rules`; em quem perdeu o lugar, em `lostRules`.
 - O limite de seguidas é o de agora, e só para a reserva nova. Trocar a regra nunca derruba reserva.
 - `bookRules` é o que valerá se a pessoa reservar agora. Se `ruleVersion` for de uma versão com outros prazos, a reserva responde 409 `regra-mudou` com o `bookRules` novo.

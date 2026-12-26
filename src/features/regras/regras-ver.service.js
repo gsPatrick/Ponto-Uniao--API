@@ -1,5 +1,6 @@
 /** As regras para olhar: tudo para a equipe, e para cada público só as dele. */
 import { QueryTypes } from "sequelize";
+import { mudouNaTela, valoresNaTela } from "../../config/conteudo/regras-em-texto.js";
 import { REGRAS_PADRAO } from "../../config/regras.js";
 import { origemDaFuncao, regrasDe } from "../../config/regras-versoes.js";
 import { sequelize } from "../../models/index.js";
@@ -32,6 +33,6 @@ export async function regrasDoPublico(publico, versao) {
   if (versao) await carregarRegras([versao]);
   const valores = versao ? regrasDe(versao) : atual.valores, dele = (regra) => CATALOGO[regra]?.publico.includes(publico);
   const linhas = await sequelize.query("SELECT versao, em, mudancas FROM regras_versoes WHERE versao > 1 ORDER BY versao DESC LIMIT 200", { type: QueryTypes.SELECT });
-  const mudancas = linhas.map((l) => ({ versao: l.versao, em: l.em, mudancas: l.mudancas.filter((m) => dele(m.regra)).map(mudancaTela) })).filter((l) => l.mudancas.length).slice(0, 20);
-  return { versao: versao ?? atual.versao, atual: atual.versao, atualizadaEm: mudancas[0]?.em ?? null, regras: Object.entries(CATALOGO).filter(([regra]) => dele(regra)).map(([regra, c]) => ({ regra, grupo: c.grupo, nome: c.nome, explica: c.explica, unidade: c.unidade, quando: VALE[c.vale], valor: valores[regra] })), funcoes: excecoesDe(valores, publico), mudancas };
+  const mudancas = linhas.map((l) => { const dela = l.mudancas.filter((m) => dele(m.regra)); return { versao: l.versao, em: l.em, mudancas: dela.map(mudancaTela), mudou: mudouNaTela(dela) }; }).filter((l) => l.mudancas.length).slice(0, 20);
+  return { versao: versao ?? atual.versao, atual: atual.versao, atualizadaEm: mudancas[0]?.em ?? null, regras: Object.entries(CATALOGO).filter(([regra]) => dele(regra)).map(([regra, c]) => ({ regra, grupo: c.grupo, nome: c.nome, explica: c.explica, unidade: c.unidade, quando: VALE[c.vale], valor: valores[regra] })), funcoes: excecoesDe(valores, publico), valores: valoresNaTela(valores, publico, (regra) => dele(regra) || CATALOGO[regra]?.grupo === "modulos"), mudancas };
 }

@@ -29,7 +29,7 @@ export const mudarVinculo = (equipe, id, { vinculo, motivo }, ip) => sequelize.t
   await travarUnidades(empresaId, transaction);
   const g = await Gestor.findByPk(id, { lock: true, transaction }), de = g.vinculo;
   if (g.removidoEm || !g.contaId) throw naoPermitido("sem-acesso", "Esta pessoa não tem acesso à empresa.");
-  if (de === vinculo) throw conflito("ja-esta", "Este já é o vínculo desta pessoa.");
+  if (de === vinculo) throw conflito("ja-esta", "Esta já é a ligação desta pessoa com a empresa.");
   await g.update({ vinculo }, { transaction });
   await Auditoria.create({ contaId: equipe.id, acao: "empresa.vinculo", alvo: empresaId, detalhe: { gestor: id, de, para: vinculo, motivo }, ip, em: agora() }, { transaction });
   const falta = await faltaProcuracao(g, transaction);

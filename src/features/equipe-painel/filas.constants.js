@@ -35,7 +35,7 @@ export const FILAS = {
   revisoes: { acao: "Rever cadastro", de: "FROM cadastros x WHERE x.status = 'recusado' AND x.revisao", desde: "x.enviado_em", quem: "'c' || x.conta_id", id: "x.conta_id", regra: "PRAZO_REVISOES_H", chegou: "coalesce(x.revisao_em, x.atualizado_em)" },
   documentos: { acao: "Conferir documento", de: "FROM documentos x WHERE x.situacao = 'analise'", desde: "x.enviado_em", quem: PESSOA, id: "x.id", regra: "PRAZO_DOCUMENTOS_H" },
   // O prazo foi gravado no envio, pela regra CARTEIRA_ANALISE_DIAS daquele dia.
-  carteiras: { acao: "Conferir carteira de trabalho", de: "FROM carteiras x WHERE x.situacao = 'analise'", desde: "x.enviada_em", quem: PESSOA, prazo: fimDo("x.ate") },
+  carteiras: { acao: "Conferir carteira de trabalho", de: "FROM carteiras x WHERE x.situacao = 'analise'", desde: "x.enviada_em", quem: PESSOA, id: "x.id", prazo: fimDo("x.ate") },
   alertas: { acao: "Decidir conta em verificação", de: "FROM alertas x WHERE x.situacao = 'aberto'", desde: "x.aberto_em", quem: PESSOA_OU_EMPRESA, id: "x.id", regra: "PRAZO_ALERTAS_H" },
   vinculos: { acao: "Definir ligação com a empresa", de: SEM_VINCULO, desde: "g.criado_em", quem: "'g' || g.id", id: "g.id", regra: "PRAZO_VINCULOS_H", chegou: "coalesce(g.aceito_em, g.criado_em)" },
   turmas: { acao: "Marcar presença da turma", de: "FROM turmas t WHERE t.cancelada_em IS NULL AND t.fim_em <= :agora AND EXISTS (SELECT 1 FROM turma_inscricoes i WHERE i.turma_id = t.id AND i.situacao = 'inscrita')", desde: "t.fim_em", quem: "'t' || t.id", id: "t.id", regra: "PRAZO_TURMAS_H" },

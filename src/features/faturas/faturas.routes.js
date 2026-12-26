@@ -16,6 +16,7 @@ const grava = [autenticar("gestor"), contaAtiva, gestor, empresaAtiva, permite("
 export default Router()
   .get("/faturas", dinheiro, validar(s.listar), catchAsync(c.listar))
   .get("/faturas.csv", dinheiro, validar(s.csv), catchAsync(c.csv))
+  .get("/gastos", dinheiro, validar(s.gastos), catchAsync(c.gastos))
   .get("/gastos.csv", dinheiro, validar(s.gastosCsv), catchAsync(c.gastosCsv))
   // Antes de /faturas/:id, que leria ".pdf" como parte do número.
   .get("/faturas/:id.pdf", dinheiro, validar(s.porId), catchAsync(c.pdf(faturaPdf)))

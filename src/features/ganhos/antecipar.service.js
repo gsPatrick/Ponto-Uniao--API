@@ -45,7 +45,7 @@ function dividir(ganhos, regras, quando) {
   return { cota, pedidos };
 }
 /** O que a pessoa vê antes de confirmar: o que escolheu, quanto custa, quanto cai e até quando. */
-const cotaTela = (c) => ({ total: reais(c.total), pct: c.pct, fee: reais(c.taxa), net: reais(Math.max(0, c.liquido)), ate: momentoEm(c.previstoEm) });
+const cotaTela = (c) => ({ total: reais(c.total), pct: c.pct, fee: reais(c.taxa), net: reais(Math.max(0, c.liquido)), ate: momentoEm(c.previstoEm), until: momentoEm(c.previstoEm) });
 export async function previa(autonomo, missoes) {
   const [ganhos, { valores }, { date: next }] = await Promise.all([escolher(autonomo.contaId, missoes), regrasAgora(), proximoPix(autonomo.contaId)]);
   const { cota, pedidos } = dividir(ganhos, valores, agora());

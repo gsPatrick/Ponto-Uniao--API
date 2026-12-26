@@ -21,8 +21,8 @@ export async function inscritosEm(ids, transaction) {
 export const verTurma = (t, n = 0, i = null) => ({
   id: t.id, name: t.nome, text: t.texto, curso: t.curso, place: t.lugar, how: t.como, when: quandoDaTurma(t),
   date: t.dia ?? "", start: t.dia ? t.inicioMin / 60 : null, hours: t.dia ? t.duracaoMin / 60 : null, seats: t.lugares, left: Math.max(0, t.lugares - n), canceled: !!t.canceladaEm, reason: t.canceladaMotivo,
-  started: !!t.inicioEm && t.inicioEm <= agora(), over: !!t.fimEm && t.fimEm <= agora(),
-  mine: i && OCUPAM_LUGAR.includes(i.situacao) ? { stage: i.situacao, on: diaEm(i.inscritaEm), until: momentoEm(cancelaAte(t, i)) } : null,
+  started: !!t.inicioEm && t.inicioEm <= agora(), over: !!t.fimEm && t.fimEm <= agora(), changedAt: t.mudouEm ?? "",
+  mine: i && OCUPAM_LUGAR.includes(i.situacao) ? { stage: i.situacao, on: diaEm(i.inscritaEm), at: i.inscritaEm, ruleVersion: i.regraVersao, until: momentoEm(cancelaAte(t, i)) } : null,
 });
 /** O formato antigo, só com texto. */
 export const comoTexto = ({ id, name, text, place, when, how }) => ({ id, name, text, place, when, how });

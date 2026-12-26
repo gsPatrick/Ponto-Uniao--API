@@ -26,7 +26,7 @@ import autonomoPerfil from "../features/autonomo-perfil/autonomo-perfil.routes.j
 import reputacao from "../features/reputacao/reputacao.routes.js";
 import avaliacoes from "../features/avaliacoes/avaliacoes.routes.js";
 import cursos from "../features/cursos/cursos.routes.js";
-import fotos from "../features/fotos/fotos.routes.js";
+import fotos, { equipeEu } from "../features/fotos/fotos.routes.js";
 import empresaEncerrar, { equipeEncerrar } from "../features/empresa-encerrar/empresa-encerrar.routes.js";
 import empresaConta from "../features/empresa-conta/empresa-conta.routes.js";
 import suporte from "../features/suporte/suporte.routes.js";
@@ -113,6 +113,7 @@ export default Router()
   .use("/v1/equipe", emails)
   .use("/v1/equipe", avisosPainel)
   .use("/v1/regras", minhasRoutes)
+  .use("/v1/equipe", equipeEu)
   .use("/v1/equipe", equipePainel)
   .use("/v1/equipe", equipeMissoes)
   .use("/v1/equipe", equipeDinheiro)

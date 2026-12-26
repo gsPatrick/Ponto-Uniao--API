@@ -1,5 +1,5 @@
 import { channel } from "node:diagnostics_channel";
-import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomInt } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, hkdfSync, randomBytes, randomInt } from "node:crypto";
 import { hash, verify } from "@node-rs/argon2";
 import { env } from "../config/env.js";
 import { log } from "./log.js";
@@ -25,6 +25,10 @@ export const decifrarTexto = (v) => (v == null ? "" : decifrar(v).toString("utf8
 
 /** Índice embaralhado: acha CPF repetido sem guardar o número aberto. */
 export const indice = (v) => createHmac("sha256", BUSCA).update(v).digest("hex");
+/** Só para convites: sai de CHAVE_DADOS, mas não serve para abrir nada do que ela cifra. */
+const CONVITE = Buffer.from(hkdfSync("sha256", DADOS, "", "ponto-uniao:convite-de-gestor:v1", 32));
+/** O código do endereço do convite. A mesma dupla dá sempre o mesmo código, então o banco guarda só o resumo. `envio` muda a cada reenvio. */
+export const codigoDoConvite = (id, envio) => createHmac("sha256", CONVITE).update(`${id}:${envio}`).digest("base64url");
 /** Para segredos longos e aleatórios (sessão, convite). */
 export const resumo = (v) => createHash("sha256").update(v).digest("hex");
 export const segredo = () => randomBytes(32).toString("base64url");

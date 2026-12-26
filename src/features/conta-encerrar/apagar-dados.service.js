@@ -32,7 +32,7 @@ const DO_GESTOR = [
   "UPDATE missoes SET publicada_por_nome = :nome WHERE publicada_por IN (SELECT id FROM gestores WHERE conta_id = :id)",
   "UPDATE cobrancas SET pedida_por_nome = :nome WHERE pedida_por IN (SELECT id FROM gestores WHERE conta_id = :id)",
 ];
-const VAZIO = { nome: NOME, apelido: "", bio: "", experiencias: [], transporte: "", cep: "", endereco: "", latitude: null, longitude: null, contatoNome: "", contatoTelefone: "", pixTipo: "cpf", pixCifrado: null, pixTrocadoEm: null, pixTrocadoPor: null, pixAnterior: null };
+const VAZIO = { nome: NOME, apelido: "", bio: "", experiencias: [], transporte: "", cep: "", endereco: "", enderecoPartes: {}, latitude: null, longitude: null, contatoNome: "", contatoTelefone: "", pixTipo: "cpf", pixCifrado: null, pixTrocadoEm: null, pixTrocadoPor: null, pixAnterior: null };
 const DA_EMPRESA = ["contrato", "procuracao", "doc:contrato-social", "doc:procuracao"];
 
 /** Devolve os arquivos que devem sair do disco depois que a transação valer. */

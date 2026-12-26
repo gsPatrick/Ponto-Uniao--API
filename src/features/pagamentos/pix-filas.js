@@ -11,5 +11,7 @@ export const FILAS_DE_PIX = {
   antecipacoes: `r.situacao = 'enviando' AND r.tipo = 'antecipado' AND ${DA_EQUIPE}`,
   pixParados: `r.situacao = 'enviando' AND ${PARADO}`,
   pixComFalha: "r.situacao = 'falhou'",
+  /** Todos os que esperam a equipe, de uma vez: a aba Para fazer. Junta as três primeiras; não é fila nova, e /filas não a conta. */
+  paraFazer: `r.situacao = 'enviando' AND (${DA_EQUIPE} OR ${PARADO})`,
   pixComAlerta: `r.situacao = 'enviando' AND (${DA_EQUIPE} OR ${PARADO}) AND ${COM_ALERTA}`,
 };

@@ -5,13 +5,14 @@ export const segredoDe = (tipo, i) => `carga-${tipo}-${i}`;
 export function criarCliente(base) {
   const casa = new URL(base);
   if (casa.hostname !== "127.0.0.1") throw new Error("A carga só bate na API deste computador.");
-  return async function pedir(tipo, i, metodo, caminho, corpo, saiuEm = performance.now()) {
+  /** guardar = false: lê a resposta inteira, mas não a deixa na memória. Em 26/12/2026, 72 mil respostas guardadas derrubaram a própria medição. */
+  return async function pedir(tipo, i, metodo, caminho, corpo, saiuEm = performance.now(), guardar = true) {
     let status = 0, dados = null;
     try {
       const r = await fetch(`${base}${caminho}`, { method: metodo, body: corpo && JSON.stringify(corpo), headers: { authorization: `Bearer ${segredoDe(tipo, i)}`, ...(corpo && { "content-type": "application/json" }), ...(metodo !== "GET" && { "idempotency-key": randomUUID() }) } });
       dados = await r.text(); status = r.status;
     } catch { /* sem resposta: fica 0, e conta como erro */ }
-    return { status, saiuEm, ms: performance.now() - saiuEm, corpo: dados && /^[[{]/.test(dados) ? JSON.parse(dados) : null, caminho: `${metodo} ${caminho.replace(/[0-9a-f-]{36}/g, ":id")}` };
+    return { status, saiuEm, ms: performance.now() - saiuEm, corpo: guardar && dados && /^[[{]/.test(dados) ? JSON.parse(dados) : null, caminho: `${metodo} ${caminho.replace(/[0-9a-f-]{36}/g, ":id")}` };
   };
 }
 /**

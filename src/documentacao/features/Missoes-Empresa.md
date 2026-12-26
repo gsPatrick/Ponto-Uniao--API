@@ -14,7 +14,7 @@ Quem cuida de uma unidade só alcança a dela. Recurso de outra empresa ou unida
 
 | Rota | Para quê |
 |---|---|
-| `GET /` | `aba` (`proximas`, `conferir`, `encerradas`), `unidade`, `funcao`, `dia`, `mes`, `busca`, `comVaga`, `limite` e `cursor`, ou `pagina` para abrir uma página pelo número |
+| `GET /` | `aba` (`proximas`, `conferir`, `encerradas`), `unidade`, `funcao`, `dia`, `mes`, `busca`, `comVaga`, `limite` e `cursor`, ou `pagina` para abrir uma página pelo número. `inteiras=sim` traz também o recado e o endereço |
 | `GET /api/v1/empresa/missoes.csv` | Planilha de Encerradas, 20 colunas (as duas últimas são a taxa e o total), com os mesmos filtros |
 | `POST /previa` | Valor, saldo, limite do mês, missão igual e quantas pessoas conhecidas atendem. Não grava |
 | `POST /` | Publica um ou vários dias. Tudo ou nada |
@@ -101,7 +101,7 @@ Com a hora extra, "08:00 às 09:00" pode ser 1 ou 25 horas. Só nesse caso a res
 
 | Rota | Para quê |
 |---|---|
-| `GET /pessoas?tipo=&busca=` | `favoritos`, `vieram` ou `bloqueados` |
+| `GET /pessoas?tipo=&busca=` | `favoritos`, `vieram` ou `bloqueados`. Cada pessoa com `rating`, `done`, `presence` e `trainings`, iguais aos do perfil |
 | `GET /pessoas/:id` | Perfil de quem reservou ou trabalhou aqui, sem dado pessoal |
 | `PUT` e `DELETE /favoritos/:id` | Quem publica |
 | `PUT` e `DELETE /bloqueados/:id` | Só o dono. Tira dos favoritos; reservas feitas continuam |
@@ -145,4 +145,13 @@ Quem abriu a conta com procuração (`gestores.vinculo = 'procurador'`) só publ
 
 ## Números do Início
 
-`GET /api/v1/empresa/base` traz `numeros.porUnidade`: `{ [idUnidade]: { seats, taken, people, hours, rating, gastoMes } }`, para o filtro por unidade. `gastoMes` vem `null` para quem não cuida do dinheiro.
+`GET /api/v1/empresa/base` traz `numeros.porUnidade`: `{ [idUnidade]: { seats, taken, people, hours, rating, missoes, abertas, gastoMes } }`, para o filtro por unidade. `gastoMes` vem `null` para quem não cuida do dinheiro.
+
+Contam tudo, também o que a base não traz (ela só leva 60 dias para trás e 14 para a frente):
+
+- `missoes`: todas, menos as canceladas. `abertas`: as que ainda não acabaram. Vêm no total e em cada unidade.
+- `registros` (`horarios`, `avaliacoes`, `publicadas`): só no total. São as contagens de Documentos, em Meus dados. O gerente também recebe.
+
+Em `missions[].people` da base e do detalhe, `ruleVersion` é a versão das regras de cada reserva: "suspensa por tantos dias" usa a da época.
+
+Em `settings` da base: `ultima` é a última missão publicada, para "Repetir a última" (`null` se não houve). `unidadesAntigas` (`[{ id, nome }]`) são as removidas, para a missão, o extrato e a fatura de antes continuarem com o nome. Quem cuida de uma unidade não recebe as das outras.

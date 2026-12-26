@@ -2,6 +2,7 @@
 const EMAILS = "test/regressao/emails.test.js";
 const LOGIN = "test/seguranca/login-unico.test.js";
 export const PROVAS = [
+  { teste: "test/contrato/paginas-da-empresa.test.js", nome: "unidade removida continua com o nome nas missões, no extrato e nas faturas antigas", arquivo: "src/features/empresa-conta/empresa-base.service.js", de: "todas.filter((u) => u.removidaEm).map(", para: "[].map(" },
   { teste: "test/regressao/taxa-publica.test.js", nome: "nenhuma rota diz a taxa da empresa a quem não entrou, nem quando a equipe usa {taxa} no texto", arquivo: "src/config/regras-texto/frases.js", de: 'taxa: "Você vê a taxa antes de publicar."', para: "taxa: `${porcento(r.COMPANY_FEE)}.`" },
   { teste: "test/regressao/arquivos.test.js", nome: "dois envios ao mesmo tempo para o mesmo arquivo: um só vale, com o tipo certo", arquivo: "src/features/arquivos/arquivos.service.js", de: 'if (!n) throw conflito("em-andamento"', para: 'if (false) throw conflito("em-andamento"' },
   { teste: EMAILS, nome: "quando a fatura do mês fecha, o e-mail chega com valor e vencimento", arquivo: "src/features/faturas/fechar-faturas.service.js", de: "vencimento: diaPorExtenso(novas[0].vencimento), faturas", para: "faturas" },
@@ -144,4 +145,8 @@ export const PROVAS = [
   { teste: "test/regressao/outro-com-outro-nome.test.js", nome: "Outro renomeado continua com o id, em toda lista que tem um", arquivo: "src/config/conteudo/listas.js", de: "[i.nome, i.nome, i.id]", para: "[i.nome, i.nome]" },
   { teste: "test/integracao/conteudo/seguro-imagem.test.js", nome: "enviar e salvar: aparece para o trabalhador e para a empresa, sem a localização, com versão e auditoria", arquivo: "src/features/seguro/seguro-imagem.service.js", de: '${daEquipe ? "" : `AND ${EM_ALGUMA_VERSAO}`}', para: "" },
   { teste: "test/integracao/conteudo/seguro-imagem.test.js", nome: "trocar guarda a de antes, para a versão poder voltar; a limpeza só tira a que ninguém salvou", arquivo: "src/features/tarefas/limpeza.service.js", de: "AND NOT ${EM_ALGUMA_VERSAO} ", para: "" },
+  { teste: "test/regressao/conta.test.js", nome: "a pessoa filtra por todas as funções que a equipe criar, com nome curto ou comprido, e a escolha fica guardada", arquivo: "src/features/conta/conta.schema.js", de: "funcoes: z.array(z.string().max(60)).max(60)", para: "funcoes: z.array(z.string().max(20)).max(20)" },
+  { teste: "test/contrato/telas-do-painel.test.js", nome: "dinheiro: Pix, recargas, saldos, faturas, retidos, contestados e ganho têm na API tudo o que a tela lê", arquivo: "src/features/equipe-dinheiro/equipe-retidos.service.js", de: "name: funcao(l.funcao)?.nome ?? l.funcao, ", para: "" },
+  { teste: "test/contrato/telas-do-painel.test.js", nome: "dia a dia: cadastros, documentos, verificação, casos, faltas, pedidos, notas e camisetas têm na API tudo o que a tela lê", arquivo: "src/features/equipe-missoes/faltas.service.js", de: "coalesce(p.falta_em, m.fim_em) AS falta_em", para: "p.falta_em" },
+  { teste: "test/contrato/telas-do-painel.test.js", nome: "os números batem: Início, menu, agenda e cada página contam o mesmo, com os dados da API", arquivo: "src/features/equipe-painel/filas.constants.js", de: "x.estado IN ('pedida','separada')", para: "x.estado = 'separada'" },
 ];

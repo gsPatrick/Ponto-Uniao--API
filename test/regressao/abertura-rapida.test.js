@@ -14,7 +14,8 @@ import { agora } from "../../src/utils/relogio.js";
 import { contarConsultas, descer, limpar, modelos, novaEmpresa, novaMissao, novoAutonomo, subir, trocarRegras } from "../apoio/index.js";
 
 const { Gestor, ListaPessoa, Missao, Participacao, sequelize } = modelos;
-const LIMITE = { pessoa: 39, loja: 44 };
+// 26/12/2026: pessoa foi de 39 para 41, porque as turmas presenciais entraram na abertura.
+const LIMITE = { pessoa: 41, loja: 44 };
 before(subir); after(descer); beforeEach(limpar);
 const cena = async () => { const e = await novaEmpresa(); return { empresa: e.empresa, unidade: e.unidades[0], dono: e.n, a: await novoAutonomo(), b: await novoAutonomo({ email: "bia@exemplo.com", cpf: "111.444.777-35" }) }; };
 const igual = (x, y) => assert.equal(JSON.stringify(x), JSON.stringify(y));

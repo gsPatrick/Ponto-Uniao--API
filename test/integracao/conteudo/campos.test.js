@@ -54,7 +54,7 @@ function por(valor, partes, novo) {
 const pegar = (v, partes) => partes.reduce((x, p) => x[p === "*" ? Object.keys(x)[0] : p], v);
 /** Lista vazia não tem onde pôr a marca. E minuta só desliga com tudo preenchido: tem teste próprio. */
 const PREPARO = { contatos: (v) => ({ ...v, redes: [{ rede: "instagram", url: "https://instagram.com/x" }] }), legal: (v) => ({ ...v, versao: "3.0" }) };
-const FORA = { "seguro.imagem": "seguro-imagem.test.js", "legal.minuta": "conteudos.test.js", "site.secoes.*.ligado": "site.test.js", "site.escala.fonteUrl": "site.test.js",
+const FORA = { "seguro.imagem": "seguro-imagem.test.js", "camiseta.tamanhos.*.ligado": "listas-do-sistema.test.js", "legal.minuta": "conteudos.test.js", "site.secoes.*.ligado": "site.test.js", "site.escala.fonteUrl": "site.test.js",
   ...Object.fromEntries(["limites.nome", "limites.lugar", "limites.denunciasParaEsconder", "assuntos.*.ligado", "motivos.*.ligado"].map((c) => [`comunidade.${c}`, "pessoas.test.js"])) };
 
 /** Fixo não desliga, e grupo não muda: listas-editaveis.test.js liga, desliga e procura. Aviso que muda o dia fica com o sino: avisos-editaveis.test.js. O texto do bloqueio só aparece na conta bloqueada: texto-do-bloqueio.test.js. */

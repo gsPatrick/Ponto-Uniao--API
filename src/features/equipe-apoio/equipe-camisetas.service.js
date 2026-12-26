@@ -1,15 +1,20 @@
+import { Op } from "sequelize";
 import { ETAPAS_CAMISETA } from "../../config/conteudo/camiseta.js";
 import { Auditoria, Autonomo, Camiseta, sequelize } from "../../models/index.js";
-import { naoExiste, naoPermitido } from "../../utils/app-error.js";
+import { AppError, naoExiste, naoPermitido } from "../../utils/app-error.js";
+import { contem, palavras, semAcentoSql } from "../../utils/busca.js";
+import { fotosParaEquipe } from "../fotos/foto-endereco.service.js";
 import { emPartes } from "../../utils/paginar.js";
 import { avisar } from "../avisos/avisar.service.js";
 import { verCamiseta } from "../camiseta/camiseta.service.js";
 
 export const pessoasDe = async (linhas) => new Map((await Autonomo.findAll({ where: { contaId: [...new Set(linhas.map((l) => l.contaId))] }, attributes: ["contaId", "nome", "endereco"] })).map((a) => [a.contaId, a]));
-export async function listarCamisetas({ estado, limite, cursor }) {
-  const { rows, count } = await Camiseta.findAndCountAll({ where: { estado }, order: [["criadoEm", "ASC"], ["id", "ASC"]], limit: limite, offset: cursor });
-  const gente = await pessoasDe(rows);
-  return emPartes(rows.map((c) => ({ id: c.id, ...verCamiseta(c), de: { id: c.contaId, nome: gente.get(c.contaId)?.nome ?? "" }, ...(c.modo === "entrega" && { endereco: gente.get(c.contaId)?.endereco ?? "" }) })), count, { limite, cursor });
+/** `estados`: quantas há em cada etapa, para as abas. `pedidaEm`: com a hora. */
+export async function listarCamisetas({ estado, busca = "", limite, cursor }) {
+  const nomes = palavras(busca).map((p) => sequelize.literal(`EXISTS (SELECT 1 FROM autonomos n WHERE n.conta_id = "Camiseta"."conta_id" AND ${semAcentoSql("concat_ws(' ', n.nome, 'tamanho ' || \"Camiseta\".\"tamanho\", CASE WHEN \"Camiseta\".\"modo\" = 'entrega' THEN 'receber em casa' ELSE 'retirar' END)")} LIKE ${sequelize.escape(contem(p))})`));
+  const { rows, count } = await Camiseta.findAndCountAll({ where: { estado, [Op.and]: nomes }, order: [["criadoEm", "ASC"], ["id", "ASC"]], limit: limite, offset: cursor });
+  const [gente, fotos, contagem] = await Promise.all([pessoasDe(rows), fotosParaEquipe(rows.map((c) => c.contaId)), Camiseta.count({ group: ["estado"] })]), quantas = new Map(contagem.map((l) => [l.estado, l.count]));
+  return { ...emPartes(rows.map((c) => ({ id: c.id, pedidaEm: c.criadoEm, foto: fotos.get(c.contaId) ?? "", ...verCamiseta(c), de: { id: c.contaId, nome: gente.get(c.contaId)?.nome ?? "" }, ...(c.modo === "entrega" && { endereco: gente.get(c.contaId)?.endereco ?? "" }) })), count, { limite, cursor }), estados: Object.fromEntries([...ETAPAS_CAMISETA, "recusada"].map((e) => [e, quantas.get(e) ?? 0])) };
 }
 /** Uma etapa de cada vez: pular deixaria a pessoa sem aviso. Recusar vale até a entrega, e a pessoa lê o motivo. */
 export const mudarCamiseta = (equipe, id, { estado, motivo = "" }, ip) => sequelize.transaction(async (transaction) => {
@@ -17,9 +22,15 @@ export const mudarCamiseta = (equipe, id, { estado, motivo = "" }, ip) => sequel
   if (!c) throw naoExiste("Não encontramos este pedido.");
   const de = c.estado;
   const aberta = ETAPAS_CAMISETA.slice(0, -1).includes(de);
-  if (!aberta || (estado !== "recusada" && ETAPAS_CAMISETA.indexOf(estado) !== ETAPAS_CAMISETA.indexOf(de) + 1)) throw naoPermitido("etapa", "Esta não é a próxima etapa do pedido.");
+  if (!aberta || (estado !== "recusada" && ETAPAS_CAMISETA.indexOf(estado) !== ETAPAS_CAMISETA.indexOf(de) + 1)) throw naoPermitido("etapa", "Este pedido já mudou de etapa. Atualize a página e veja como ficou.");
   await c.update({ estado, motivo }, { transaction });
   await Auditoria.create({ contaId: equipe.id, acao: "camiseta.etapa", alvo: c.contaId, detalhe: { de, para: estado, ...(motivo && { motivo }) }, ip }, { transaction });
   await avisar({ conta: c.contaId, modelo: `camiseta-${estado === "pronta" && c.modo === "entrega" ? "a-caminho" : estado}`, chave: `camiseta:${id}:${estado}` }, transaction);
   return { id, ...verCamiseta(c) };
 });
+/** Várias de uma vez, da mesma etapa. A que outra pessoa já mudou não impede as outras: volta em `falhas`, com o motivo. */
+export async function mudarCamisetas(equipe, { camisetas, estado }, ip) {
+  const feitas = [], falhas = [];
+  for (const id of new Set(camisetas)) await mudarCamiseta(equipe, id, { estado }, ip).then(() => feitas.push(id), (e) => { if (!(e instanceof AppError)) throw e; falhas.push({ id, motivo: e.code, texto: e.message }); });
+  return { feitas, falhas };
+}

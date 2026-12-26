@@ -1,8 +1,9 @@
 /** Pix com falha, faturas de todas as empresas, bloqueio e o que o banco disse que não bate. */
-import { Op } from "sequelize";
+import { Op, literal } from "sequelize";
 import { Auditoria, Conta, Empresa, Fatura, Ganho, Repasse, sequelize } from "../../models/index.js";
 import { provedorDe } from "../../providers/pagamentos/index.js";
 import { conflito, foraDoAr, naoExiste, naoPermitido } from "../../utils/app-error.js";
+import { contem } from "../../utils/busca.js";
 import { diasEntre, nomeDoMes } from "../../utils/calendario.js";
 import { reais } from "../../utils/horas.js";
 import { emPartes } from "../../utils/paginar.js";
@@ -20,6 +21,7 @@ import { alertaDoPix } from "../pagamentos/chave-alerta.service.js";
 import { aplicarPix, chaveDe, enviar, livresDe, travarCarteira } from "../pagamentos/pix.service.js";
 import { PROBLEMA } from "../pagamentos/problemas.service.js";
 import { regrasDe } from "../regras/regras.service.js";
+import { porEmpresa } from "../saldo/recarga-conferir.service.js";
 
 /**
  * Um id novo só nasce depois que o banco encerra o anterior. "Falhou" gravado aqui não basta: a primeira tentativa pode ter chegado tarde.
@@ -41,8 +43,8 @@ export async function reenviar(equipe, id, ip) {
   const repasse = await sequelize.transaction(async (transaction) => {
     const autonomo = await travarCarteira(alvo.contaId, transaction);
     const r = await Repasse.findByPk(id, { lock: true, transaction });
-    if (r.situacao !== "falhou" || r.idExterno !== alvo.idExterno) throw conflito("situacao", "Só dá para reenviar um Pix que falhou.");
-    if (!autonomo.pixCifrado) throw naoPermitido("sem-chave", "A pessoa está sem chave Pix.");
+    if (r.situacao !== "falhou" || r.idExterno !== alvo.idExterno) throw conflito("situacao", "Só dá para mandar de novo um Pix que falhou. Este já mudou de situação.");
+    if (!autonomo.pixCifrado) throw naoPermitido("sem-chave", "A pessoa está sem chave Pix. Peça para ela cadastrar uma no aplicativo e mande de novo depois.");
     let { centavos, taxaCentavos: taxa } = r;
     if (!ehCredito(r.idExterno)) {
       const livres = await livresDe(r, transaction);
@@ -52,11 +54,11 @@ export async function reenviar(equipe, id, ip) {
       // Com menos ganhos, a taxa é refeita sobre o que vai, com a porcentagem do pedido. A de hoje nunca entra.
       if (total !== r.centavos + taxa) taxa = r.tipo === "antecipado" ? taxaDe(total, regrasDe(r.regraVersao).TAXA_ANTECIPACAO_PCT) : 0;
       centavos = total - taxa;
-      if (centavos <= 0) throw naoPermitido("sem-ganhos", "Os valores deste Pix já saíram em outro ou estão retidos.");
+      if (centavos <= 0) throw naoPermitido("sem-ganhos", "Os valores deste Pix já saíram em outro ou estão em Retidos. Não precisa mandar de novo.");
       await Ganho.update({ repasseId: id }, { where: { id: vao.map((g) => g.id) }, transaction });
     }
     const [, inicio, vez] = r.idExterno.match(/^(.*-)(\d+)$/);
-    await r.update({ situacao: "enviando", motivo: "", centavos, taxaCentavos: taxa, chaveMascarada: esconderChave(chaveDe(autonomo)), tentadoEm: null, recusadoEm: null, fimAFim: null, devolvidoCentavos: 0, devolvidoEm: null, devolucaoVistaEm: null, devolucaoAConferirEm: null, idExterno: `${inicio}${Number(vez) + 1}` }, { transaction });
+    await r.update({ situacao: "enviando", motivo: "", centavos, taxaCentavos: taxa, chaveMascarada: esconderChave(chaveDe(autonomo)), tentadoEm: null, recusadoEm: null, fimAFim: null, devolvidoCentavos: 0, taxaVoltouCentavos: 0, itensEnviados: null, devolvidoEm: null, devolucaoVistaEm: null, devolucaoAConferirEm: null, idExterno: `${inicio}${Number(vez) + 1}` }, { transaction });
     await Auditoria.create({ contaId: equipe.id, acao: "pix.reenviar", alvo: id, detalhe: { idExterno: r.idExterno, centavos, taxa }, ip, em: agora() }, { transaction });
     return r;
   });
@@ -64,13 +66,17 @@ export async function reenviar(equipe, id, ip) {
   const { items, ...p } = pixTela(await repasse.reload(), []);
   return { ...p, alerta: await alertaDoPix(id) };
 }
-/** Sem empresa, todas. A página e a planilha leem daqui. */
-export async function faturas({ situacao, empresa, limite, cursor }) {
-  const hoje = diaEm(agora());
-  const where = { ...(empresa && { empresaId: empresa }), ...{ aberta: { situacao: "aberta" }, vencida: { situacao: "aberta", vencimento: { [Op.lt]: hoje } }, paga: { situacao: "paga" }, todas: {} }[situacao] };
-  const { rows, count } = await Fatura.findAndCountAll({ where, include: { model: Empresa, as: "empresa", attributes: ["id", "nome", "situacao"] }, order: [["vencimento", situacao === "paga" ? "DESC" : "ASC"], ["id", "ASC"]], limit: limite, offset: cursor });
-  return emPartes(rows.map((f) => ({ id: f.id, empresa: f.empresa, competencia: f.competencia, name: nomeDoMes(f.competencia), total: reais(f.totalCentavos), vencimento: f.vencimento, left: diasEntre(hoje, f.vencimento), state: situacaoDe(f, hoje), pagaEm: f.pagaEm, metodo: f.metodo, notaFiscal: f.notaFiscal })), count, { limite, cursor });
+/** Sem empresa, todas. A página e a planilha leem daqui. `left` são os dias até vencer; o que falta pagar, em reais, é `falta`. `soma`, `faltam` e `empresas` são do filtro inteiro. */
+export async function faturas({ situacao, empresa, busca = "", limite, cursor }) {
+  const hoje = diaEm(agora()), nome = porEmpresa(busca, "e.id");
+  const achadas = busca.trim() ? { [Op.or]: [{ empresaId: (await consulta(`SELECT e.id FROM empresas e WHERE true ${nome.onde}`, nome.valores)).map((e) => e.id) }, { notaFiscal: { [Op.iLike]: contem(busca.trim()) } }] } : {};
+  const where = { ...(empresa && { empresaId: empresa }), ...achadas, ...{ aberta: { situacao: "aberta" }, emDia: { situacao: "aberta", vencimento: { [Op.gte]: hoje } }, vencida: { situacao: "aberta", vencimento: { [Op.lt]: hoje } }, paga: { situacao: "paga" }, todas: {} }[situacao] };
+  const [{ rows, count }, [conta]] = await Promise.all([Fatura.findAndCountAll({ where, include: { model: Empresa, as: "empresa", attributes: ["id", "nome", "situacao", "cnpj", "motivo", "bloqueioOrigem"] }, order: [["vencimento", situacao === "paga" ? "DESC" : "ASC"], ["id", "ASC"]], limit: limite, offset: cursor }),
+    Fatura.findAll({ where, raw: true, attributes: [[literal("coalesce(sum(total_centavos), 0)::bigint"), "soma"], [literal("coalesce(sum(total_centavos) FILTER (WHERE situacao = 'aberta'), 0)::bigint"), "faltam"], [literal("count(DISTINCT empresa_id)::int"), "empresas"]] })]);
+  return { ...emPartes(rows.map((f) => ({ id: f.id, empresa: { id: f.empresa.id, nome: f.empresa.nome, situacao: f.empresa.situacao, cnpj: f.empresa.cnpj }, bloqueio: bloqueioDe(f.empresa), competencia: f.competencia, name: nomeDoMes(f.competencia), total: reais(f.totalCentavos), falta: reais(f.situacao === "paga" ? 0 : f.totalCentavos), desde: f.fechadaEm, vencimento: f.vencimento, left: diasEntre(hoje, f.vencimento), state: situacaoDe(f, hoje), pagaEm: f.pagaEm, metodo: f.metodo, notaFiscal: f.notaFiscal })), count, { limite, cursor }), soma: reais(conta.soma), faltam: reais(conta.faltam), empresas: conta.empresas };
 }
+/** `origem`: `divida`, que sai sozinha quando a empresa paga, ou `equipe`, que só a equipe tira. */
+const bloqueioDe = (e) => { const sim = e.situacao === "bloqueada"; return { bloqueada: sim, origem: sim ? e.bloqueioOrigem ?? "equipe" : null, motivo: sim ? e.motivo : "" }; };
 export async function notaFiscal(equipe, id, numero, ip) {
   const f = await Fatura.findByPk(id);
   if (!f) throw naoExiste("Não encontramos esta fatura.");

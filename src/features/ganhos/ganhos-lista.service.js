@@ -2,13 +2,16 @@
 import { Op, QueryTypes } from "sequelize";
 import { Repasse, sequelize } from "../../models/index.js";
 import { reais } from "../../utils/horas.js";
+import { agora } from "../../utils/relogio.js";
 import { diaEm, momentoEm } from "../../utils/tempo.js";
 import { regrasDe } from "../regras/regras.service.js";
 
 export const consulta = (sql, replacements, transaction) => sequelize.query(sql, { replacements, type: QueryTypes.SELECT, transaction });
+/** `due` é o dia em que o valor cai, como a tela separa os Pix: o que ficou para trás sai hoje, a mesma conta de `proximoPix`. */
+const naoAntes = (dia) => { const hoje = diaEm(agora()); return dia < hoje ? hoje : dia; };
 /** A parte que voltou de um Pix tem `id` e `key` próprios, porque a mesma missão já está no Pix pago. Para antecipar, vale sempre `mission`. */
 /** As horas e o adicional vão junto: a missão antiga já não está na lista que a tela recebe. */
-export const ganhoTela = (l) => ({ id: l.volta ? l.ganho : l.missao, key: l.volta ? l.ganho : l.missao, mission: l.missao, role: l.funcao, place: l.loja, date: l.dia, pay: reais(l.centavos), ...(l.hora > 0 && { hours: Math.round((l.centavos * 60) / l.hora) / 60 }), ...(l.adicional > 0 && { bonus: l.adicional }), ...(l.previsto && { repasse: l.previsto }), ...(l.volta && { note: "Voltou de um Pix" }) });
+export const ganhoTela = (l) => ({ id: l.volta ? l.ganho : l.missao, key: l.volta ? l.ganho : l.missao, mission: l.missao, role: l.funcao, place: l.loja, date: l.dia, pay: reais(l.centavos), ...(l.hora > 0 && { hours: Math.round((l.centavos * 60) / l.hora) / 60 }), ...(l.adicional > 0 && { bonus: l.adicional }), ...(l.previsto && { repasse: l.previsto, due: naoAntes(l.previsto) }), ...(l.volta && { note: "Voltou de um Pix" }) });
 const LIGA = "JOIN missoes m ON m.id = g.missao_id JOIN empresas e ON e.id = m.empresa_id";
 const RETIDO = "SELECT 1 FROM retencoes x WHERE x.ganho_id = g.id AND x.situacao IN ('analise','contestado')";
 
@@ -43,7 +46,7 @@ export const pixTela = (r, items) => ({
   ...(r.situacao === "pago" && r.pagoEm && { paidOn: diaEm(r.pagoEm) }),
   situacao: r.situacao, idBanco: r.idExterno, chave: r.chaveMascarada, ...(r.esperaMotivo && r.esperaMotivo !== "fila" && { espera: "Seu Pix está na fila. O valor está guardado." }), ...(r.motivo && { motivo: r.motivo }),
   // O prazo e a porcentagem são os do dia do pedido.
-  ...(r.previstoEm && { ate: momentoEm(r.previstoEm), pct: regrasDe(r.regraVersao).TAXA_ANTECIPACAO_PCT }),
+  ...(r.previstoEm && { ate: momentoEm(r.previstoEm), until: momentoEm(r.previstoEm), pct: regrasDe(r.regraVersao).TAXA_ANTECIPACAO_PCT }),
 });
 /** Os valores retidos. O que terminou em desconto vem separado: a tela só conhece analise, contestado e liberado. */
 export async function retidos(contaId) {

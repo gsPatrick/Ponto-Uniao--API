@@ -1,5 +1,6 @@
 /** O que uma pessoa ainda tem marcado, para a equipe decidir o que cancelar. */
 import { Op } from "sequelize";
+import { funcao } from "../../config/funcoes.js";
 import { Conta, Empresa, Missao, Participacao, Unidade } from "../../models/index.js";
 import { naoExiste } from "../../utils/app-error.js";
 import { agora } from "../../utils/relogio.js";
@@ -15,7 +16,7 @@ export async function reservasDaPessoa(contaId) {
     order: [[{ model: Missao, as: "missao" }, "inicioEm", "ASC"], ["id", "ASC"]],
   });
   return {
-    agora: dentro.map(({ id, situacao, missao: m }) => ({ id, status: situacao, mission: m.id, role: m.funcao, date: m.dia, time: horario(m), place: m.empresa.nome, unit: m.unidade.nome, contact: { phone: m.empresa.telefone ?? "", email: m.empresa.email ?? "" } })),
+    agora: dentro.map(({ id, situacao, missao: m }) => ({ id, status: situacao, mission: m.id, role: m.funcao, date: m.dia, time: horario(m), name: funcao(m.funcao)?.nome ?? m.funcao, start: m.inicioMin / 60, hours: m.duracaoMin / 60, place: m.empresa.nome, unit: m.unidade.nome, contact: { phone: m.empresa.telefone ?? "", email: m.empresa.email ?? "" } })),
     futuras: await reservasFuturas(contaId),
   };
 }

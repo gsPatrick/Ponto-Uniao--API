@@ -16,6 +16,8 @@ Taxas, prazos, limites, funções e dados para receber ficam em `regras_versoes`
 
 `GET /api/v1/regras` mostra ao autônomo e à empresa só as regras de cada um. A taxa da empresa não vai para o autônomo, e os dados para receber não vão para ninguém por ali.
 
+As mesmas regras vêm também em `valores`, com os nomes que a tela usa (`CONFIRM_FROM`, `CANCEL_UNTIL`, `INSURANCE`, `ROLES`...). `GET /api/v1/regras/:versao` traz os de uma versão antiga: a missão, a reserva e a inscrição em turma dizem a versão delas em `ruleVersion`, e a tela mostra a regra da época. Cada item de `mudancas` traz também `mudou: [{ regra, antes, depois }]`, com os nomes da tela.
+
 | Erro | Quando |
 |---|---|
 | 409 `regra-mudou` | Outra pessoa salvou depois da `base`. Vem com `versao` e `mudancas` |

@@ -7,11 +7,11 @@ async function usar({ pedir, c, tamanho }, ritmo) {
   const { rows } = await c.query(VAGAS);
   return soltar(ritmo, (n, hora) => {
     const eu = 1 + (n * 7919) % tamanho.pessoas, loja = 1 + (n * 104729) % tamanho.lojas, vez = n % 20;
-    if (vez < 12) return pedir("autonomo", eu, "GET", "/v1/autonomo/base", undefined, hora);
-    if (vez < 14) return pedir("autonomo", eu, "GET", "/v1/autonomo/ganhos", undefined, hora);
-    if (vez < 17) return pedir("gestor", loja, "GET", "/v1/empresa/base", undefined, hora);
-    if (vez < 18) return pedir("gestor", loja, "GET", "/v1/empresa/saldo", undefined, hora);
-    return pedir("autonomo", eu, "POST", `/v1/missoes/${rows[(n * 31) % rows.length].id}/reserva`, undefined, hora);
+    if (vez < 12) return pedir("autonomo", eu, "GET", "/v1/autonomo/base", undefined, hora, false);
+    if (vez < 14) return pedir("autonomo", eu, "GET", "/v1/autonomo/ganhos", undefined, hora, false);
+    if (vez < 17) return pedir("gestor", loja, "GET", "/v1/empresa/base", undefined, hora, false);
+    if (vez < 18) return pedir("gestor", loja, "GET", "/v1/empresa/saldo", undefined, hora, false);
+    return pedir("autonomo", eu, "POST", `/v1/missoes/${rows[(n * 31) % rows.length].id}/reserva`, undefined, hora, false);
   });
 }
 export const diaComum = async (x, ritmo) => ({ ...medir(await usar(x, ritmo)) });

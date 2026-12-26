@@ -12,6 +12,7 @@ A empresa desativada lê tudo e paga o que deve (`cobranca` e `informada`). Cont
 | `GET /faturas/:id` | Com as missões |
 | `GET /faturas/:id/papel` e `/recibo` | `{ fatura, empresa, papel }`: os dados que `billPaper` e `receiptPaper` do front desenham |
 | `GET /faturas.csv` (`?id=` para uma) e `/gastos.csv?mes=&unidade=` | Planilhas |
+| `GET /gastos?mes=&unidade=&limite=&cursor=` | A aba Gastos. `soma` (`pay`, `fee`, `total`, `hours`, `open`), `booked` (o reservado, só no mês que corre), `porUnidade`, `porFuncao`, `meses` e as missões em `itens`. Sem `mes`, o mês de hoje |
 | `POST /faturas/:id/cobranca` | `{ "metodo": "pix" }` ou `"boleto"`. Repetir devolve o mesmo código enquanto ele vale |
 | `GET /cobrancas/:id` | Situação, para a tela mudar quando o pagamento chegar. Traz `por`, `criadaEm`, `informadaEm` e `informadaPor` |
 | `PUT`, `DELETE /cobrancas/:id/informada` | "Já paguei" e "ainda não paguei". Só boleto. Não dá baixa: avisa os outros gestores e impede gerar outro código por 5 dias (409 `pagamento-informado`) |

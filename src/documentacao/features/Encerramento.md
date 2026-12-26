@@ -21,6 +21,7 @@ Quem tenta outro cadastro com o CPF recebe 409 `conta-suspensa`, sem data nem mo
 | `POST /v1/empresa/encerramento` | Responsável | `{ senha, confirmacao: "ENCERRAR" }` |
 | `DELETE /v1/empresa/encerramento` | Responsável | Desiste, enquanto não terminou |
 | `GET`, `POST`, `DELETE /v1/equipe/empresas/:id/encerramento` | Equipe | O mesmo, com `{ motivo }` |
+| `POST /v1/equipe/empresas/:id/encerramento/concluir` | Equipe | Encerra na hora, se não falta nada |
 | `POST /v1/equipe/empresas/:id/devolucao` | Equipe | `{ valor, comprovante }`: registra o saldo que já foi devolvido por fora |
 
 1. Missão ou horas em aberto impedem o pedido (422 `empresa-com-pendencia`).

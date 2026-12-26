@@ -5,6 +5,7 @@ import { cobrarFatura, informar, verCobranca } from "../pagamentos/cobrar.servic
 import * as c from "./faturas-contestar.service.js";
 import { acharFatura, listar as listarFaturas, telasDe } from "./faturas-lista.service.js";
 import * as p from "./faturas-papel.service.js";
+import { gastosDaEmpresa } from "./gastos.service.js";
 import { gastoPorMes, mesAtual } from "./mes-atual.service.js";
 
 export async function listar(req, res) {
@@ -15,6 +16,7 @@ export const ver = async (req, res) => res.json((await telasDe([await acharFatur
 export const papel = (recibo) => async (req, res) => res.json(await p.papel(req.gestor, req.valido.params.id, recibo));
 export const pdf = (fazer) => async (req, res) => { const { nome, conteudo } = await fazer(req.gestor, req.valido.params.id); enviarPdf(res, nome, conteudo); };
 export const csv = async (req, res) => enviarPlanilha(res, "ponto-uniao-faturas.csv", await p.faturasCsv(req.gestor, req.valido.query));
+export const gastos = async (req, res) => res.json(await gastosDaEmpresa(req.gestor, req.valido.query));
 export async function gastosCsv(req, res) {
   const { unidadeId } = filtroUnidade(req.gestor, req.valido.query.unidade);
   enviarPlanilha(res, "ponto-uniao-gastos.csv", await p.gastosCsv(req.gestor, { mes: req.valido.query.mes, unidade: unidadeId }));

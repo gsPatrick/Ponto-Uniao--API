@@ -1,7 +1,9 @@
 /** O lado da equipe: a fila das carteiras e a resposta. As rotas ficam com o painel. */
+import { Op } from "sequelize";
 import { nomeCurso } from "../missoes/missoes.constants.js";
 import { Arquivo, Auditoria, Autonomo, Carteira, sequelize } from "../../models/index.js";
 import { invalido, naoExiste, naoPermitido } from "../../utils/app-error.js";
+import { contem, palavras, semAcentoSql } from "../../utils/busca.js";
 import { emPartes } from "../../utils/paginar.js";
 import { agora } from "../../utils/relogio.js";
 import { ver as verArquivo } from "../arquivos/arquivos.service.js";
@@ -16,8 +18,8 @@ const ver = async (c, nome) => ({
   enviadaEm: c.enviadaEm, ate: c.ate, decididaEm: c.decididaEm, arquivo: c.arquivo ? verArquivo(c.arquivo) : null,
 });
 /** As que vencem antes vêm primeiro; nas respondidas, a mais nova. */
-export async function listarCarteiras({ situacao = "analise", conta, limite, cursor }) {
-  const { rows, count } = await Carteira.findAndCountAll({ where: { ...(situacao !== "todas" && { situacao }), ...(conta && { contaId: conta }) }, include: { model: Arquivo, as: "arquivo" }, order: ["analise", "todas"].includes(situacao) ? [["enviadaEm", "ASC"], ["id", "ASC"]] : [["decididaEm", "DESC"], ["id", "ASC"]], limit: limite, offset: cursor });
+export async function listarCarteiras({ situacao = "analise", conta, busca = "", limite, cursor }) {
+  const { rows, count } = await Carteira.findAndCountAll({ where: { ...(situacao !== "todas" && { situacao: situacao === "respondidas" ? ["aceita", "recusada"] : situacao }), ...(conta && { contaId: conta }), [Op.and]: palavras(busca).map((p) => sequelize.literal(`EXISTS (SELECT 1 FROM autonomos n WHERE n.conta_id = "Carteira"."conta_id" AND ${semAcentoSql("n.nome")} LIKE ${sequelize.escape(contem(p))})`)) }, include: { model: Arquivo, as: "arquivo" }, order: ["analise", "todas"].includes(situacao) ? [["enviadaEm", "ASC"], ["id", "ASC"]] : [["decididaEm", "DESC"], ["id", "ASC"]], limit: limite, offset: cursor });
   const nomes = new Map((await Autonomo.findAll({ where: { contaId: rows.map((c) => c.contaId) }, attributes: ["contaId", "nome"] })).map((a) => [a.contaId, a.nome]));
   return emPartes(await Promise.all(rows.map((c) => ver(c, nomes.get(c.contaId) ?? ""))), count, { limite, cursor });
 }
@@ -57,7 +59,7 @@ export const decidirCarteira = (equipe, id, { decisao, funcoes, recusa, motivo =
 /** O alerta foi limpo e a carteira era boa. Se a pessoa já mandou outra, é a nova que vale responder. */
 export async function aceitarRecusada(equipe, { alvo, contaId }, { funcoes }, ip, transaction) {
   const c = await Carteira.findOne({ where: { contaId }, order: [["enviadaEm", "DESC"]], lock: true, transaction });
-  if (c?.id !== alvo) throw naoPermitido("tem-mais-nova", "A pessoa já enviou outra carteira. Limpe o alerta e responda a nova.");
+  if (c?.id !== alvo) throw naoPermitido("tem-mais-nova", "A pessoa já enviou outra carteira. Libere a conta sem aceitar esta e responda a nova em Documentos.");
   await aceitar(equipe, c, funcoes, "", transaction);
   await Auditoria.create({ contaId: equipe.id, acao: "carteira.aceitar", alvo: contaId, detalhe: { carteira: c.id, aceitas: c.aceitas, motivo: "", depoisDoAlerta: true }, ip, em: agora() }, { transaction });
 }

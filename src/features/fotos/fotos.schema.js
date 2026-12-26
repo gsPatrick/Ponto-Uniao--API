@@ -11,6 +11,7 @@ const corte = (numero) => ({
 export const trocar = { query: z.union([z.strictObject(corte(z.coerce.number)), z.strictObject({})], "Corte inválido.") };
 export const ajustar = { body: z.strictObject(corte(z.number)) };
 export const abrir = { params: z.object({ id, tamanho: z.enum(["64", "128", "512", "inteira"]) }) };
+export const porId = { params: z.object({ id }) };
 /** Para a equipe, só o recorte: a foto inteira é da pessoa. */
 export const abrirDaEquipe = { params: z.object({ id, tamanho: z.enum(["64", "128", "512"]) }) };
 export const doConvite = { params: z.object({ token: z.string().max(100), tamanho: z.enum(["64", "128", "512"]) }) };

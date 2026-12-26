@@ -8,5 +8,5 @@ export const Repasse = sequelize.define("Repasse", {
   chaveMascarada: T.TEXT, semana: T.DATEONLY, pagoEm: T.DATE, previstoEm: T.DATE, regraVersao: T.INTEGER, conteudoVersao: T.INTEGER,
   modo: { type: T.TEXT, defaultValue: "manual" }, provedor: T.TEXT, credencialId: T.UUID,
   tentadoEm: T.DATE, recusadoEm: T.DATE, esperaMotivo: T.TEXT, esperaDesde: T.DATE, chaveConferidaEm: T.DATE,
-  fimAFim: T.TEXT, devolvidoCentavos: { type: T.BIGINT, defaultValue: 0 }, repartidoCentavos: { type: T.BIGINT, defaultValue: 0 }, devolvidoEm: T.DATE, devolucaoVistaEm: T.DATE, devolucaoAConferirEm: T.DATE,
+  fimAFim: T.TEXT, devolvidoCentavos: { type: T.BIGINT, defaultValue: 0 }, repartidoCentavos: { type: T.BIGINT, defaultValue: 0 }, taxaVoltouCentavos: { type: T.BIGINT, defaultValue: 0 }, itensEnviados: T.JSONB, devolvidoEm: T.DATE, devolucaoVistaEm: T.DATE, devolucaoAConferirEm: T.DATE,
 }, { tableName: "repasses" });

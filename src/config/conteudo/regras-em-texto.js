@@ -14,6 +14,39 @@ const NOMES = {
 const traduzir = (valores) => ({ ...Object.fromEntries(Object.entries(NOMES).map(([regra, [nome, conta = igual]]) => [nome, conta(valores[regra])])), ROLES: (valores.FUNCOES ?? []).map(({ nome, ativa }) => ({ name: nome, inactive: ativa === false })) });
 /** As exceções de uma função com os nomes da tela. A taxa só vai para a empresa: em qualquer outro lugar, ela sai. */
 export const excecoesNaTela = (regras = {}, publico) => Object.fromEntries(Object.entries(regras).filter(([r]) => NOMES[r] && (publico === "empresa" || r !== "TAXA_MISSAO_PCT")).map(([r, v]) => { const [nome, conta = igual] = NOMES[r]; return [nome, conta(v)]; }));
+/** Uma função como a tela lê. A exceção da taxa só vai para a empresa. */
+export function funcaoNaTela(f, publico) {
+  const rules = excecoesNaTela(f.regras, publico);
+  return {
+    id: f.id, name: f.nome, rate: f.centavos / 100, ...(f.curso && { training: true }), ...(f.conquista && { seal: f.conquista }), ...(f.ativa === false && { inactive: true }), ...(f.nota && { rating: f.nota }), ...(f.texto && { text: f.texto }),
+    ...(Object.keys(rules).length && { rules }),
+  };
+}
+/** As que só mudam de nome entre a API e a tela. A que só a equipe vê fica de fora; as partes ligadas entram, porque a tela precisa delas. */
+export const MAIS = {
+  PIX_HOURS: "FATURA_PIX_H", SLIP_DAYS: "BOLETO_DIAS", PAID_NOTICE_DAYS: "PAGAMENTO_INFORMADO_DIAS", BILL_WARN_DAYS: "FATURA_AVISA_DIAS",
+  BILL_GRACE_DAYS: "FATURA_LIBERADA_DIAS", TOPUP: "RECARGAS_PRONTAS", TOPUP_SHOWN_DAYS: "RECARGA_NA_TELA_DIAS", LIMIT_WARN: "LIMITE_AVISO_PCT", NIGHT_FROM: "MADRUGADA_DE_H",
+  NIGHT_TO: "MADRUGADA_ATE_H", NIGHT_BONUS: "ADICIONAL_NOITE_PCT", SUNDAY_BONUS: "ADICIONAL_DOMINGO_PCT", OPTIONAL_BONUS: "ADICIONAL_FACULTATIVO_PCT",
+  HOLIDAY_BONUS: "ADICIONAL_FERIADO_PCT", SEAT_WARN: "VAGA_VAZIA_H", DELAYS: "ATRASOS", WEIGHT_RATING: "PESO_NOTA", WEIGHT_PRESENCE: "PESO_PRESENCA",
+  WEIGHT_DONE: "PESO_EXPERIENCIA", VETERAN: "EXPERIENCIA_MISSOES", SCORE_FOR: "PONTUACAO_VALE", TRUST_RATING: "SELO_CONFIANCA_NOTA", TRUST_DONE: "SELO_CONFIANCA_MISSOES",
+  PUNCTUAL_RATE: "SELO_PONTUAL_PCT", PUNCTUAL_DONE: "SELO_PONTUAL_MISSOES", GOAL_DONE: "META_MISSOES", GOAL_ROLES: "META_FUNCOES", GOAL_PAYOUTS: "META_PIX",
+  GOAL_RATING: "META_NOTA", GOAL_FIVES: "META_CINCO", GOAL_COURSES: "META_CURSOS", COVER_BEFORE: "SEGURO_ANTES_H", COVER_AFTER: "SEGURO_DEPOIS_H",
+  ACCESS_KEEP: "GUARDA_ACESSO_MESES", DRAFT_DAYS: "RASCUNHO_DIAS", LIFE: "VIDA_LIGADA", COMMUNITY: "COMUNIDADE_LIGADA", SHIRT: "CAMISETA_LIGADA", INSURANCE: "SEGURO_LIGADO",
+  COURSES: "CURSOS_LIGADOS", CLASSES: "TURMAS_LIGADAS", ADVANCE: "ANTECIPACAO_LIGADA",
+};
+/** Todas com os nomes da tela, para o histórico e para uma versão antiga. NOMES fica só com as que entram nas frases e no resumo dos termos. */
+const NA_TELA = {
+  ...Object.fromEntries(Object.entries(MAIS).map(([nome, regra]) => [regra, [nome]])), ...NOMES,
+  PRIMEIRA_PONTUACAO: ["FIRST_SCORE"], PERTO_KM: ["NEAR_KM"], ANTECIPACAO_ATE_H: ["ADVANCE_UNTIL"], ANTECIPACAO_DIAS_UTEIS: ["ADVANCE_DAYS"], CARTEIRA_ANALISE_DIAS: ["PROOF_DAYS"],
+  TURMA_CANCELA_ATE_H: ["CLASS_CANCEL_UNTIL"], RECARGA_MAX: ["TOPUP_MAX"], RECARGA_DIAS: ["TOPUP_DAYS"], CONVITE_DIAS: ["INVITE_DAYS"],
+};
+/** [{ regra, antes, depois }] de uma versão, com os nomes da tela. Quem chama já tirou o que este público não vê. */
+export const mudouNaTela = (mudancas) => mudancas.filter((m) => NA_TELA[m.regra]).map(({ regra, antes, depois }) => { const [nome, conta = igual] = NA_TELA[regra]; return { regra: nome, antes: conta(antes), depois: conta(depois) }; });
+/** Os valores de uma versão com os nomes de lib/rules.js, para a tela mostrar o que já existe com a regra da época. `pode` diz se este público vê a regra. */
+export const valoresNaTela = (valores, publico, pode) => ({
+  ...Object.fromEntries(Object.entries(NA_TELA).filter(([regra]) => pode(regra)).map(([regra, [nome, conta = igual]]) => [nome, conta(valores[regra])])),
+  ROLES: valores.FUNCOES.map((f) => funcaoNaTela(f, publico)),
+});
 /** As frases com os números daquelas regras. A taxa só entra nas da empresa. dados: { contatos, empresa, privacidade } do painel. */
 export function frasesDe(valores, publico, dados) {
   const { COMPANY_FEE, FEE_FROM, ...comuns } = traduzir(valores);

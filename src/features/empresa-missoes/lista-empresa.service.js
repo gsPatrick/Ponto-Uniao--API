@@ -23,9 +23,10 @@ const ehMarca = ([quando, id]) => !Number.isNaN(Date.parse(quando)) && /^[0-9a-f
 
 /**
  * { itens, proximo, total, numeros: { seats, taken, value }, conferir, meses }
+ * `inteiras`: com o recado e o endereço, como em /empresa/base.
  * `numeros` soma a lista inteira, não só a página. `conferir` e `meses` alimentam a aba e o filtro de mês.
  */
-export async function listarMissoes(gestor, { aba, comVaga, unidade, limite, cursor, pagina, ...filtros }) {
+export async function listarMissoes(gestor, { aba, comVaga, unidade, limite, cursor, pagina, inteiras = false, ...filtros }) {
   const alcance = filtroUnidade(gestor, unidade);
   const depois = pagina ? null : lerMarca(cursor, ehMarca);
   const [sinal, ordem] = aba === "encerradas" ? ["<", "DESC"] : [">", "ASC"];
@@ -40,7 +41,7 @@ export async function listarMissoes(gestor, { aba, comVaga, unidade, limite, cur
   const daPagina = linhas.slice(0, limite);
   const fim = daPagina.at(-1);
   return {
-    itens: (await lerParaEmpresa(daPagina.map((l) => l.id))).map((m) => paraGestor(m, gestor, { resumida: true })),
+    itens: (await lerParaEmpresa(daPagina.map((l) => l.id))).map((m) => paraGestor(m, gestor, { resumida: !inteiras })),
     proximo: linhas.length > limite ? marcar([new Date(fim.inicio_em).toISOString(), fim.id]) : null,
     total: soma.total, numeros: { seats: soma.seats, taken: soma.taken, value: reais(soma.centavos) }, conferir: conta.n, meses: meses.map((l) => l.mes),
   };

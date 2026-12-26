@@ -4,6 +4,8 @@ import { Auditoria, Pedido, sequelize } from "../../models/index.js";
 import { naoExiste, naoPermitido } from "../../utils/app-error.js";
 import { contem, palavras, semAcentoSql } from "../../utils/busca.js";
 import { emPartes } from "../../utils/paginar.js";
+import { momentoEm } from "../../utils/tempo.js";
+import { fotosParaEquipe } from "../fotos/foto-endereco.service.js";
 import { avisar } from "../avisos/avisar.service.js";
 import { CONVERSA, escrever as escreverNoPedido, marcar, verPedido } from "../suporte/pedidos.service.js";
 
@@ -16,17 +18,22 @@ export async function donosDe(ids) {
     FROM contas c LEFT JOIN autonomos a ON a.conta_id = c.id LEFT JOIN gestores g ON g.conta_id = c.id LEFT JOIN empresas e ON e.id = g.empresa_id WHERE c.id IN (:ids)`, { replacements: { ids }, type: QueryTypes.SELECT });
   return new Map(linhas.map((l) => [l.id, { id: l.id, area: l.tipo === "gestor" ? "empresa" : l.tipo, nome: l.nome, email: l.email, celular: l.celular, situacao: l.situacao, ...(l.empresa_id && { empresa: { id: l.empresa_id, nome: l.empresa } }) }]));
 }
-const ver = (p, dono) => ({ ...verPedido(p, { daEquipe: true }), grupo: p.grupo, de: dono ?? null, atualizadoEm: p.atualizadoEm, apagado: !!p.apagadoEm });
-export async function listarPedidos({ grupo, situacao, busca, limite, cursor }) {
-  const achados = palavras(busca).map((p) => sequelize.literal(`EXISTS (SELECT 1 FROM contas c LEFT JOIN autonomos a ON a.conta_id = c.id LEFT JOIN gestores g ON g.conta_id = c.id LEFT JOIN empresas e ON e.id = g.empresa_id WHERE c.id = "Pedido"."conta_id" AND ${semAcentoSql("concat_ws(' ', a.nome, g.nome, e.nome, \"Pedido\".\"assunto\")")} LIKE ${sequelize.escape(contem(p))})`));
-  const { rows, count } = await Pedido.findAndCountAll({ where: { apagadoEm: null, situacao: SITUACAO[situacao], ...(grupo && { grupo }), [Op.and]: achados }, include: CONVERSA, order: [["atualizadoEm", "ASC"], ["id", "ASC"]], limit: limite, offset: cursor });
-  const donos = await donosDe([...new Set(rows.map((p) => p.contaId))]);
-  return emPartes(rows.map((p) => ver(p, donos.get(p.contaId))), count, { limite, cursor });
+/** `chegou`: o dia e a hora do pedido, como as mensagens. `esperaDesde`: quando voltou a esperar a equipe. A foto só na pessoa. */
+const ver = (p, dono, fotos) => ({ ...verPedido(p, { daEquipe: true }), grupo: p.grupo, de: dono ?? null, foto: dono?.area === "autonomo" ? fotos?.get(p.contaId) ?? "" : "", chegou: momentoEm(p.criadoEm), criadoEm: p.criadoEm, esperaDesde: p.esperaDesde ?? p.criadoEm, atualizadoEm: p.atualizadoEm, apagado: !!p.apagadoEm });
+const GRUPOS = ["suporte", "lgpd", "seguro", "conta"];
+/** `grupos`: quantos de cada tipo na mesma situação e busca, para os botões. `ordem=recentes`: o que mudou por último primeiro. */
+export async function listarPedidos({ grupo, situacao, ordem, busca, limite, cursor }) {
+  const achados = palavras(busca).map((p) => sequelize.literal(`EXISTS (SELECT 1 FROM contas c LEFT JOIN autonomos a ON a.conta_id = c.id LEFT JOIN gestores g ON g.conta_id = c.id LEFT JOIN empresas e ON e.id = g.empresa_id WHERE c.id = "Pedido"."conta_id" AND ${semAcentoSql("concat_ws(' ', a.nome, g.nome, e.nome, \"Pedido\".\"assunto\", \"Pedido\".\"texto\")")} LIKE ${sequelize.escape(contem(p))})`));
+  const base = { apagadoEm: null, situacao: SITUACAO[situacao], [Op.and]: achados };
+  const { rows, count } = await Pedido.findAndCountAll({ where: { ...base, ...(grupo && { grupo }) }, include: CONVERSA, order: [["atualizadoEm", ordem === "recentes" ? "DESC" : "ASC"], ["id", "ASC"]], limit: limite, offset: cursor });
+  const contas = [...new Set(rows.map((p) => p.contaId))], [donos, fotos, contagem] = await Promise.all([donosDe(contas), fotosParaEquipe(contas), Pedido.count({ where: base, group: ["grupo"] })]), quantos = new Map(contagem.map((l) => [l.grupo, l.count]));
+  return { ...emPartes(rows.map((p) => ver(p, donos.get(p.contaId), fotos)), count, { limite, cursor }), grupos: Object.fromEntries(GRUPOS.map((g) => [g, quantos.get(g) ?? 0])) };
 }
 async function reler(id) {
   const p = await Pedido.findByPk(id, { include: CONVERSA });
   if (!p) throw naoExiste("Não encontramos este pedido.");
-  return ver(p, (await donosDe([p.contaId])).get(p.contaId));
+  const [donos, fotos] = await Promise.all([donosDe([p.contaId]), fotosParaEquipe([p.contaId])]);
+  return ver(p, donos.get(p.contaId), fotos);
 }
 export async function abrirPedidoDaEquipe(equipe, id, ip) {
   const p = await reler(id);
@@ -42,7 +49,7 @@ const mexer = (id, fn) => sequelize.transaction(async (transaction) => {
 });
 export async function responderPedido(equipe, id, { texto, anexos }, ip) {
   await mexer(id, async (p, transaction) => {
-    if (p.situacao === "encerrado") throw naoPermitido("encerrado", "Este pedido foi encerrado.");
+    if (p.situacao === "encerrado") throw naoPermitido("encerrado", "Este pedido foi encerrado. Só a pessoa pode reabrir.");
     const m = await escrever(equipe, p, texto, transaction, anexos);
     await marcar(p, "respondido", transaction);
     await Auditoria.create({ contaId: equipe.id, acao: "pedido.responder", alvo: id, detalhe: { mensagem: m.id, ...(anexos.length && { anexos: anexos.length }) }, ip }, { transaction });

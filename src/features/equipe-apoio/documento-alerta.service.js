@@ -32,7 +32,7 @@ const anotar = (equipe, linha, acao, detalhe, ip, transaction) => Auditoria.crea
 /** O alerta foi limpo e o documento era bom: passa a valer. */
 export async function aceitarDocumento(equipe, alerta, _, ip, transaction) {
   const d = await recusado(alerta, transaction);
-  if (!d?.arquivoId) throw naoPermitido("ja-decidido", "Este documento já mudou. Limpe o alerta e responda o documento na fila dele.");
+  if (!d?.arquivoId) throw naoPermitido("ja-decidido", "Este documento já mudou. Libere a conta sem aceitar o documento e responda o novo em Documentos.");
   const saem = d.anteriores.filter((id) => id !== d.arquivoId);
   await d.update({ ...VALE, motivo: "", aprovadoEm: agora(), decididoPor: equipe.id }, { transaction });
   await largar(d, saem, transaction);

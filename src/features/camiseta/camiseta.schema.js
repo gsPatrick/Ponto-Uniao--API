@@ -1,3 +1,4 @@
 import { z } from "zod";
-import { TAMANHOS } from "../../config/conteudo/camiseta.js";
-export const pedir = { body: z.strictObject({ tamanho: z.enum(TAMANHOS, "Escolha um tamanho."), modo: z.enum(["retirada", "entrega"], "Escolha como prefere receber.") }) };
+import { texto } from "../../utils/campos.js";
+/** A lista de tamanhos é da equipe: quem confere se ele existe é o service. */
+export const pedir = { body: z.strictObject({ tamanho: texto(60).min(1, "Escolha um tamanho."), modo: z.enum(["retirada", "entrega"], "Escolha como prefere receber.") }) };

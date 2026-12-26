@@ -47,8 +47,9 @@ export async function registrarDevolucao(r, total, motivo, transaction) {
   const marcas = { devolvidoCentavos: total, devolvidoEm: agora(), devolucaoAConferirEm: null };
   if (delta === r.centavos) { await devolver(r, motivo, transaction); await r.update(marcas, { transaction }); return "falhou"; }
   const taxa = Math.round((r.taxaCentavos * (r.centavos - delta)) / r.centavos);
+  const itensEnviados = r.itensEnviados ?? (await Ganho.findAll({ where: { repasseId: r.id, centavos: { [Op.gt]: 0 } }, attributes: ["id", "centavos"], transaction })).map((g) => ({ ganho: g.id, centavos: g.centavos }));
   await soltarGanhos(r, delta + r.taxaCentavos - taxa, transaction);
-  await r.update({ ...marcas, centavos: r.centavos - delta, taxaCentavos: taxa, repartidoCentavos: r.repartidoCentavos + delta }, { transaction });
+  await r.update({ ...marcas, itensEnviados, centavos: r.centavos - delta, taxaCentavos: taxa, taxaVoltouCentavos: r.taxaVoltouCentavos + r.taxaCentavos - taxa, repartidoCentavos: r.repartidoCentavos + delta }, { transaction });
   await avisarPixDevolvido(r, `${r.idExterno}:${total}`, transaction);
   return "parte";
 }

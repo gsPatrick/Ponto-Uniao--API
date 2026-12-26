@@ -1,4 +1,5 @@
 /** Aprovado: o que a pessoa preencheu vira a conta dela. Mesma passagem que o front fazia em `finish`. */
+import { randomUUID } from "node:crypto";
 import { Autonomo, Cadastro, Empresa, Gestor, Unidade, sequelize } from "../../models/index.js";
 import { naoPermitido } from "../../utils/app-error.js";
 import { cifrarTexto, decifrarTexto } from "../../utils/cripto.js";
@@ -6,12 +7,12 @@ import { digitos } from "../../utils/documentos.js";
 import { fusoDoEstado } from "../../utils/fuso.js";
 import { agora } from "../../utils/relogio.js";
 import { arquivosDe } from "../arquivos/arquivos.service.js";
+import { linhaDe, partesDe } from "../../utils/endereco.js";
 import { posicionar } from "../consultas/posicao.service.js";
 import { enviarConvite, novoConvite } from "../convites/convites-criar.service.js";
 import { guardarDoCadastro } from "../documentos/exigencia.service.js";
 import { regrasAgora } from "../regras/regras.service.js";
 
-const linha = (d) => `${d.rua}, ${d.numero}${d.complemento ? `, ${d.complemento}` : ""}, ${d.bairro}, ${d.cidade}, ${d.uf}`;
 const diaDe = (data) => data.toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
 
 async function criarAutonomo(conta, d, transaction) {
@@ -19,7 +20,7 @@ async function criarAutonomo(conta, d, transaction) {
   const pixTipo = d.pixTipo || "cpf";
   await Autonomo.create({
     contaId: conta.id, nome: d.nome, apelido: d.nome, transporte: d.transporte || "", experiencias: d.experiencias || [], bio: "",
-    cep: digitos(d.cep || ""), endereco: `${d.rua}, ${d.numero}, ${d.bairro}`, contatoNome: d.contatoNome || "", contatoTelefone: d.contatoTelefone || "", pixTipo, pixCifrado: cifrarTexto(pix[pixTipo]),
+    cep: digitos(d.cep || ""), endereco: linhaDe(d), enderecoPartes: partesDe(d), contatoNome: d.contatoNome || "", contatoTelefone: d.contatoTelefone || "", pixTipo, pixCifrado: cifrarTexto(pix[pixTipo]),
   }, { transaction });
   await conta.update({ celular: digitos(d.celular), preferencias: { ...conta.preferencias, funcoes: d.funcoes || [], distancia: d.distancia || "5", dias: d.dias || [] } }, { transaction });
   return [];
@@ -31,13 +32,13 @@ async function criarEmpresa(conta, d, cnpj, transaction) {
     desde: diaDe(agora()), procuracao: d.vinculo === "procurador", emailFatura: d.emailFatura || conta.email, modo: valores.FATURA_LIGADA ? "fatura" : "saldo", pagamento: valores.FATURA_LIGADA ? d.pagamento || "boleto" : "pix",
     pedido: d.pedido || "", limiteCentavos: Number(d.limite || 0) * 100,
   }, { transaction });
-  await Unidade.create({ empresaId: empresa.id, nome: d.unidade, cep: digitos(d.cep || ""), endereco: linha(d), chegada: d.chegada || "", fuso: fusoDoEstado(d.uf) }, { transaction });
+  await Unidade.create({ empresaId: empresa.id, nome: d.unidade, cep: digitos(d.cep || ""), endereco: linhaDe(d), chegada: d.chegada || "", fuso: fusoDoEstado(d.uf) }, { transaction });
   await Gestor.create({ empresaId: empresa.id, contaId: conta.id, nome: d.respNome, email: conta.email, papel: "dono", vinculo: d.vinculo === "procurador" ? "procurador" : "socio", aceitoEm: agora() }, { transaction });
   await conta.update({ celular: digitos(d.respCelular), cpfCifrado: cifrarTexto(digitos(d.respCpf)) }, { transaction });
   const convites = [];
   for (const g of d.gestores || []) {
-    const { token, campos } = novoConvite(valores);
-    const gestor = await Gestor.create({ empresaId: empresa.id, nome: g.nome, email: g.email, papel: g.papel, ...campos }, { transaction });
+    const id = randomUUID(), { token, campos } = novoConvite(id, 0, valores);
+    const gestor = await Gestor.create({ id, empresaId: empresa.id, nome: g.nome, email: g.email, papel: g.papel, ...campos }, { transaction });
     convites.push({ gestor, token, empresa });
   }
   return convites;

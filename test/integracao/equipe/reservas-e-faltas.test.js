@@ -16,6 +16,7 @@ async function cena() {
 test("quem está dentro da loja vem à parte, com o contato; as futuras, da mais próxima à mais distante", async () => {
   const c = await cena(), r = ok(await c.eq.n.get(c.url));
   assert.deepEqual([r.agora.map((x) => x.mission), r.futuras.map((x) => x.mission)], [[c.ms[0].id], [c.ms[2].id, c.ms[1].id]]);
+  for (const x of [...r.agora, ...r.futuras]) assert.ok(x.name && Number.isFinite(x.start) && x.hours > 0, "a tela monta o horário com início e horas");
   assert.deepEqual(Object.keys(r.agora[0].contact), ["phone", "email"]);
   assert.equal((await c.eq.n.get(`/v1/equipe/pessoas/${randomUUID()}/reservas`)).status, 404);
 });

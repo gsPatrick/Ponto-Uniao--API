@@ -1,5 +1,6 @@
 import { funcao } from "../../config/funcoes.js";
 import { Arquivo, sequelize } from "../../models/index.js";
+import { linhaDe } from "../../utils/endereco.js";
 import { mudou } from "../avisos/avisar.service.js";
 import { conferirLimite, escolher } from "../conteudo/listas.service.js";
 import { posicionar } from "../consultas/posicao.service.js";
@@ -14,9 +15,13 @@ export async function salvarPerfil(autonomo, conta, pedido) {
   const mudancas = { ...pedido };
   if (mudancas.transporte) mudancas.transporte = (await escolher("opcoes", "transporte", mudancas.transporte, { campo: "transporte", erro: "Escolha uma das opções.", atual: autonomo.transporte })).id;
   await conferirLimite("apresentacao", mudancas.bio, "bio"); await conferirLimite("experiencias", mudancas.experiencias, "experiencias");
+  // Quem manda só a linha troca o endereço inteiro: as partes antigas seriam de outro lugar.
+  if (mudancas.enderecoPartes) mudancas.endereco = linhaDe(mudancas.enderecoPartes);
+  else if (mudancas.endereco !== undefined && mudancas.endereco !== autonomo.endereco) mudancas.enderecoPartes = {};
   // A posição era a do endereço antigo: distância errada é pior que nenhuma.
   const outroEndereco = mudancas.endereco !== undefined && mudancas.endereco !== autonomo.endereco;
-  const cep = mudancas.cep ?? (outroEndereco ? "" : autonomo.cep);
+  // Com as partes, CEP que não veio é CEP que não mudou: a tela só manda o que mudou, e trocar o número não muda o lugar.
+  const cep = mudancas.cep ?? (outroEndereco && !pedido.enderecoPartes ? "" : autonomo.cep);
   const mudouLugar = cep !== autonomo.cep || (outroEndereco && !cep);
   await sequelize.transaction(async (transaction) => {
     await autonomo.update({ ...mudancas, cep, ...(mudouLugar && { latitude: null, longitude: null }) }, { transaction });

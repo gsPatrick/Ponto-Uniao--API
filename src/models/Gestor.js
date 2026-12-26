@@ -5,5 +5,5 @@ import { sequelize } from "../config/database.js";
 export const Gestor = sequelize.define("Gestor", {
   id: { type: T.UUID, primaryKey: true, defaultValue: T.UUIDV4 },
   empresaId: T.UUID, contaId: T.UUID, unidadeId: T.UUID, nome: T.TEXT, email: T.TEXT, papel: T.TEXT, vinculo: { type: T.TEXT, defaultValue: "convidado" },
-  conviteHash: T.TEXT, conviteVenceEm: T.DATE, aceitoEm: T.DATE, removidoEm: T.DATE,
+  conviteHash: T.TEXT, conviteEnvio: T.INTEGER, conviteVenceEm: T.DATE, aceitoEm: T.DATE, removidoEm: T.DATE,
 }, { tableName: "gestores" });

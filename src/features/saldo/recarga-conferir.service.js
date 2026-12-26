@@ -10,7 +10,7 @@ import { abrir } from "../arquivos/arquivos.service.js";
 import { avisarRecargaRecusada } from "../avisos/avisos-prontos.service.js";
 import { consulta } from "../faturas/faturas-lista.service.js";
 import { porSaldo } from "../pagamentos/cobranca-aplicar.service.js";
-import { faseDe, FASE_SQL, papelDaRecarga } from "./recarga-fase.js";
+import { faseDe, FASES, FASE_SQL, papelDaRecarga } from "./recarga-fase.js";
 
 const SO_RECARGA = { faturaId: null };
 /** Trava na mesma ordem do aviso do banco: empresa, depois cobrança. Assim os dois nunca se cruzam. */
@@ -33,7 +33,7 @@ export async function confirmarRecarga(equipe, id, dados, ip) {
   const c = await Cobranca.findOne({ where: { id, ...SO_RECARGA } });
   if (c?.modo !== "automatico" || c.situacao === "paga") return confirmar(equipe, id, dados, ip);
   const r = await provedorDe(c).consultarCobranca(c.idExterno);
-  if (r.situacao !== "paga") throw conflito("nao-chegou", "O gateway ainda não recebeu este Pix.");
+  if (r.situacao !== "paga") throw conflito("nao-chegou", "A Efí ainda não recebeu este Pix. Espere alguns minutos e confira de novo.");
   return confirmar(equipe, id, { ...dados, recebido: reais(r.centavos) }, ip);
 }
 const confirmar = (equipe, id, { recebido, nota = "" } = {}, ip) => naRecarga(id, async (c, empresa, transaction) => {
@@ -64,22 +64,25 @@ export function porEmpresa(busca, coluna = "c.empresa_id") {
   const cada = todas.map((p, i) => { valores[`p${i}`] = contem(p); return `(${semAcentoSql("e.nome")} LIKE :p${i} OR ${semAcentoSql("e.razao")} LIKE :p${i}${noCnpj(cnpjDe(p), `c${i}`)})`; });
   return { valores, onde: cada.length ? `AND ${coluna} = ANY(ARRAY(SELECT e.id FROM empresas e WHERE (${cada.join(" AND ")}${/^\d+$/.test(inteira) ? noCnpj(inteira, "inteiro") : ""})))` : "" };
 }
-/** Para a fila da equipe. Sem `fase`, tudo. Quem espera há mais tempo vem primeiro; as já resolvidas, da mais nova para a mais velha. */
+/** `encerradas` junta tudo o que não espera mais ninguém: a aba Encerradas da equipe. */
+const NA_FASE = { encerradas: "fase NOT IN ('conferencia','aguardando')" }, ORDEM = { conferencia: "informada_em, id", aguardando: "vence_em, id" };
+/** Para a fila da equipe. Sem `fase`, tudo. Quem espera há mais tempo vem primeiro; as já resolvidas, da mais nova para a mais velha. `soma`, `empresas` e `fases` são do filtro inteiro, e não só da página. */
 export async function listarRecargas({ fase, busca = "", limite = 50, cursor = 0 } = {}) {
   const f = porEmpresa(busca), valores = { ...f.valores, fase, agora: agora() };
-  const ordem = fase === "conferencia" ? "informada_em, id" : "coalesce(conferida_em, criado_em) DESC, id";
-  const de = `FROM (SELECT c.*, ${FASE_SQL} AS fase, e.nome AS empresa, e.cnpj, u.nome AS unidade FROM cobrancas c JOIN empresas e ON e.id = c.empresa_id JOIN unidades u ON u.id = c.unidade_id
-    WHERE c.fatura_id IS NULL ${f.onde}) x ${fase ? "WHERE fase = :fase" : ""}`;
-  const [linhas, [{ total }]] = await Promise.all([
+  const ordem = ORDEM[fase] ?? "coalesce(conferida_em, criado_em) DESC, id";
+  const base = `FROM (SELECT c.*, ${FASE_SQL} AS fase, e.nome AS empresa, e.cnpj, u.nome AS unidade FROM cobrancas c JOIN empresas e ON e.id = c.empresa_id JOIN unidades u ON u.id = c.unidade_id
+    WHERE c.fatura_id IS NULL ${f.onde}) x`, de = `${base} ${fase ? `WHERE ${NA_FASE[fase] ?? "fase = :fase"}` : ""}`;
+  const [linhas, [conta], fases] = await Promise.all([
     consulta(`SELECT y.*, (SELECT mime FROM arquivos WHERE papel = 'recarga:' || y.id AND situacao = 'pronto' ORDER BY atualizado_em DESC LIMIT 1) AS mime
       FROM (SELECT * ${de} ORDER BY ${ordem} LIMIT :limite OFFSET :cursor) y
       ORDER BY ${ordem}`, { ...valores, limite, cursor }),
-    consulta(`SELECT count(*)::int AS total ${de}`, valores),
-  ]);
-  return emPartes(linhas.map((l) => ({
+    consulta(`SELECT count(*)::int AS total, count(DISTINCT empresa_id)::int AS empresas, coalesce(sum(centavos), 0)::bigint AS pedido, coalesce(sum(coalesce(recebido_centavos, centavos)) FILTER (WHERE situacao = 'paga'), 0)::bigint AS chegou, count(*) FILTER (WHERE situacao = 'paga')::int AS pagas ${de}`, valores),
+    consulta(`SELECT fase, count(*)::int AS quantas ${base} GROUP BY 1`, valores),
+  ]), { total } = conta;
+  return { ...emPartes(linhas.map((l) => ({
     id: l.id, fase: l.fase, empresa: { id: l.empresa_id, nome: l.empresa, cnpj: l.cnpj }, unidade: { id: l.unidade_id, nome: l.unidade }, valor: reais(l.centavos), recebido: l.recebido_centavos ? reais(l.recebido_centavos) : null,
-    motivo: l.motivo, por: l.pedida_por_nome, criadaEm: l.criado_em, venceEm: l.vence_em, informadaEm: l.informada_em, informadaPor: l.informada_por, conferidaEm: l.conferida_em, comprovante: l.mime ? { tipo: l.mime } : null,
-  })), total, { limite, cursor });
+    motivo: l.motivo, por: l.pedida_por_nome, criadaEm: l.criado_em, venceEm: l.vence_em, informadaEm: l.informada_em, informadaPor: l.informada_por, conferidaEm: l.conferida_em, comprovante: l.mime ? { tipo: l.mime } : null, modo: l.modo,
+  })), total, { limite, cursor }), soma: { pedido: reais(conta.pedido), chegou: reais(conta.chegou), pagas: conta.pagas }, empresas: conta.empresas, fases: Object.fromEntries(FASES.map((f) => [f, fases.find((l) => l.fase === f)?.quantas ?? 0])) };
 }
 /** { mime, conteudo }. `conta`: quem da equipe abriu, para ficar registrado. */
 export async function abrirComprovante(conta, id, ip) {

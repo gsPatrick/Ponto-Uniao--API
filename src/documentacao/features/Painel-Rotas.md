@@ -25,7 +25,7 @@ As tabelas abaixo só citam os erros próprios de cada rota.
 ## Início
 
 ### GET /painel
-`?de=&ate=`, até um ano; sem datas, 30 dias. Responde `periodo`, `hoje`, `missoes`, `contas`, `dinheiro`, `porDia`, `conta`, `filas` e `tarefasComFalha`. 400 `dado-invalido`: datas trocadas ou mais de um ano.
+`?de=&ate=`, até um ano; sem datas, 30 dias. Responde `periodo`, `hoje`, `missoes`, `contas`, `dinheiro`, `porDia`, `conta`, `filas` e `tarefasComFalha` (`nome`, `em`, `erro` e `titulo`, o que a tela mostra). 400 `dado-invalido`: datas trocadas ou mais de um ano.
 ```json
 { "hoje": { "missoes": 12, "acontecendo": 4, "vagasAbertas": 9, "semCheckin": { "missoes": 1, "pessoas": 2 } }, "conta": { "comeco": 140, "entrou": { "total": 140, "recargas": 100, "faturas": 0, "adicionado": 50, "correcoes": -10 }, "saiu": { "total": 32, "pix": 25, "empresas": 7 }, "fim": 248 } }
 ```
@@ -61,10 +61,28 @@ Filas: `cadastros`, `revisoes`, `documentos`, `carteiras`, `alertas`, `vinculos`
 `pixComAlerta`: Pix à espera com chave trocada. Já contados em `pixDaSemana`, `antecipacoes` e `pixParados`: não some.
 
 ### GET /auditoria
-`?grupo=&quem=&alvo=&de=&ate=&busca=`. Só o que a equipe fez. Grupos: `dinheiro`, `cadastros`, `contas`, `documentos`, `suspeitas`, `missoes`, `turmas`, `pedidos`, `comunidade`, `regras`. `alvo` aceita o id de uma pessoa ou empresa: é o histórico da ficha. Planilha baixada aparece com o final `.planilha`, os filtros usados e quantas linhas saíram.
+`?grupo=&quem=&alvo=&de=&ate=&busca=`. Só o que a equipe fez. Grupos: `dinheiro`, `cadastros`, `contas`, `documentos`, `suspeitas`, `missoes`, `turmas`, `pedidos`, `comunidade`, `regras`. `alvo` aceita o id de uma pessoa ou empresa: é o histórico da ficha. Planilha baixada aparece com o final `.planilha`, os filtros usados e quantas linhas saíram. `valor`: quanto dinheiro a ação moveu, em reais, ou nulo. Leia dele, e não de `detalhe`: cada ação guarda o valor com um nome. `frase`: a ação em palavras, de `config/acoes-da-equipe.js`; vazia, mostre o grupo. A `busca` procura também na frase: "confirmou recarga" acha `recarga.confirmar`. `quem.nome` é o de Configurações, ou vazio.
 ```json
-{ "itens": [{ "id": "762", "acao": "pix.feito", "quem": { "id": "...", "email": "equipe@exemplo.com" }, "alvo": "...", "nome": "Ana Paiva", "detalhe": { "centavos": 8000 }, "ip": "...", "em": "..." }], "proximo": null, "total": 1 }
+{ "itens": [{ "id": "762", "acao": "pix.feito", "frase": "Marcou o Pix como feito", "quem": { "id": "...", "email": "equipe@exemplo.com", "nome": "Sônia" }, "alvo": "...", "nome": "Ana Paiva", "valor": 80, "detalhe": { "centavos": 8000 }, "ip": "...", "em": "..." }], "proximo": null, "total": 1 }
 ```
+
+### GET /auditoria/quem
+Quem da equipe já fez alguma coisa, para o filtro "Quem fez": `{ "itens": [{ "id", "email", "nome" }] }`.
+
+### GET /eu
+Quem está no painel: `{ id, email, nome, dono, foto, fotoBase, fotoCorte }`. O nome, os quatro avisos (`dinheiro`, `cadastros`, `atendimento`, `operacao`) e `ocultar` são de `PATCH /v1/conta/preferencias`.
+
+### PUT /eu/foto
+Como em `/v1/conta/foto`: a imagem no corpo, o corte no endereço.
+
+### PATCH /eu/foto
+Corta de novo a mesma foto.
+
+### DELETE /eu/foto
+Tira a foto.
+
+### GET /eu/foto/:id
+A foto inteira, só para quem a enviou.
 
 ## Recargas e saldo
 
@@ -77,7 +95,7 @@ De quem é o dinheiro que está na conta.
 ### GET /dinheiro/ganho
 `?de=&ate=`; sem datas, o mês até hoje. `total` já é do Ponto União; `previsto` ainda pode mudar.
 ```json
-{ "periodo": { "de": "2026-12-01", "ate": "2026-12-25" }, "total": 33.6, "missoes": { "taxa": 32, "base": 320, "quantas": 2 }, "antecipacoes": { "taxa": 1.6, "quantas": 1 }, "previsto": { "taxa": 16, "missoes": 1 }, "porMes": [{ "mes": "2026-12", "missoes": 32, "antecipacoes": 1.6 }], "empresas": { "itens": [{ "id": "...", "nome": "Mercado", "missoes": 2, "base": 320, "taxa": 32 }], "proximo": null, "total": 1 } }
+{ "periodo": { "de": "2026-12-01", "ate": "2026-12-25" }, "total": 33.6, "missoes": { "taxa": 32, "base": 320, "quantas": 2 }, "antecipacoes": { "taxa": 1.6, "quantas": 1 }, "previsto": { "taxa": 16, "missoes": 1 }, "porMes": [{ "mes": "2026-12", "missoes": 32, "antecipacoes": 1.6, "quantas": 2, "pedidos": 1, "total": 33.6 }], "empresas": { "itens": [{ "id": "...", "nome": "Mercado", "missoes": 2, "base": 320, "taxa": 32 }], "proximo": null, "total": 1 } }
 ```
 
 ### GET /dinheiro/ganho.csv
@@ -101,10 +119,11 @@ Unidades com saldo abaixo da regra `SALDO_BAIXO` (`minimo`), do menor saldo ao m
 `reservado` já saiu do saldo e paga as missões publicadas. `recarga`: a que está em aberto, `aguardando` ou `conferencia`; `null` se não há. `saldo` pode ser negativo.
 
 ### GET /dinheiro/recargas
-`?fase=`: `aguardando`, `conferencia`, `confirmada`, `diferente`, `recusada`, `vencida` ou `cancelada`. As que esperam vêm da mais antiga. `?busca=`: a empresa, por nome, razão social ou CNPJ, com ou sem pontos, sem diferença de acento ou maiúscula; todas as palavras precisam aparecer. No CNPJ, a partir de 3 números. Junto com `limite` e `cursor`; `total` é o do filtro.
+`?fase=`: `aguardando`, `conferencia`, `confirmada`, `diferente`, `recusada`, `vencida` ou `cancelada`. Ou `encerradas`: tudo o que não espera mais ninguém. Em `conferencia`, a que avisou antes vem primeiro; em `aguardando`, a que vence antes; as outras, da mais nova. `?busca=`: a empresa, por nome, razão social ou CNPJ, com ou sem pontos, sem diferença de acento ou maiúscula; todas as palavras precisam aparecer. No CNPJ, a partir de 3 números. Junto com `limite` e `cursor`; `total` é o do filtro.
 ```json
-{ "itens": [{ "id": "...", "fase": "conferencia", "empresa": { "id": "...", "nome": "Mercado", "cnpj": "..." }, "unidade": { "id": "...", "nome": "Centro" }, "valor": 200, "recebido": null, "motivo": "", "por": "Sônia", "criadaEm": "...", "venceEm": "...", "informadaEm": "...", "informadaPor": "Sônia", "conferidaEm": null, "comprovante": { "tipo": "application/pdf" } }], "proximo": null, "total": 1 }
+{ "itens": [{ "id": "...", "fase": "conferencia", "empresa": { "id": "...", "nome": "Mercado", "cnpj": "..." }, "unidade": { "id": "...", "nome": "Centro" }, "valor": 200, "recebido": null, "motivo": "", "por": "Sônia", "criadaEm": "...", "venceEm": "...", "informadaEm": "...", "informadaPor": "Sônia", "conferidaEm": null, "comprovante": { "tipo": "application/pdf" }, "modo": "manual" }], "proximo": null, "total": 1, "soma": { "pedido": 200, "chegou": 0, "pagas": 0 }, "empresas": 1, "fases": { "aguardando": 2, "conferencia": 1, "confirmada": 0, "diferente": 0, "recusada": 0, "vencida": 0, "cancelada": 0 } }
 ```
+`soma` e `empresas` são do filtro inteiro. `fases` conta cada situação dentro da busca, seja qual for a `fase` pedida.
 
 ### GET /dinheiro/recargas.csv
 Os mesmos filtros, em planilha. Vale para todas: até 5.000 linhas, texto que começaria uma fórmula sai como texto, e baixar fica na auditoria.
@@ -118,15 +137,15 @@ Sem `recebido`, chegou o valor pedido. O saldo recebe o que chegou.
 { "recebido": 180, "nota": "Chegou com valor menor" }
 { "id": "...", "fase": "diferente", "valor": 200, "recebido": 180, "motivo": "", "conferidaEm": "..." }
 ```
-409 `ja-conferida` (com outro valor), `recarga-cancelada`.
+409 `ja-conferida` (com outro valor), `nao-chegou` (no automático, a Efí ainda não recebeu). Vale também para a recusada, a vencida e a cancelada: se o dinheiro apareceu, ele é da empresa.
 
 ### POST /dinheiro/recargas/:id/recusar
 `{ "motivo": "Não achamos o Pix no extrato." }`, 10 letras ou mais; a empresa lê. Responde a recarga. 409 `ja-conferida`, `recarga-cancelada`.
 
 ### GET /dinheiro/empresas/:id/movimentos
-`?unidade=&tipo=`: `recarga`, `missao`, `estorno`, `devolucao` ou `ajuste`. `corrigivel`, só nas entradas, é o máximo que `corrigir` aceita.
+`?unidade=&tipo=`: `recarga`, `missao`, `estorno`, `devolucao` ou `ajuste`. `corrigivel`, só nas entradas, é o máximo que `corrigir` aceita. `origem`: `equipe` (saldo posto pela equipe), `contestacao` (cobrança contestada e aceita) ou vazio. `devolucao` é o saldo devolvido à empresa que encerrou.
 ```json
-{ "itens": [{ "id": "...", "unit": "...", "kind": "recarga", "value": 180, "by": "Sônia", "at": "2026-12-24T09:30", "text": "Pix", "corrigivel": 180 }], "proximo": null, "total": 1, "unidades": [{ "id": "...", "name": "Centro", "gone": false, "value": 2180, "last": "2026-12-24T09:30" }] }
+{ "itens": [{ "id": "...", "unit": "...", "kind": "recarga", "value": 180, "by": "Sônia", "at": "2026-12-24T09:30", "text": "Pix", "origem": "", "corrigivel": 180 }], "proximo": null, "total": 1, "unidades": [{ "id": "...", "name": "Centro", "gone": false, "value": 2180, "last": "2026-12-24T09:30" }] }
 ```
 
 ### POST /dinheiro/unidades/:unidade/saldo
@@ -148,8 +167,9 @@ Sem `recebido`, chegou o valor pedido. O saldo recebe o que chegou.
 
 ### GET /dinheiro/repasses/semana
 ```json
-{ "dia": "2026-12-25", "pagar": { "quantos": 29, "total": 6497 }, "antecipacoes": { "quantos": 1, "total": 78.4, "ate": "..." }, "comAlerta": { "quantos": 2, "total": 180 }, "proximo": { "dia": "2027-01-01", "quantos": 3, "total": 240 }, "semChave": [{ "conta": "...", "nome": "Ana Paiva", "total": 80 }] }
+{ "dia": "2026-12-25", "pagar": { "quantos": 29, "total": 6497 }, "antecipacoes": { "quantos": 1, "total": 78.4, "ate": "..." }, "comAlerta": { "quantos": 2, "total": 180 }, "proximo": { "dia": "2027-01-01", "quantos": 3, "total": 240 }, "semChave": [{ "conta": "...", "nome": "Ana Paiva", "total": 80 }], "semChaveTotal": { "quantos": 1, "total": 80 } }
 ```
+`semChave` para em 100 pessoas; `semChaveTotal` conta todas.
 
 `comAlerta`: quantos dos que a equipe paga têm chave trocada. Já estão em `pagar` e `antecipacoes`: não some de novo.
 
@@ -167,9 +187,9 @@ O dinheiro vai sempre para a chave de agora. Se ela mudou, a equipe confere ante
 
 `?situacao=`: `falhou` (padrão), `enviando`, `pago`, `todas`. `?tipo=`: `semanal`, `antecipado`, `todos`. Também `busca`, `de`, `ate`. Traz `soma` do filtro inteiro.
 
-`?fila=`: `pixDaSemana`, `antecipacoes`, `pixParados`, `pixComFalha` ou `pixComAlerta`: os mesmos Pix do contador de `/filas`. Já diz a situação; `situacao` é ignorada. `?conta=`: só de uma pessoa; com `situacao=todas`, o histórico dela.
+`?fila=`: `pixDaSemana`, `antecipacoes`, `pixParados`, `pixComFalha` ou `pixComAlerta`: os mesmos Pix do contador de `/filas`. Já diz a situação; `situacao` é ignorada. `?fila=paraFazer`: as três primeiras juntas. Fica fora o Pix do automático que ainda anda sozinho (`fila`, `saldo`, `acesso`): ninguém deve marcá-lo. `?ordem=prazo`: o que vence antes primeiro. `?conta=`: só de uma pessoa; com `situacao=todas`, o histórico dela.
 ```json
-{ "itens": [{ "id": "...", "conta": "...", "nome": "Ana Paiva", "tipo": "antecipado", "early": true, "date": "2026-12-25", "situacao": "enviando", "motivo": "", "total": 78.4, "fee": 1.6, "missoes": 1, "regraVersao": 1, "chave": "an•••@exemplo.com", "pixTipo": "email", "pedidoEm": "...", "pagoEm": null, "idBanco": "...", "ate": "...", "atrasado": false, "alerta": null, "foto": "/v1/equipe/fotos/.../128", "emVerificacao": false, "retido": 0 }], "proximo": null, "total": 1, "soma": 78.4 }
+{ "itens": [{ "id": "...", "conta": "...", "nome": "Ana Paiva", "tipo": "antecipado", "early": true, "date": "2026-12-25", "situacao": "enviando", "motivo": "", "total": 78.4, "fee": 1.6, "missoes": 1, "regraVersao": 1, "chave": "an•••@exemplo.com", "pixTipo": "email", "pedidoEm": "...", "pagoEm": null, "idBanco": "...", "ate": "...", "atrasado": false, "alerta": null, "foto": "/v1/equipe/fotos/.../128", "emVerificacao": false, "retido": 0, "voltou": 0, "taxaVoltou": 0, "falhouEm": null }], "proximo": null, "total": 1, "soma": 78.4, "taxas": 1.6, "pessoas": 1 }
 ```
 `foto`: vazio se não há. `emVerificacao`: há alerta travando a conta. `retido`: quanto da pessoa está retido agora, fora deste Pix. Os três também vêm em um Pix.
 
@@ -177,7 +197,7 @@ O dinheiro vai sempre para a chave de agora. Se ela mudou, a equipe confere ante
 Os mesmos filtros. A chave sai escondida. As quatro últimas colunas são do alerta: qual é, quando trocou, quem trocou e a chave anterior.
 
 ### GET /dinheiro/repasses/:id
-Um Pix, com `items`: as missões que ele paga.
+Um Pix, com `items`: as missões que ele paga, com `name` (a função por extenso), `start` e `hours`. No Pix de que uma parte voltou, são as do envio: soma dos `items` - `fee` - `voltou` - `taxaVoltou` = `total`. Exceção: devolução de parte registrada antes da migração 161.
 
 ### POST /dinheiro/repasses/:id/chave
 A chave inteira, só enquanto há Pix a fazer. Cada consulta fica registrada; não guarde a resposta.
@@ -213,7 +233,7 @@ Com alerta e fora de `conferidos`, o Pix não é marcado e volta em `falhas`, co
 
 Na tela: "Voltou tudo" não manda `valor`. "Voltou uma parte" pede o valor **somado até agora**: voltaram R$ 30 e depois R$ 10, mande 40. O máximo é `total` + `voltou`. Depois, `total` é o que ficou com a pessoa, a parte que voltou entra no próximo Pix dela, e a taxa da antecipação volta na mesma proporção.
 
-Nas listas, `voltou` diz quanto já voltou, e `conferirDevolucao`, desde quando a Efí avisou sem dizer o valor.
+Nas listas, `voltou` diz quanto já voltou (0 se nada), `taxaVoltou`, a taxa da antecipação que voltou junto, e `conferirDevolucao`, desde quando a Efí avisou sem dizer o valor.
 
 ### POST /dinheiro/repasses/:id/reenviar
 Volta para a fila com a chave de agora. A resposta traz `alerta`. A taxa continua a do pedido. 409 `situacao` · 422 `sem-chave`, `sem-ganhos`.
@@ -222,7 +242,7 @@ Volta para a fila com a chave de agora. A resposta traz `alerta`. A taxa continu
 Só para Pix do automático que espera a conferência da chave. `{ "conferido": "o trocadaEm que a tela mostrou" }`, como em `feito`. O sistema envia em seguida. 409 `situacao`, `conferir-chave`, `chave-trocada`.
 
 ### POST /dinheiro/repasses/:id/assumir
-Só o dono. `{ "senha", "motivo" }`. O sistema deixa de enviar este Pix, e a equipe paga pelo banco e marca como feito. Só aceita se a Efí disser que ele não está lá. 409 `esta-na-efi`, `espere`, `situacao` · 502 a Efí não respondeu.
+Só o dono. `{ "senha", "motivo" }`, com 5 letras ou mais. O sistema deixa de enviar este Pix, e a equipe paga pelo banco e marca como feito. Só aceita se a Efí disser que ele não está lá. 409 `esta-na-efi`, `espere`, `situacao` · 502 a Efí não respondeu.
 
 ### GET /dinheiro/ganhos
 `?conta=` obrigatória: os valores de uma pessoa, com `ganho` (o id para reter), `pix` e `retido`.
@@ -231,7 +251,7 @@ Só o dono. `{ "senha", "motivo" }`. O sistema deixa de enviar este Pix, e a equ
 `{ "motivo": "..." }`. 409 `ja-paga`, `ja-retido`.
 
 ### GET /dinheiro/retidos
-`?situacao=`: `abertos` (padrão), `analise`, `contestado`, `liberado`, `descontado`, `todos`. Item: `{ id, conta, nome, item, motivo, situacao, texto, desde, fim }`.
+`?situacao=`: `abertos` (padrão), `analise`, `contestado`, `liberado`, `descontado`, `fechados` (os dois últimos juntos), `todos`. `?busca=`: a pessoa ou a loja. Item: `{ id, conta, nome, foto, item, valor, desconto, ficou, motivo, motivoDeReter, porque, situacao, texto, desde, fim }`. `valor` é o da missão, antes do desconto. Ao descontar, `motivo` passa a ser o do desconto, que a pessoa lê; o de reter continua em `motivoDeReter`. `item` traz `name`, a função por extenso. `soma`, `ficaram` e `pessoas` são do filtro inteiro.
 
 ### POST /dinheiro/retidos/:id/liberar
 Sem corpo. 422 `ja-respondida`.
@@ -240,7 +260,7 @@ Sem corpo. 422 `ja-respondida`.
 `{ "desconto": 20, "motivo": "..." }`. 422 `ja-respondida`, `desconto-alto`.
 
 ### GET /dinheiro/contestacoes
-`?tipo=ganho` ou `fatura`, `?situacao=`: `analise`, `aceita`, `negada`, `retirada`. Item: `{ id, tipo, de, loja, role, date, valor, motivo, texto, situacao, resposta, credito, desde }`.
+`?tipo=`: `ganho` (padrão), `fatura` ou `todos`. `?situacao=`: `analise` (padrão), `aceita`, `negada`, `retirada`, `fechadas` (as três últimas) ou `todas`. `?busca=`: pessoa, loja ou unidade. Item: `{ id, tipo, de, conta, foto, loja, empresa, unidade, role, name, date, start, hours, valor, motivo, texto, situacao, resposta, credito, desde, respondidaEm }`. `tipos` conta cada tipo no filtro; `credito` soma o que foi aceito.
 
 ### POST /dinheiro/contestacoes/:id/decisao
 ```json
@@ -252,7 +272,7 @@ Sem corpo. 422 `ja-respondida`.
 ## Faturas e bloqueio
 
 ### GET /dinheiro/faturas
-`?situacao=`: `vencida` (padrão), `aberta`, `paga`, `todas`; `?empresa=`. Item: `{ id, empresa, competencia, name, total, vencimento, left, state, pagaEm, metodo, notaFiscal }`.
+`?situacao=`: `vencida` (padrão), `aberta` (com as vencidas), `emDia` (sem elas), `paga`, `todas`; `?empresa=`; `?busca=`: a empresa, o CNPJ ou o número da nota. Item: `{ id, empresa: { id, nome, situacao, cnpj }, bloqueio: { bloqueada, origem, motivo }, competencia, name, total, falta, desde, vencimento, left, state, pagaEm, metodo, notaFiscal }`. **`left` são os dias até vencer; o que falta pagar, em reais, é `falta`.** `origem`: `divida` ou `equipe`. `soma`, `faltam` e `empresas` são do filtro inteiro.
 
 ### GET /dinheiro/faturas.csv
 Os mesmos filtros, em planilha.
@@ -273,7 +293,11 @@ O que o banco avisou e não deu baixa: `{ id, tipo, alvo, detalhe, em }`.
 ## Cadastros
 
 ### GET /cadastros
-`?situacao=`: `analise` (padrão), `revisao`, `recusado`, `corrigir`, `aprovado`. Pagina por `pagina`, a partir de 1, e responde só `{ total, itens }`.
+`?situacao=`: `analise` (padrão), `revisao`, `recusado`, `corrigir`, `aprovado`, ou `decididos`: aprovado, em uso ou não aprovado, do último ao primeiro. `?busca=` procura no nome, sem acento. Pagina por `pagina`, a partir de 1: `{ total, proximo, itens }`, com `proximo` sendo a página seguinte, aceita também em `cursor`.
+```json
+{ "id": "...", "tipo": "autonomo", "status": "analise", "revisao": false, "nome": "Ana Paiva", "email": "...", "enviadoEm": "...", "decididoEm": null, "motivo": "", "corrigir": [], "motivos": {}, "procurador": false, "empresa": null, "foto": "", "cidade": "Canoas, RS", "funcoes": ["caixa"], "docs": [["frente", "Documento com foto, frente"]], "responderAte": null, "atrasado": false }
+```
+`docs`: só o que chegou, com o id que `corrigir` recebe. `empresa`: o id dela, depois que o cadastro vira conta. `foto` fica vazia em quem ainda não entrou. Com `status: "concluido"`, os dados saíram do cadastro: use `POST /contas/:area/:id/dados`.
 
 ### GET /cadastros/:id
 Tudo, com o CPF inteiro e os arquivos. Abrir fica registrado.
@@ -289,7 +313,7 @@ Tudo, com o CPF inteiro e os arquivos. Abrir fica registrado.
 ## Contas
 
 ### GET /contas
-`?area=autonomo` ou `empresa` (obrigatória), `situacao`, `origem` (`divida` ou `equipe`, das bloqueadas), `busca`.
+`?area=autonomo` ou `empresa` (obrigatória), `situacao`, `origem` (`divida` ou `equipe`, das bloqueadas), `busca` (nome, e-mail ou cidade, sem acento). Quem pediu para sair vem primeiro. A pessoa traz `missoesFeitas`; a empresa, `modo`, `unidades` (quantas) e `saldo`, em reais, nulo em quem paga por fatura.
 ```json
 { "itens": [{ "id": "...", "nome": "Mercado", "email": "...", "situacao": "bloqueada", "motivo": "...", "origem": "divida", "saidaPedidaEm": null, "criadoEm": "...", "missoesMarcadas": 3, "emVerificacao": false, "suspensaAte": null, "cidade": "Novo Hamburgo, RS", "foto": "" }], "proximo": null, "total": 1, "totais": { "todas": 1, "ativas": 0, "verificacao": 0, "saindo": 0, "bloqueadas": 1, "desativadas": 0 } }
 ```
@@ -302,11 +326,18 @@ A ficha. Abrir fica registrado.
 { "id": "...", "area": "autonomo", "nome": "Ana Paiva", "email": "...", "celular": "...", "situacao": "ativa", "motivo": "", "saidaPedidaEm": null, "criadoEm": "...", "pix": { "tipo": "email", "pix": "an•••@exemplo.com", "alerta": null }, "podeTrocarChave": false, "emVerificacao": false, "suspensao": { "ate": "...", "motivo": "falta" }, "missoesFeitas": 12, "faltas": 1, "missoesMarcadas": 2, "alertasAbertos": 0, "pedidosAbertos": 1, "aReceber": 160, "naFila": 80, "foto": "", "cidade": "Novo Hamburgo, RS", "funcoes": [{ "id": "caixa", "nome": "Operador de caixa", "feitas": 12 }], "nota": { "media": 4.8, "quantas": 10 }, "ultimasFaltas": [], "retido": 0, "recebido": 1240 }
 { "id": "...", "area": "empresa", "nome": "Mercado", "razao": "...", "cnpj": "...", "email": "...", "telefone": "", "responsavel": "Sônia", "modo": "saldo", "situacao": "bloqueada", "motivo": "...", "saidaPedidaEm": null, "criadoEm": "...", "origem": "equipe", "avisoDoBloqueio": "A conta está bloqueada. Motivo: ...", "emVerificacao": false, "alertasAbertos": 0, "missoesMarcadas": 0, "faturasVencidas": { "quantas": 0, "total": 0 }, "cidade": "Novo Hamburgo, RS", "segmento": { "id": "mercado", "nome": "Supermercado" }, "unidades": [{ "id": "...", "name": "Centro", "gone": false, "value": 2000, "endereco": "...", "cidade": "Novo Hamburgo, RS", "reservado": 176 }], "gestores": [{ "id": "...", "conta": "...", "nome": "Sônia", "email": "...", "papel": "dono", "vinculo": "procurador", "unidade": null, "desde": "...", "procuracao": "falta" }] }
 ```
-`funcoes`: as que a pessoa escolheu e as que já fez. `ultimasFaltas`: até 10, no formato de `/missoes/faltas`; todas em `/missoes/faltas?conta=`. `retido`: em análise ou contestado. `recebido`: tudo o que já foi pago por Pix. Gestor com `conta` nula ainda não aceitou o convite; `procuracao` só vem em quem é `procurador`.
+`notasContestadas`: `[{ id, motivo, situacao, em, loja, estrelas }]`, com `situacao` `analise`, `aceita` (retirada) ou `negada` (mantida); até 50. `funcoes`: as que a pessoa escolheu e as que já fez. `ultimasFaltas`: até 10, no formato de `/missoes/faltas`; todas em `/missoes/faltas?conta=`. `retido`: em análise ou contestado. `recebido`: tudo o que já foi pago por Pix. Gestor com `conta` nula ainda não aceitou o convite; `procuracao` só vem em quem é `procurador`.
 O resto da ficha sai das listas: `/missoes?conta=` ou `?empresa=`, `/dinheiro/repasses?conta=`, `/dinheiro/faturas?empresa=`, `/documentos?conta=` ou `?empresa=`, `/carteiras?conta=` e `/auditoria?alvo=`.
 
+### POST /contas/:area/:id/dados
+O botão "Ver dados". Sem corpo. Cada pedido fica na auditoria como `conta.ver`, sem os dados, e a resposta não fica guardada.
+```json
+{ "id": "...", "area": "autonomo", "cpf": "529.982.247-25", "email": "...", "celular": "...", "pix": { "tipo": "email", "chave": "ana@exemplo.com" } }
+{ "id": "...", "area": "empresa", "cnpj": "...", "razao": "...", "email": "...", "telefone": "...", "cpfDeQuemAssina": "" }
+```
+
 ### POST /contas/:area/:id/situacao
-`{ "situacao": "desativada", "motivo": "..." }` ou `{ "situacao": "ativa" }` → `{ id, area, situacao, motivo }`. Na empresa, também `origem`, `voltouBloqueada` e `avisoDoBloqueio`.
+`{ "situacao": "desativada", "motivo": "..." }` ou `{ "situacao": "ativa", "motivo"? }`, em que o motivo de reativar é só da equipe e fica na auditoria → `{ id, area, situacao, motivo }`. Na empresa, também `origem`, `voltouBloqueada` e `avisoDoBloqueio`.
 ```json
 { "id": "...", "area": "empresa", "situacao": "bloqueada", "motivo": "Endereço em análise", "origem": "equipe", "voltouBloqueada": true, "avisoDoBloqueio": "A conta está bloqueada. Motivo: Endereço em análise. ..." }
 ```
@@ -328,9 +359,9 @@ Vale para qualquer gestor, também para corrigir. `vinculo`: `socio`, `procurado
 `publica: false`: a pessoa para de publicar na hora e recebe um aviso com o que fazer. 409 `ja-esta` · 422 `sem-acesso`.
 
 ### GET /registros-de-acesso
-Quem excluiu a conta e ainda tem acessos guardados, da exclusão mais nova à mais antiga, autônomos e gestores. `conta` é o código que a consulta abaixo pede. Sem nome, CPF, e-mail nem telefone: a API não os tem mais. `ate`: o dia em que o último acesso guardado vence; depois dele, a conta sai da lista. Abrir fica na auditoria, como `acesso.ver-excluidas`.
+Quem excluiu a conta e ainda tem acessos guardados, da exclusão mais nova à mais antiga, autônomos e gestores. `conta` é o código que a consulta abaixo pede. Sem nome, CPF, e-mail nem telefone: a API não os tem mais. `codigo`: o começo dele, para mostrar. `?busca=` procura pelo código. `ate`: o dia em que o último acesso guardado vence; depois dele, a conta sai da lista. Abrir fica na auditoria, como `acesso.ver-excluidas`.
 ```json
-{ "itens": [{ "conta": "...", "tipo": "gestor", "excluidaEm": "2026-12-20", "ate": "2027-06-20" }], "proximo": null, "total": 1 }
+{ "itens": [{ "conta": "...", "codigo": "3f2a91bc", "tipo": "gestor", "excluidaEm": "2026-12-20", "ate": "2027-06-20" }], "proximo": null, "total": 1 }
 ```
 
 ### POST /registros-de-acesso
@@ -341,7 +372,7 @@ Os acessos de quem excluiu a conta, pelo prazo da regra no dia em que ela saiu (
 ```
 
 ### PUT /pessoas/:id/chave-pix
-Só com a conta desativada. `senha` é a de quem está no painel; `identidade`, como conferiu quem é.
+Só com a conta desativada. `senha` é a de quem está no painel; `identidade`, como conferiu quem é. Com `tipo: "cpf"`, não precisa mandar `chave`: vale o CPF do cadastro.
 ```json
 { "tipo": "email", "chave": "nova@exemplo.com", "senha": "...", "identidade": "Chamada de vídeo com o documento na mão", "pedido": "id do pedido, se houver" }
 { "tipo": "email", "mudou": true, "de": "an•••@exemplo.com", "para": "no•••@exemplo.com" }
@@ -356,6 +387,9 @@ Só com a conta desativada. `senha` é a de quem está no painel; `identidade`, 
 
 ### DELETE /empresas/:id/encerramento
 Desiste, enquanto não terminou.
+
+### POST /empresas/:id/encerramento/concluir
+Encerra na hora a empresa que pediu, sem esperar a tarefa. Sem corpo. 422 `empresa-com-pendencia`, com `pendencias` · 422 `sem-pedido`. A devolução do saldo já encerra sozinha quando era só isso.
 
 ### POST /empresas/:id/devolucao
 `{ "valor": 80, "comprovante": "número do Pix" }`: o saldo que já voltou por fora.
@@ -375,7 +409,7 @@ Os motivos prontos. `texto` é o que a pessoa lê; `devolve`, se o que valia ant
 ```
 
 ### GET /documentos
-`?situacao=analise` (padrão), `pedidos` ou `todos`; `?conta=` ou `?empresa=`, que traz os de todos os gestores dela. Item: `{ id, doc, name, state, pedido, motivo, ate, enviadoEm, arquivo, anteriores, de, alertas }`. `anteriores`: o que valia antes, para comparar. `name` é o nome do dia em que foi pedido ou enviado.
+`?situacao=analise` (padrão), `pedidos`, `decididos` ou `todos`; `?busca=` por pessoa ou empresa; `?conta=` (pessoa, ou o id da empresa) ou `?empresa=`, que traz os de todos os gestores dela. Item: `{ id, conta, doc, name, state, pedido, motivo, ate, enviadoEm, arquivo, anteriores, de, foto, alertas, resultado, decididoEm, suspeita }`. `resultado`: `aprovar`, `recusar` ou vazio, a última resposta da equipe. `suspeita`: um alerta ainda segura este documento. `anteriores`: o que valia antes, para comparar. `name` é o nome do dia em que foi pedido ou enviado.
 
 ### GET /documentos/para-todos
 Os pedidos feitos a todos: `{ id, area, documento, nome, motivo, ate, pedidos, em, terminadoEm }`. `pedidos`: quantos já receberam.
@@ -399,7 +433,7 @@ Na suspeita, `nota` é obrigatória e `motivo` não entra. Em documento de empre
 Pede um documento: `{ "documento": "Comprovante de endereço", "motivo": "...", "ate": "2027-01-10" }`. 409 `em-analise`, `com-alerta` · 422 `nao-responsavel`.
 
 ### GET /carteiras
-`?situacao=`: `analise` (padrão), `aceita`, `recusada`, `todas`; `?conta=`. `anterior` é a que valia antes da troca, ou `null`.
+`?situacao=`: `analise` (padrão), `aceita`, `recusada`, `respondidas` (as duas), `todas`; `?conta=`; `?busca=` pelo nome. Cada item traz também `foto`, `suspeita`, `responderAte` (o fim do dia de `ate`) e `atrasado`. `anterior` é a que valia antes da troca, ou `null`.
 ```json
 { "itens": [{ "id": "...", "conta": "...", "nome": "Ana Paiva", "situacao": "analise", "funcoes": [{ "id": "caixa", "name": "Operador de caixa" }], "aceitas": [], "recusa": "", "motivo": "", "enviadaEm": "...", "ate": "2026-12-30", "decididaEm": null, "arquivo": { "id": "...", "tipo": "application/pdf", "tamanho": 44, "endereco": "/v1/arquivos/.../conteudo" }, "anterior": null }], "proximo": null, "total": 1 }
 ```
@@ -420,7 +454,7 @@ O que marcar vai causar, pela regra de agora. `reservas` é o mesmo de `GET /pes
 ```
 
 ### GET /pessoas/:id/reservas
-`agora`: já começou, não dá para cancelar, e vem com o contato da loja. `futuras`: da mais próxima à mais distante. `status` diz se confirmou presença.
+`agora`: já começou, não dá para cancelar, e vem com o contato da loja. `futuras`: da mais próxima à mais distante. `status` diz se confirmou presença. Cada uma traz também `name` (a função por extenso), `start` e `hours`, em números.
 ```json
 { "agora": [{ "id": "...", "status": "presente", "mission": "...", "role": "caixa", "date": "2026-12-25", "time": "9h às 13h", "place": "Mercado", "unit": "Centro", "contact": { "phone": "...", "email": "..." } }], "futuras": [{ "id": "...", "status": "reservada", "mission": "...", "role": "caixa", "date": "2026-12-27", "time": "9h às 13h", "place": "Mercado", "unit": "Centro", "startsAt": "..." }] }
 ```
@@ -434,7 +468,7 @@ Chame depois de marcar a suspeita. Até 100; `motivo` só a equipe lê. Para ten
 Motivos: `nao-encontrada`, `ja-cancelada`, `ja-saiu`, `missao-cancelada`, `ja-entrou`, `ja-comecou`, `erro`.
 
 ### GET /alertas
-`?situacao=`: `aberto` (do mais antigo), `confirmado`, `limpo`; `conta` (id da pessoa ou da empresa) e `busca` (nome da pessoa ou da empresa). `area` diz de quem é: em `empresa`, `empresa` traz o id, `nome` é o da empresa, e `conta` é quem enviou. `esperaHoras` só nos abertos. `outros`: quantos mais seguram a conta. `solta`: limpar este devolve as reservas, ou as publicações da empresa.
+`?situacao=`: `aberto` (do mais antigo), `confirmado`, `limpo`, `decididos` (os dois, do último ao primeiro). Traz `arquivo` (o que está sob suspeita), `anterior: { em, arquivo }` ou nulo, `funcoes` (as pedidas, na carteira) e `foto`. Filtros: `conta` (id da pessoa ou da empresa) e `busca` (nome da pessoa ou da empresa). `area` diz de quem é: em `empresa`, `empresa` traz o id, `nome` é o da empresa, e `conta` é quem enviou. `esperaHoras` só nos abertos. `outros`: quantos mais seguram a conta. `solta`: limpar este devolve as reservas, ou as publicações da empresa.
 ```json
 { "itens": [{ "id": "...", "area": "autonomo", "conta": "...", "empresa": null, "nome": "Ana Paiva", "origem": "carteira", "alvo": "...", "doc": "", "recusa": "suspeita", "nota": "...", "situacao": "aberto", "trava": true, "regraVersao": 1, "abertoPor": "...", "abertoPorEmail": "...", "abertoEm": "...", "decididoPor": null, "decididoPorEmail": "", "decididoEm": null, "decisaoNota": "", "outros": 0, "solta": true, "esperaHoras": 5 }], "proximo": null, "total": 1 }
 ```
@@ -449,7 +483,8 @@ Com `aceitar`, o arquivo passa a valer; sem ele, volta o anterior, menos na proc
 ## Missões
 
 ### GET /missoes
-`?quando=`: `proximas`, `acontecendo`, `encerradas`, `canceladas`, `todas`; `conta` (as da pessoa, inclusive as que faltou), `empresa`, `funcao`, `de`, `ate`, `comVaga`, `semCheckin`, `busca`.
+`?quando=`: `proximas`, `acontecendo`, `encerradas`, `canceladas`, `todas`, ou as abas da tela, em que cada missão está em uma só: `hoje`, `depois` e `passadas` (as canceladas ficam aqui); `conta` (as da pessoa, inclusive as que faltou), `empresa`, `funcao`, `de`, `ate`, `comVaga`, `semCheckin`, `comFalta`, `busca` (loja, unidade, pessoa ou função). Cada item traz `taxa`, em %. `equipe: [{ caso, conta, nome, status }]`: quem está na missão, menos quem saiu ou perdeu o lugar. Também `publicadaEm`, `ultimaReservaEm` e `cancelamento`, como em `/missoes/:id`.
+Com `resumo=true`, vem também a conta do filtro inteiro: `resumo: { todas, agora, checkin, abertas, faltas, canceladas, pessoasSemCheckin, lugares, totalDeFaltas }`. Sem check-in, no resumo, é como no Início: só enquanto a missão acontece.
 ```json
 { "itens": [{ "id": "...", "state": "proxima", "role": "caixa", "name": "Operador de caixa", "date": "2026-12-27", "start": 9, "hours": 4, "rate": 20, "seats": 2, "reservadas": 1, "feitas": 0, "faltas": 0, "chegaram": 0, "semCheckin": [{ "conta": "...", "nome": "Ana Paiva", "minutos": 25 }], "valor": 0, "prepaid": true, "empresa": { "id": "...", "nome": "Mercado" }, "unidade": { "id": "...", "nome": "Centro" } }], "proximo": null, "total": 1 }
 ```
@@ -457,7 +492,7 @@ Com `aceitar`, o arquivo passa a valer; sem ele, volta o anterior, menos na proc
 `reservadas`: com lugar. `chegaram`: fizeram check-in. `semCheckin`: quem passou da tolerância (`TOLERANCIA_MIN` da missão) sem check-in, com os minutos desde o começo. Lugar vazio é `seats` - `reservadas`.
 
 ### GET /missoes/:id
-A missão com as pessoas e `casos: [{ id, person, status }]`. O código da entrada não sai. `cancelamento`: `null` ou `{ "em": "...", "por": "Sônia", "motivo": "" }`. `motivo` vazio: a empresa não disse. É o texto do dia: trocar a lista depois não muda. Quem trabalha não recebe esse motivo em lugar nenhum.
+A missão com as pessoas e `casos: [{ id, person, status }]`. Também `chegaram`, `semCheckin` com os minutos, `publicadaEm`, `ultimaReservaEm` (ou nulo) e `notaContestada`: o id da que espera a equipe, ou nulo. O código da entrada não sai. `cancelamento`: `null` ou `{ "em": "...", "por": "Sônia", "motivo": "" }`. `motivo` vazio: a empresa não disse. É o texto do dia: trocar a lista depois não muda. Quem trabalha não recebe esse motivo em lugar nenhum.
 
 A lista que a empresa vê ao cancelar é `cancelamento`, na chave `motivos` de `/conteudos`, com itens `{ "id": "nao-preciso", "nome": "Não preciso mais", "ligado": true }`; "Outro" não desliga. Para a empresa, chega em `GET /v1/config`, como `motivos.cancelamento: [["Não preciso mais", "Não preciso mais"], ...]`, só os ligados.
 
@@ -469,10 +504,10 @@ O que a equipe já decidiu, do mais novo. `?tipo=`: `horas`, `negadas`, `suspens
 ```json
 { "itens": [{ "id": "812", "tipo": "horas", "decisao": "outro", "motivo": "...", "decididoEm": "...", "por": { "id": "...", "email": "equipe@exemplo.com" }, "hours": 4, "valor": 80, "participacao": "...", "person": { "id": "...", "name": "Ana Paiva" }, "place": "Mercado", "unit": "Centro", "mission": { "id": "...", "role": "caixa", "name": "Operador de caixa", "date": "2026-12-24", "start": 9, "hours": 4 } }], "proximo": null, "total": 1 }
 ```
-`hours` e `valor` só vêm em `horas`. Falta desfeita pela equipe: `decisao` é `desfeita`.
+`foto` e `caso`: o que cada lado disse, para reler. Em `horas`, também `horas: { from, to, hours }`, o horário que valeu. `hours` e `valor` só vêm em `horas`. Falta desfeita pela equipe: `decisao` é `desfeita`.
 
 ### GET /missoes/horas
-Horários em disputa, do mais antigo. Item das três filas: `{ id, participacao, desde, person, place, unit, caso, mission }`. Aqui o `cursor` é um texto: devolva como veio.
+Horários em disputa, do mais antigo. Item das três filas: `{ id, participacao, desde, foto, person, place, unit, caso, mission }`, com `mission.taxa` em %. Aqui o `cursor` é um texto: devolva como veio.
 
 ### POST /missoes/horas/:id/decisao
 `{ "decisao": "pessoa", "motivo": "..." }`, `"loja"`, ou `{ "decisao": "outro", "from": "09:00", "to": "13:00", "motivo": "..." }`. 422 `ja-decidido`.
@@ -484,16 +519,16 @@ Entradas negadas em revisão. Cada uma traz `faltasRecentes`, as da janela da re
 `{ "decisao": "certa", "motivo": "..." }` ou `"falta"`. 422 `ja-decidido`.
 
 ### GET /missoes/suspensoes
-Faltas justificadas, com `on` e `until`. O `id` é o da suspensão; `participacao` abre o caso.
+Faltas justificadas, com `on` e `until`, `suspensao: { ate }` com a hora certa (nula se já terminou) e `vez`: que falta é esta na janela da regra. O `id` é o da suspensão; `participacao` abre o caso.
 
 ### POST /missoes/suspensoes/:id/decisao
 `{ "decisao": "aceitar", "motivo": "..." }` ou `"negar"`. Aceitar tira a falta e encurta a suspensão da falta seguinte. 422 `ja-decidido`, `missao-aberta`.
 
 ### GET /missoes/faltas
-`?conta=&empresa=&busca=`: as faltas registradas, da mais nova. Item: `{ id, person, place, unit, marcadaEm, mission }`.
+`?conta=&empresa=&busca=`: as faltas registradas, da mais nova. Item: `{ id, foto, vez, suspensao, justificativa, person, place, unit, marcadaEm, mission }`. `marcadaEm`: na falta antiga, sem esse registro, é o fim da missão. `suspensao: { ate }` só enquanto vale; `justificativa`: o id em `/missoes/suspensoes`, se espera a equipe.
 
 ### GET /missoes/faltas/:id
-O que muda se a equipe desfizer. `cobra` é o lugar que a loja volta a pagar; `saldoDepois` pode ficar negativo. Sem saldo pago antes, os dois saldos são `null`.
+O que muda se a equipe desfizer. `cobra` é o lugar que a loja volta a pagar; `saldoDepois` pode ficar negativo. Sem saldo pago antes, os dois saldos são `null` e `cobra` é 0. `valorDoLugar`: quanto o lugar custa à loja, nos dois casos.
 ```json
 { "id": "...", "person": { "id": "...", "name": "Ana Paiva" }, "place": "Mercado", "unit": "Centro", "mission": { "id": "...", "role": "caixa", "name": "Operador de caixa", "date": "2026-12-25", "start": 9, "hours": 4 }, "marcadaEm": "...", "lojaAte": "...", "podeDesfazer": true, "volta": "confirmada", "cobra": 88, "saldo": 2088, "saldoDepois": 2000, "suspensao": { "ate": "..." }, "outraSuspensao": null }
 ```
@@ -505,10 +540,13 @@ Sem prazo. `{ "motivo": "A loja marcou a pessoa errada" }`, que os dois lados le
 ## Turmas
 
 ### GET /turmas
-`?situacao=`: `proximas`, `marcar` (terminou e falta dizer quem veio, com `porMarcar`), `passadas`, `canceladas`.
+`?situacao=`: `proximas`, `marcar` (terminou e falta dizer quem veio, a mais antiga primeiro), `encerradas` (feitas e canceladas, sem as que esperam a marca), `feitas`, `passadas`, `canceladas`, `todas`. Com `pessoas=sim`, cada turma traz `people`. `quantas` conta `proximas`, `marcar`, `encerradas`, `feitas` e `canceladas`, com a mesma busca. `?busca=`: nome ou endereço. `porMarcar`: quantas pessoas estão sem marca depois que a turma começa.
 ```json
 { "itens": [{ "id": "...", "name": "Caixa na prática", "text": "...", "curso": "caixa", "place": "Rua Exemplo, 10", "how": "Leve um documento.", "when": "Seg, 28/12, 9h às 12h", "date": "2026-12-28", "start": 9, "hours": 3, "seats": 20, "left": 19, "taken": 1, "canceled": false, "reason": "", "started": false, "over": false }], "proximo": null, "total": 1 }
 ```
+
+### GET /turmas/enderecos
+Os quatro últimos endereços usados: `{ "itens": ["Rua Exemplo, 10"] }`.
 
 ### GET /turmas/:id
 A turma com `people: [{ conta, name, stage, em, marcadaEm }]`. `stage`: `inscrita`, `presente`, `concluiu` ou `faltou`.
@@ -540,7 +578,7 @@ Salva tudo ou nada: se uma pessoa não está na turma, ninguém é marcado. Mand
 ## Pedidos
 
 ### GET /pedidos
-`?grupo=`: `suporte`, `lgpd`, `seguro`, `conta`; `?situacao=`: `esperando` (padrão), `respondidos`, `encerrados`, `todos`; `busca` por nome, empresa ou assunto.
+`?grupo=`: `suporte`, `lgpd`, `seguro`, `conta`; `?situacao=`: `esperando` (padrão), `respondidos`, `encerrados`, `todos`; `busca` por nome, empresa, assunto ou texto. `ordem=recentes`: o que mudou por último primeiro. A resposta traz `grupos: { suporte, lgpd, seguro, conta }`, quantos há de cada na mesma situação e busca. Cada pedido traz também `foto`, `chegou` (dia e hora, como as mensagens), `criadoEm` e `esperaDesde`.
 ```json
 { "itens": [{ "id": "...", "tipo": "suporte", "assunto": "Pagamento", "texto": "O meu Pix não caiu ainda.", "onde": "", "data": "2026-12-25", "situacao": "enviado", "conversa": [], "grupo": "suporte", "de": { "id": "...", "area": "autonomo", "nome": "Ana Paiva", "email": "...", "celular": "", "situacao": "ativa" }, "atualizadoEm": "...", "apagado": false }], "proximo": null, "total": 1 }
 ```
@@ -571,22 +609,25 @@ Reserva o lugar da imagem do seguro: `{ id, enviarPara, metodo, maximoMb }`. Man
 A imagem, também antes de salvar. A que ninguém salvou sai depois de um dia; a que esteve em alguma versão fica, porque a versão pode voltar.
 
 ### POST /revisoes/:id/decisao
-`{ "aceita": true, "resposta": "..." }`. Aceitar reativa a conta, e a resposta traz `conta` com a situação em que ela ficou: a empresa que parou bloqueada volta bloqueada. 422 `ja-decidido`.
+`{ "aceita": true, "resposta": "..." }`. Aceitar reativa a conta, e a resposta traz `conta` com a situação em que ela ficou: a empresa que parou bloqueada volta bloqueada. 422 `ja-decidido`. Negar deixa a conversa aberta; com `"encerrar": true`, fecha.
 
 ### GET /avaliacoes
-Notas contestadas. `media: { nota, quantas, semEsta: { nota, quantas } }`: a média de agora de quem contestou e como fica sem a nota.
+Notas contestadas. `?situacao=`: `analise` (padrão) ou `decididas`, com `situacao` (`aceita`: retirada, `negada`: mantida), `resposta` e `respondidaEm`; a retirada continua com as estrelas e o comentário. `?busca=`: pessoa, loja ou função. Traz `conta` e `foto` de quem trabalhou. `media: { nota, quantas, semEsta: { nota, quantas } }`: a média de agora de quem contestou e como fica sem a nota.
 
 ### POST /avaliacoes/:id/decisao
 `{ "aceita": true, "resposta": "..." }`. Aceitar retira a nota. 422 `ja-decidido`.
 
 ### GET /camisetas
-`?estado=`: `pedida` (padrão), `separada`, `pronta`, `entregue`, `recusada`.
+`?estado=`: `pedida` (padrão), `separada`, `pronta`, `entregue`, `recusada`. `?busca=`: nome, tamanho ou como recebe. A resposta traz `estados`, quantas há em cada etapa. Cada item: `pedidaEm`, com a hora, e `foto`.
+
+### POST /camisetas/etapa
+Várias de uma vez, até 100: `{ "camisetas": ["a", "b"], "estado": "separada" }` → `{ "feitas": ["a"], "falhas": [{ "id": "b", "motivo": "etapa", "texto": "..." }] }`. A que outra pessoa já mudou não impede as outras. Recusar é uma por vez, com motivo.
 
 ### PATCH /camisetas/:id
 `{ "estado": "separada" }`, sem pular etapa, ou `{ "estado": "recusada", "motivo": "..." }`. 422 `etapa`.
 
 ### GET /dicas
-`?situacao=`: `analise`, `publicada`, `recusada`.
+`?situacao=`: `analise`, `publicada`, `recusada`. `?busca=`: nome ou texto. `quantas` conta as três com a mesma busca. Cada dica tem `em`, `decididaEm` (nula enquanto espera) e `rosto`, a foto de quem mandou. Recusada pode ser publicada depois, e publicada pode sair do mural.
 
 ### POST /dicas/:id/decisao
 `{ "decisao": "publicar", "assunto": "..." }` ou `{ "decisao": "recusar", "motivo": "..." }`. 422 `ja-decidido`.
@@ -594,13 +635,13 @@ Notas contestadas. `media: { nota, quantas, semEsta: { nota, quantas } }`: a mé
 ## Comunidade
 
 ### GET /comunidade/fila
-`?filtro=analise|denuncias|contestacoes|retiradas&limite=&cursor=`. Os mais antigos primeiro. Cada item: `{ tipo: "item" | "perfil", id, pai, texto, assunto, foto, situacao, motivo, em, denuncias, contestacao, de: { id, perfil, nome } }`. `pai` preenchido é comentário.
+`?filtro=todos|analise|denuncias|contestacoes|retiradas|fora&busca=&limite=&cursor=`. `todos`: o que espera decisão, do mais denunciado ao mais antigo. `fora`: saiu do ar e não pediu revisão, do último ao primeiro. Os outros, os mais antigos primeiro. `quantos` conta todos os filtros com a mesma busca. `rosto`: a foto da pessoa; `saiuEm`: quando saiu do ar, ou nulo. Cada item: `{ tipo: "item" | "perfil", id, pai, texto, assunto, foto, situacao, motivo, em, denuncias, contestacao, de: { id, perfil, nome } }`. `pai` preenchido é comentário.
 
 ### GET /comunidade/itens/:id/foto
 A imagem da publicação, também antes de aparecer. 404 sem foto.
 
 ### POST /comunidade/itens/:id/decisao
-`{ decisao: "publicar" | "retirar", motivo }`. `retirar` exige motivo, que a pessoa lê. Fecha as denúncias e responde à contestação aberta. 422 `ja-decidido`: já tinha saído.
+`{ decisao: "publicar" | "retirar", motivo, limitar? }`. `limitar: true`, só com `retirar`: a pessoa passa a só ler, na mesma decisão, e a resposta traz `perfil`. `retirar` exige motivo, que a pessoa lê. Fecha as denúncias e responde à contestação aberta. 422 `ja-decidido`: já tinha saído.
 
 ### POST /comunidade/perfis/:id/decisao
 `{ decisao: "liberar" | "parar", motivo }`. `parar` exige motivo: a pessoa só lê, e o que publicou some enquanto durar. 422 `ja-decidido`.
@@ -642,7 +683,7 @@ Tudo o que se pode trocar, campo a campo, para a tela se montar sozinha: `{ camp
 Uma só. `?versao=` traz uma troca antiga daquela chave.
 
 ### GET /conteudos/historico
-`?chave=&quem=&de=&ate=`. Item: `{ versao, chave, nome, inicial, em, por, motivo, mudancas: [{ campo, antes, depois }] }`.
+`?chave=&quem=&de=&ate=`. Item: `{ versao, chave, nome, inicial, em, por, motivo, mudancas: [{ campo, antes, depois }] }`. Com `valores=sim`, também `antes` e `valor`: o conteúdo inteiro antes e depois daquela troca, para voltar a ele.
 
 ### POST /conteudos/:chave/previa
 `{ base?, valor }`. Confere e diz `mudancas`, `mudouNoMeio`, `avisos` e `pedeSenha`. Não grava.

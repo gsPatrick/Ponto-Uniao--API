@@ -77,6 +77,8 @@ export const conteudoAtual = async () => (await ler()).partes;
 export const configAtual = async () => (await ler()).config;
 /** Muda quando muda qualquer coisa de GET /v1/config. Sai na base das duas áreas, sem ir ao banco: a leitura do pedido já deixou em dia. */
 export const configVersao = () => guardado.config?.versao ?? "";
+/** A versão das regras. Há regra que não sai em /v1/config, como a taxa da empresa: só por ela a tela sabe que mudou. */
+export const regrasVersao = () => guardado.versao;
 const VALE_MS = 5000;
 let visto = 0, lendo = null;
 /** Relê agora: funções, regras e termos passam a valer nesta cópia da API. */

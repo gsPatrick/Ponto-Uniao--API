@@ -28,6 +28,7 @@ export default Router()
   .patch("/gestores/:id", pessoas, validar(s.editarGestor), catchAsync(c.editarGestor))
   // Sem chave de repetição: ela guardaria um resumo do corpo, e a senha está nele. Repetir responde 404.
   .delete("/gestores/:id", autenticar("gestor"), contaAtiva, gestor, sairOuTirar, validar(s.removerGestor), catchAsync(c.removerGestor))
+  .get("/gestores/:id/convite", ...loja, permite("pessoas"), validar(s.porId), catchAsync(c.verConvite))
   .post("/gestores/:id/convite", pessoas, convite, validar(s.porId), catchAsync(c.reenviar))
   .get("/avaliacoes", loja, validar(listarDaEmpresa), catchAsync(c.avaliacoes))
   .get("/gastos.csv", loja, permite("dinheiro"), validar(s.gastos), catchAsync(c.gastos));

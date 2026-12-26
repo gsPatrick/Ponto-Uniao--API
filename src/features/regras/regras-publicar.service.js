@@ -44,10 +44,10 @@ async function conferir(antes, novos, transaction) {
   if (erro) throw invalido("dado-invalido", erro.texto, { campo: erro.campo });
   // Missão antiga aponta para a função pelo id: dá para desligar, e não para tirar.
   const some = antes.FUNCOES.find((f) => !novos.FUNCOES.some((x) => x.id === f.id));
-  if (some) throw invalido("dado-invalido", "Não dá para tirar uma função que já existe. Desligue com ativa: false.", { campo: "FUNCOES" });
+  if (some) throw invalido("dado-invalido", "Não dá para tirar uma função que já existe. Desligue: ela some das missões novas.", { campo: "FUNCOES" });
   const cursos = (await conteudoAgora("cursos", transaction)).valor;
   const semCurso = novos.FUNCOES.find((f) => f.curso && !cursos.some((c) => c.id === f.id));
-  if (semCurso) throw invalido("sem-curso", `Crie antes o curso "${semCurso.id}". Sem ele, ninguém consegue reservar ${semCurso.nome}.`, { campo: "valor" });
+  if (semCurso) throw invalido("sem-curso", `Crie antes o curso de ${semCurso.nome}, em Cursos. Sem ele, ninguém consegue reservar ${semCurso.nome}.`, { campo: "valor" });
   if (antes.CURSOS_LIGADOS && !novos.CURSOS_LIGADOS) await conferirSemCursos(novos, transaction);
 }
 const juntar = (atual, valores) => ({ ...atual, ...valores, ...(valores.RECEBER && { RECEBER: { ...atual.RECEBER, ...valores.RECEBER } }) });

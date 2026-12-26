@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { tetoDe } from "../../config/conteudo/listas.js";
 import { daLista, texto } from "../../utils/campos.js";
-import { digitos } from "../../utils/documentos.js";
+import { UFS, digitos } from "../../utils/documentos.js";
 import { ehFixoOuCelular } from "../../utils/telefone.js";
 
 const CURTO = "Escreva pelo menos 2 letras.";
@@ -18,6 +18,11 @@ export const perfil = { body: z.strictObject({
   transporte: z.union([z.literal(""), daLista("Escolha uma das opções.")], "Escolha uma das opções."),
   contatoNome: opcional(LINHA), contatoTelefone: texto(20).refine((v) => !v || ehFixoOuCelular(v), "Use o DDD e o número. Exemplo: (11) 90000-0000"),
   endereco: texto(LINHA).min(2, CURTO),
+  // Os mesmos limites e textos do cadastro. Com as partes, a linha `endereco` é montada aqui, e a que vier no pedido não conta.
+  enderecoPartes: z.strictObject({
+    rua: texto(120).min(1, "Escreva o nome da rua."), numero: texto(12).min(1, "Sem número? Escreva SN."), complemento: texto(60).default(""),
+    bairro: texto(80).min(1, "Escreva o bairro."), cidade: texto(80).min(1, "Escreva a cidade."), uf: z.enum(UFS, "Use a sigla do estado."),
+  }),
   // É o CEP que diz a distância até as missões. Endereço novo sem ele fica sem distância.
   cep: texto(9).transform(digitos).refine((v) => !v || v.length === 8, "O CEP tem 8 números."),
 }).partial().refine(algum, NADA) };

@@ -48,10 +48,10 @@ export async function camposDoConteudo() {
   const { contatos } = await conteudoAtual();
   return { campos: descreverCampos(), porFuncao: camposDaFuncao((await regrasAgora()).valores), grupos: Object.values(GRUPOS_CONTEUDO), lugares: Object.entries(LUGARES).map(([id, l]) => ({ id, nome: l.nome })), semContato: !contatos.whatsapp && !contatos.telefone && !contatos.email };
 }
-/** Da mais nova para a mais velha: o que era, o que ficou, quem trocou e por quê. Os valores iniciais só entram ao pedir uma chave. */
-export async function historicoDeConteudos({ chave, quem, de, ate, limite = 20, cursor = 0 } = {}) {
+/** Da mais nova para a mais velha: o que era, o que ficou, quem trocou e por quê. Os valores iniciais só entram ao pedir uma chave. `valores`: também o conteúdo inteiro, antes e depois, para voltar sem montar pedaço por pedaço. */
+export async function historicoDeConteudos({ chave, quem, de, ate, valores, limite = 20, cursor = 0 } = {}) {
   const onde = [chave ? "chave = :chave" : "NOT inicial", quem && "por = :quem", de && "(em AT TIME ZONE 'America/Sao_Paulo')::date >= :de", ate && "(em AT TIME ZONE 'America/Sao_Paulo')::date <= :ate"].filter(Boolean);
-  const linhas = await sequelize.query(`SELECT versao, chave, mudancas, inicial, por, por_nome, motivo, em, count(*) OVER ()::int AS total FROM conteudos_versoes WHERE ${onde.join(" AND ")} ORDER BY versao DESC LIMIT :limite OFFSET :cursor`,
+  const linhas = await sequelize.query(`SELECT versao, chave, mudancas, inicial, por, por_nome, motivo, em, count(*) OVER ()::int AS total${valores ? ", valor, (SELECT a.valor FROM conteudos_versoes a WHERE a.chave = conteudos_versoes.chave AND a.versao < conteudos_versoes.versao ORDER BY a.versao DESC LIMIT 1) AS era" : ""} FROM conteudos_versoes WHERE ${onde.join(" AND ")} ORDER BY versao DESC LIMIT :limite OFFSET :cursor`,
     { replacements: { chave, quem, de, ate, limite, cursor }, type: QueryTypes.SELECT });
-  return emPartes(linhas.map((l) => ({ versao: l.versao, chave: l.chave, nome: NOMES_CONTEUDO[l.chave]?.[1] ?? l.chave, inicial: l.inicial, em: l.em, por: { id: l.por, nome: l.por_nome }, motivo: l.motivo, mudancas: l.mudancas })), linhas[0]?.total ?? 0, { limite, cursor });
+  return emPartes(linhas.map((l) => ({ versao: l.versao, chave: l.chave, nome: NOMES_CONTEUDO[l.chave]?.[1] ?? l.chave, inicial: l.inicial, em: l.em, por: { id: l.por, nome: l.por_nome }, motivo: l.motivo, mudancas: l.mudancas, ...(valores && { valor: completarConteudo(l.chave, l.valor), antes: completarConteudo(l.chave, l.era) }) })), linhas[0]?.total ?? 0, { limite, cursor });
 }

@@ -17,18 +17,23 @@ import { FORMATO_DA_COMUNIDADE } from "./formato-da-comunidade.js";
 import { REGRAS, REGRAS_DA_FUNCAO } from "./equipe-regras.constants.js";
 
 export const ASSUNTOS_DA_DICA = SUBJECTS.map(([id]) => id).filter((id) => id !== "todas");
+/** De 1 a `max` itens, dizendo o limite: a frase pronta do Zod é em inglês. */
+const varios = (item, max, vazio = "Deixe pelo menos um item.") => z.array(item).min(1, vazio).max(max, `Use até ${max} itens.`);
 const frase = (max) => texto(max).min(1, "Preencha todos os textos.");
 const chave = z.string().regex(/^[a-z0-9-]{1,40}$/, "Use só letras minúsculas, números e traço no id.");
-const semRepetir = (campos, max) => z.array(z.strictObject({ id: chave, ...campos })).min(1, "Deixe pelo menos um item.").max(max).refine((l) => new Set(l.map((x) => x.id)).size === l.length, "Há dois itens com o mesmo id.");
-const assuntos = z.array(frase(60)).min(1, "Deixe pelo menos um assunto.").max(12);
-const area = z.strictObject({ suporte: assuntos, problema: assuntos });
-const perguntas = z.array(z.strictObject({ q: frase(160), a: frase(600) })).min(1).max(30);
+const semRepetir = (campos, max) => z.array(z.strictObject({ id: chave, ...campos })).min(1, "Deixe pelo menos um item.").max(max, `Use até ${max} itens.`).refine((l) => new Set(l.map((x) => x.id)).size === l.length, "Há dois itens com o mesmo id.");
+/** `guardados`: o que está desligado. Fica com a equipe, para ligar de novo sem escrever tudo outra vez. */
+const guardados = (item, max) => z.array(item).max(max, `Use até ${max} itens.`).default([]);
+const assuntos = varios(frase(60), 60, "Deixe pelo menos um assunto.");
+const area = z.strictObject({ suporte: assuntos, problema: assuntos }), areaDesligada = z.strictObject({ suporte: guardados(frase(60), 60), problema: guardados(frase(60), 60) });
+const pergunta = z.strictObject({ q: frase(160), a: frase(600) });
+const perguntas = varios(pergunta, 30, "Deixe pelo menos uma dúvida ligada.");
 const novidades = z.array(frase(160)).max(12);
-const linhas = z.array(frase(200)).min(1).max(10);
+const linhas = varios(frase(200), 10, "Deixe pelo menos uma linha em cada parte.");
 
 const pares = z.array(z.tuple([frase(80), frase(300)])).min(1).max(12);
-const documento = z.strictObject({ title: frase(80), lead: frase(300), summary: z.array(frase(300)).min(1).max(15),
-  sections: semRepetir({ title: frase(100), body: z.array(z.union([frase(3000), z.array(frase(1000)).min(1).max(30)])).min(1).max(40) }, 60) });
+const documento = z.strictObject({ title: frase(80), lead: frase(3000), summary: z.array(frase(3000)).min(1).max(15),
+  sections: semRepetir({ title: frase(100), body: z.array(z.union([frase(3000), z.array(frase(3000)).min(1).max(30)])).min(1).max(40) }, 60) });
 /** "0.2.4-31" também é uma versão: valem os dois primeiros números. */
 const numeroDe = (v) => v.split(".").map((n) => parseInt(n, 10));
 const maior = (a, b) => { const [x, y] = [numeroDe(a), numeroDe(b)]; return x[0] !== y[0] ? x[0] > y[0] : x[1] > y[1]; };
@@ -63,14 +68,17 @@ const lista = (chaveDe, nomeDe, campos = {}) => z.array(z.strictObject({ id: cha
   for (const id of FIXOS[chaveDe][nomeDe]) { const i = l.findIndex((x) => x.id === id); if (!l[i]?.ligado) erro(i < 0 ? [] : [i, "ligado"], `"${l[i]?.nome ?? id}" não pode sair nem ser desligado. Troque só o texto.`); }
   if (!l.some(estaLigado)) erro([], "Deixe pelo menos um item ligado.");
 });
-const doDocumento = { ajuda: frase(160), texto: frase(200), tipo: frase(60), soFoto: z.boolean("Diga se só vale foto."), uso: z.enum(Object.keys(EXIGENCIA), "Escolha exigido, opcional ou desligado.") };
+const doDocumento = { ajuda: frase(160), texto: frase(400), tipo: frase(60), soFoto: z.boolean("Diga se só vale foto."), uso: z.enum(Object.keys(EXIGENCIA), "Escolha exigido, opcional ou desligado.") };
 const listasDe = (chaveDe, campos) => z.strictObject(Object.fromEntries(Object.keys(FIXOS[chaveDe]).map((l) => [l, lista(chaveDe, l, campos)])));
+
+const tamanhos = semRepetir({ nome: frase(60), ligado: z.boolean("Diga se este tamanho fica ligado.") }, 60).refine((l) => l.some((t) => t.ligado), "Deixe pelo menos um tamanho ligado.")
+  .refine((l) => new Set(l.map((t) => igual(t.nome))).size === l.length, "Há dois tamanhos com o mesmo nome.");
 
 export const POR_CHAVE = {
   motivos: listasDe("motivos"), opcoes: listasDe("opcoes"), documentos: listasDe("documentos", doDocumento), lgpd: listasDe("lgpd", { texto: texto(160) }),
   // O nome vai como motivo, e as rotas pedem 10 letras.
   motivosDaEquipe: listasDe("motivosDaEquipe", { nome: frase(60).min(10, "Explique em pelo menos 10 letras. A pessoa vai ler.") }),
-  recusas: listasDe("recusas", { grupo: z.enum(["envio", "fraude"], "Escolha envio ou fraude."), texto: frase(200) })
+  recusas: listasDe("recusas", { grupo: z.enum(["envio", "fraude"], "Escolha envio ou fraude."), texto: frase(300) })
     .refine(({ itens }) => ["envio", "fraude"].every((g) => itens.some((i) => i.grupo === g && i.ligado)), { path: ["itens"], error: "Deixe ligado pelo menos um motivo de envio e um de fraude." }),
   bloqueio: z.strictObject({ divida: frase(200), equipe: frase(200), motivo: frase(60), vencida: frase(120) }),
   situacoes: z.strictObject({ enviado: frase(40), atendimento: frase(40), respondido: frase(40), encerrado: frase(40) }),
@@ -79,7 +87,7 @@ export const POR_CHAVE = {
   funcoes: semRepetir({ nome: frase(40).regex(/^[\p{L}\d ]+$/u, "No nome, use só letras, números e espaço."), centavos: z.number("Diga o valor da hora em centavos.").int().min(100, "O valor da hora é baixo demais.").max(100_000, "O valor da hora é alto demais."),
     curso: z.boolean().optional(), conquista: z.enum(["confianca", "pontual"]).optional(), ativa: z.boolean().optional(), nota: z.number().min(0).max(5).refine((v) => Math.abs(v * 10 - Math.round(v * 10)) < 1e-6, "Use uma casa depois da vírgula.").optional(), texto: z.union([z.literal(""), frase(280)]).optional(),
     regras: REGRAS_DA_FUNCAO.optional() }, 60)
-    .refine((l) => [...FUNCOES_PADRAO, ...FUNCOES].every((f) => l.some((x) => x.id === f.id)), "Não dá para tirar uma função que já existe. Desligue com ativa: false.")
+    .refine((l) => [...FUNCOES_PADRAO, ...FUNCOES].every((f) => l.some((x) => x.id === f.id)), "Não dá para tirar uma função que já existe. Desligue: ela some das missões novas.")
     .refine((l) => l.some((f) => f.ativa !== false), "Deixe pelo menos uma função ligada.")
     .transform((l) => l.map(({ regras, ...f }) => ({ ...f, ...(regras && Object.keys(regras).length && { regras }) }))),
   regras: REGRAS,
@@ -89,20 +97,20 @@ export const POR_CHAVE = {
     // Em JSON, lista dentro de lista também começa com [[, mas é seguida de aspas.
   }).refine((l) => l.minuta || !/\[\[(?!["[])/.test(JSON.stringify(l)), "Ainda há partes entre [[ e ]] para preencher. Preencha, ou deixe marcado que é minuta."),
   // A reserva procura o curso pelo id: sem um deles, a missão que pede o curso ficaria travada.
-  cursos: semRepetir({ name: frase(60), minutes: z.number().int().min(1).max(120), points: z.array(frase(300)).min(1).max(12) }, 60)
+  cursos: semRepetir({ name: frase(60), minutes: z.number("Use de 1 a 120 minutos.").int("Use de 1 a 120 minutos.").min(1, "Use de 1 a 120 minutos.").max(120, "Use de 1 a 120 minutos."), points: varios(frase(300), 12, "Escreva pelo menos um cuidado.") }, 60)
     .refine((l) => [...TRAININGS, ...FUNCOES.filter((f) => f.curso)].every((t) => l.some((x) => x.id === t.id)), "Não dá para tirar um curso que já existe. Mude o texto dele."),
-  dicas: semRepetir({ about: z.enum(ASSUNTOS_DA_DICA), title: frase(60), text: frase(280) }, 100),
+  dicas: semRepetir({ about: z.enum(ASSUNTOS_DA_DICA, "Escolha o assunto da dica."), title: frase(60), text: frase(280) }, 100),
   frases: semRepetir({ text: frase(280) }, 400),
   versiculos: semRepetir({ ref: frase(60), text: frase(400) }, 400),
-  assuntos: z.strictObject({ autonomo: area, empresa: area }),
+  assuntos: z.strictObject({ autonomo: area, empresa: area, desligados: z.strictObject({ autonomo: areaDesligada, empresa: areaDesligada }).optional() }),
   novidades: z.strictObject({ versao: z.string().regex(/^\d+\.\d+\.\d+$/, "Versão no formato 1.2.3."), autonomo: novidades, empresa: novidades }),
-  duvidas: z.strictObject({ trabalhar: perguntas, empresa: perguntas }),
+  duvidas: z.strictObject({ trabalhar: perguntas, empresa: perguntas, desligadas: z.strictObject({ trabalhar: guardados(pergunta, 30), empresa: guardados(pergunta, 30) }).optional() }),
   emergencia: semRepetir({ name: frase(30), text: frase(80), number: z.string().regex(/^\d{3,11}$/, "Só os números do telefone.") }, 8),
-  contatos: z.strictObject({ whatsapp, whatsappMensagem: texto(160), telefone, email: emailOuVazio, horario: texto(80), endereco: texto(200),
+  contatos: z.strictObject({ whatsapp, whatsappMensagem: texto(200), telefone, email: emailOuVazio, horario: texto(200), endereco: texto(200),
     redes: z.array(rede).max(6, "Use até 6 redes.").refine((l) => new Set(l.map((r) => r.rede)).size === l.length, "Cada rede aparece uma vez só.") }),
-  empresa: z.strictObject({ razao: texto(120), cnpj, endereco: texto(200), rodape: texto(160), papel: texto(200), nomeDaTaxa: frase(40) }),
+  empresa: z.strictObject({ razao: texto(200), cnpj, endereco: texto(200), rodape: texto(200), papel: texto(200), nomeDaTaxa: frase(200) }),
   papeis: z.strictObject(Object.fromEntries(Object.keys(PAPEIS).map((id) => [id, z.strictObject({ titulo: frase(60), observacao: texto(300) })]))),
-  privacidade: z.strictObject({ encarregado: texto(80), email: emailOuVazio }),
+  privacidade: z.strictObject({ encarregado: texto(200), email: emailOuVazio }),
   // O nome vai no cabeçalho do e-mail: aspas, sinais e quebra de linha mudariam quem envia.
   remetente: z.strictObject({ nome: frase(60).regex(/^[^<>"@\\\n]+$/, "No nome, não use @, aspas nem os sinais < e >."), resposta: emailOuVazio }),
   // Sem o que não pode sair: quem confere os {dados} é conteudos-conferir.service.js.
@@ -110,8 +118,8 @@ export const POR_CHAVE = {
   avisos: z.strictObject(Object.fromEntries(Object.entries(AVISOS).map(([id, a]) => [id, z.strictObject({ ...Object.fromEntries(Object.keys(a.textos).map((k) => [k, frase(TAMANHO_AVISO[k])])), ...canaisDe(a) })
     .refine((v) => !a.umFica || a.canais.some((c) => v[c]), { path: ["sino"], error: "Este aviso muda o dia de quem recebe. Deixe pelo menos um canal ligado, como o sino." })]))),
   // `imagem`: o arquivo já enviado, conferido em conteudos-conferir.service.js. Vazio: nenhuma.
-  seguro: z.strictObject({ valendo: z.boolean(), aviso: texto(200), cobre: linhas, naoCobre: linhas, passos: linhas, passoEmpresa: frase(200), dados: z.array(z.tuple([frase(40), frase(160)])).min(1).max(8), nota: texto(300), imagem: z.literal("").or(z.uuid("Envie a imagem de novo.")) }),
-  camiseta: z.strictObject({ local: frase(200), etapas: z.strictObject({ retirada: etapas, entrega: etapas }) }),
+  seguro: z.strictObject({ valendo: z.boolean(), aviso: texto(200), cobre: linhas, naoCobre: linhas, passos: linhas, passoEmpresa: frase(200), dados: varios(z.tuple([frase(40), frase(160)]), 8, "Deixe pelo menos um dado do seguro."), nota: texto(300), imagem: z.literal("").or(z.uuid("Envie a imagem de novo.")) }),
+  camiseta: z.strictObject({ local: frase(200), etapas: z.strictObject({ retirada: etapas, entrega: etapas }), tamanhos }),
   comunidade: FORMATO_DA_COMUNIDADE,
 };
 export const CHAVES = Object.keys(POR_CHAVE);

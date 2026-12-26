@@ -10,6 +10,7 @@ Tudo em `/api/v1/empresa`, com sessão de gestor. Toda gravação fica na audito
 | `POST /unidades`, `PATCH` e `DELETE /unidades/:id` | `conta` | `nome` (24), `cep`, `endereco`, `chegada` |
 | `POST /gestores`, `PATCH` e `DELETE /gestores/:id` | `pessoas` | `nome`, `email`, `papel`, `unidade` (vazio = todas) |
 | `DELETE /gestores/:id`, com o próprio id | todos | Deixar a empresa. Funciona também com a empresa desativada |
+| `GET /gestores/:id/convite` | `pessoas` | `{ link, conviteVenceEm }`. O endereço do convite pendente, para copiar de novo |
 | `POST /gestores/:id/convite` | `pessoas` | Envia outro convite. O anterior para de valer |
 | `GET /avaliacoes?unidade=&estrelas=&cursor=` | todos | O que as pessoas acharam da empresa |
 | `GET /gastos.csv?mes=&unidade=` | `dinheiro` | Uma linha por pessoa que trabalhou |
@@ -33,7 +34,9 @@ Quem cuida de uma unidade só recebe a dela e os gestores que a alcançam. `raza
 - Papel e unidade valem no pedido seguinte da pessoa.
 - Remover quem já entrou pede `{ "senha" }` e derruba as sessões. Cancelar convite não pede.
 - O e-mail de quem já entrou só a própria pessoa muda. No convite pendente, trocar o e-mail envia outro convite.
-- `link` aparece só na resposta que cria o convite. Não fica no banco, nem na repetição: perdeu, reenvie.
+- `link` vem na resposta que cria o convite e em `GET /gestores/:id/convite`. O banco guarda só o resumo dele: o código é refeito com o id, o número do envio (`convite_envio`) e uma chave tirada de `CHAVE_DADOS`.
+- `link` é `null` se o convite foi aceito, venceu, ou é de antes do `convite_envio`: reenviar cria outro. Reenviado, trocado o e-mail ou cancelado, o endereço de antes não abre mais.
+- O endereço vale como uma senha: nunca vai para a base, a repetição, a auditoria, o canal ao vivo ou o registro.
 
 ```json
 { "nome": "Rui Tavares", "email": "rui@loja.com", "papel": "gerente", "unidade": "" }

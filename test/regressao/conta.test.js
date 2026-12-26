@@ -1,9 +1,10 @@
 /** Erros já corrigidos em conta, configurações e saída. */
 import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
+import { regrasAgora } from "../../src/features/regras/regras-ler.service.js";
 import { agora } from "../../src/utils/relogio.js";
 import { diaEm } from "../../src/utils/tempo.js";
-import { descer, limpar, modelos as M, novaEmpresa, novaEquipe, novoAutonomo, somarDias, subir } from "../apoio/index.js";
+import { descer, limpar, modelos as M, novaEmpresa, novaEquipe, novoAutonomo, somarDias, subir, trocarRegras } from "../apoio/index.js";
 
 before(subir); after(descer); beforeEach(limpar);
 
@@ -24,4 +25,14 @@ test("com a conta desativada, a pessoa ainda vê o que ganhou e a empresa ainda 
   assert.equal((await n.post(`${E}/contestacoes`, {})).corpo.error, "conta-desativada"); assert.equal((await n.post(`${E}/saldo/recargas`, {})).corpo.error, "conta-desativada");
   const eq = await novaEquipe(); const pago = await eq.n.post(`/v1/pagamentos/simular/cobrancas/${c.corpo.id}`, {}); assert.ok(pago.status < 300, JSON.stringify(pago.corpo));
   await Promise.all([f.reload(), empresa.reload()]); assert.deepEqual([f.situacao, empresa.situacao], ["paga", "desativada"], "pagar não reativa a conta");
+});
+
+// 26/12/2026: quem marcava mais de 20 funções no filtro, ou uma função de nome comprido, via o filtro voltar atrás. O cadastro aceitava as mesmas escolhas.
+// Causa: a preferência aceitava 20 funções de até 20 letras, e o painel permite 60, com nome de até 40.
+test("a pessoa filtra por todas as funções que a equipe criar, com nome curto ou comprido, e a escolha fica guardada", async () => {
+  const { FUNCOES } = (await regrasAgora()).valores, novas = Array.from({ length: 60 - FUNCOES.length }, (_, i) => ({ id: `reposicao-de-bebidas-e-congelados-${i}`, nome: `Função nova ${i}`, centavos: 1700 }));
+  await trocarRegras({ FUNCOES: [...FUNCOES, ...novas] });
+  const p = await novoAutonomo(), todas = [...FUNCOES, ...novas].map((f) => f.id); assert.equal(todas.length, 60);
+  const r = await p.n.patch("/v1/conta/preferencias", { funcoes: todas }); assert.equal(r.status, 200, JSON.stringify(r.corpo));
+  assert.deepEqual((await p.n.get("/v1/autonomo/base")).corpo.settings.funcoes, todas);
 });

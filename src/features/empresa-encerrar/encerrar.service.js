@@ -120,6 +120,17 @@ async function tentar(id) {
   for (const para of feito.donos) await tentarEmail(para, "empresa-encerrada", { area: "empresa", empresa: empresa.nome });
   return { situacao: "encerrada", pedidoEm: empresa.encerramentoPedidoEm, pendencias: [], podePedir: false, devolver: 0, pagar: 0 };
 }
+/** O botão "Encerrar empresa" do painel: não espera a tarefa. Falta algo, ou outro motivo segura: 422 com o que é. */
+export async function concluirComoEquipe(equipe, id, ip) {
+  const e = await Empresa.findByPk(id);
+  if (!e) throw naoExiste("Não encontramos esta empresa.");
+  if (e.situacao === "encerrada") return verEncerramento(e);
+  if (!e.encerramentoPedidoEm) throw naoPermitido("sem-pedido", "Esta empresa não pediu para encerrar.");
+  const r = await tentar(id);
+  if (r.situacao !== "encerrada") throw naoPermitido("empresa-com-pendencia", r.pendencias.map((p) => p.texto).join(" ") || "Ainda falta resolver alguma coisa. Abra a ficha de novo.", { pendencias: r.pendencias });
+  await Auditoria.create({ contaId: equipe.id, acao: "empresa.concluir-encerramento", alvo: id, ip, em: agora() });
+  return r;
+}
 export async function terminarEncerramentos() {
   const lista = await sequelize.query("SELECT id FROM empresas WHERE encerramento_pedido_em IS NOT NULL AND situacao = 'ativa' ORDER BY encerramento_pedido_em LIMIT 100", { type: QueryTypes.SELECT });
   return cadaUm(lista, ({ id }) => tentar(id), { juntos: 1 });

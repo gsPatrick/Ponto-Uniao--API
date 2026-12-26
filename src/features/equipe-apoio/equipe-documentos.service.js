@@ -1,7 +1,9 @@
 import { DOCUMENTOS_INICIAIS, LIBERAM_PUBLICAR } from "../../config/conteudo/documentos.js";
+import { Op, QueryTypes } from "sequelize";
 import { Alerta, Arquivo, Auditoria, Conta, Documento, Gestor, sequelize } from "../../models/index.js";
 import { conflito, naoExiste, naoPermitido } from "../../utils/app-error.js";
 import { diaMes } from "../../utils/calendario.js";
+import { contem, palavras, semAcentoSql } from "../../utils/busca.js";
 import { emPartes } from "../../utils/paginar.js";
 import { agora } from "../../utils/relogio.js";
 import { abrirAlerta, travarPessoa, travarUnidades } from "../alertas/alertas.service.js";
@@ -10,6 +12,7 @@ import { soltar, tirarDoDisco, ver as verArquivo } from "../arquivos/arquivos.se
 import { avisar } from "../avisos/avisar.service.js";
 import { conteudoAgora } from "../conteudo/conteudos-ler.service.js";
 import { nomeNaEpoca } from "../conteudo/listas.service.js";
+import { fotosParaEquipe } from "../fotos/foto-endereco.service.js";
 import { recusaDeAgora } from "../documentos/recusas.service.js";
 import { anteriorDe, APROVADO, sobAlerta, VALE, VOLTOU } from "./documento-alerta.service.js";
 import { donosDe } from "./equipe-pedidos.service.js";
@@ -34,15 +37,23 @@ async function alertasDe(contas) {
   return Map.groupBy(await Promise.all(alertas.map((a) => verAlerta(a))), (a) => a.conta);
 }
 const reler = async (linha) => { const d = await linha.reload({ include: COM_ARQUIVO }); return ver(d, (await donosDe([d.contaId])).get(d.contaId), await anterioresDe([d]), (await alertasDe([d.contaId])).get(d.contaId)); };
-const NA_SITUACAO = { analise: { situacao: "analise" }, pedidos: { situacao: "falta", pedido: true }, todos: {} };
-const ORDEM = { analise: ["enviadoEm", "ASC"], pedidos: ["ate", "ASC"], todos: ["enviadoEm", "DESC NULLS LAST"] };
-/** `empresa`: os de todos os gestores dela, inclusive de quem já saiu. */
-export async function listarDocumentos({ situacao, conta, empresa, limite, cursor }) {
-  const daEmpresa = empresa && (await Gestor.findAll({ where: { empresaId: empresa }, attributes: ["contaId"] })).map((g) => g.contaId).filter(Boolean);
-  const where = { ...NA_SITUACAO[situacao], ...((conta || empresa) && { contaId: (daEmpresa ?? [conta]).filter((c) => !conta || c === conta) }) };
+/** A última resposta da equipe a cada documento sai da auditoria: a linha só guarda como ele está. Pedir outro depois começa do zero, sem envio. */
+const RESPOSTA = "SELECT max(u.em) FROM auditoria u WHERE u.alvo = \"Documento\".\"conta_id\"::text AND u.acao IN ('documento.aprovar','documento.recusar') AND u.detalhe->>'doc' = \"Documento\".\"tipo\"";
+/** `decididos`: a aba Conferidos. */
+const NA_SITUACAO = { analise: { situacao: "analise" }, pedidos: { situacao: "falta", pedido: true }, decididos: { situacao: ["ok", "falta"], enviadoEm: { [Op.ne]: null }, [Op.and]: [sequelize.literal(`EXISTS (${RESPOSTA.replace("max(u.em)", "1")})`)] }, todos: {} };
+const ORDEM = { analise: ["enviadoEm", "ASC"], pedidos: ["ate", "ASC"], decididos: [sequelize.literal(`(${RESPOSTA})`), "DESC NULLS LAST"], todos: ["enviadoEm", "DESC NULLS LAST"] };
+/** De quem é: o nome da pessoa, ou o da empresa e o de quem enviou. */
+const DE_QUEM = (p) => sequelize.literal(`EXISTS (SELECT 1 FROM contas c LEFT JOIN autonomos a ON a.conta_id = c.id LEFT JOIN gestores g ON g.conta_id = c.id LEFT JOIN empresas e ON e.id = g.empresa_id WHERE c.id = "Documento"."conta_id" AND ${semAcentoSql("concat_ws(' ', a.nome, g.nome, e.nome)")} LIKE ${sequelize.escape(contem(p))})`);
+const respostas = async (ids) => new Map(ids.length ? (await sequelize.query("SELECT d.id, u.em, u.acao FROM documentos d CROSS JOIN LATERAL (SELECT em, acao FROM auditoria WHERE alvo = d.conta_id::text AND acao IN ('documento.aprovar','documento.recusar') AND detalhe->>'doc' = d.tipo ORDER BY em DESC LIMIT 1) u WHERE d.id IN (:ids)", { replacements: { ids }, type: QueryTypes.SELECT })).map((l) => [l.id, l]) : []);
+/** `empresa`: os de todos os gestores dela, inclusive de quem já saiu. `resultado`: "aprovar" ou "recusar", a última resposta da equipe. `suspeita`: há alerta que ainda segura este documento. */
+export async function listarDocumentos({ situacao, conta, empresa, busca = "", limite, cursor }) {
+  const gestoresDe = async (empresaId) => (await Gestor.findAll({ where: { empresaId }, attributes: ["contaId"] })).map((g) => g.contaId).filter(Boolean);
+  const daEmpresa = empresa ? await gestoresDe(empresa) : null, daFicha = conta && !empresa ? await gestoresDe(conta) : []; // `conta` também aceita o id da empresa, como em /alertas
+  const where = { ...NA_SITUACAO[situacao], [Op.and]: [...(NA_SITUACAO[situacao][Op.and] ?? []), ...palavras(busca).map(DE_QUEM)], ...((conta || empresa) && { contaId: daFicha.length ? daFicha : (daEmpresa ?? [conta]).filter((c) => !conta || c === conta) }) };
   const { rows, count } = await Documento.findAndCountAll({ where, include: COM_ARQUIVO, order: [ORDEM[situacao], ["id", "ASC"]], limit: limite, offset: cursor });
-  const contas = [...new Set(rows.map((d) => d.contaId))], [donos, arquivos, alertas] = await Promise.all([donosDe(contas), anterioresDe(rows), alertasDe(contas)]);
-  return emPartes(await Promise.all(rows.map((d) => ver(d, donos.get(d.contaId), arquivos, alertas.get(d.contaId)))), count, { limite, cursor });
+  const contas = [...new Set(rows.map((d) => d.contaId))], [donos, arquivos, alertas, fotos, quando] = await Promise.all([donosDe(contas), anterioresDe(rows), alertasDe(contas), fotosParaEquipe(contas), respostas(rows.map((d) => d.id))]);
+  const mais = (d) => { const u = d.situacao === "analise" || !d.enviadoEm ? null : quando.get(d.id), dono = donos.get(d.contaId); return { conta: d.contaId, foto: dono?.area === "autonomo" ? fotos.get(d.contaId) ?? "" : "", decididoEm: u?.em ?? null, resultado: u ? u.acao.split(".")[1] : "", suspeita: (alertas.get(d.contaId) ?? []).some((a) => a.alvo === d.id && a.situacao !== "limpo") }; };
+  return emPartes(await Promise.all(rows.map(async (d) => ({ ...(await ver(d, donos.get(d.contaId), arquivos, alertas.get(d.contaId))), ...mais(d) }))), count, { limite, cursor });
 }
 /** O mesmo aviso, com ou sem prazo. */
 const comPrazo = (modelo, ate) => (ate ? { modelo: `${modelo}-prazo`, dados: { data: diaMes(ate) } } : { modelo });
@@ -56,7 +67,7 @@ export async function pedirDocumento(equipe, contaId, { documento, motivo, ate }
     const { tipo, versao } = await acharTipo(AREA[conta.tipo], documento, transaction);
     const antes = await Documento.findOne({ where: { contaId, tipo }, transaction });
     if (antes?.situacao === "analise") throw conflito("em-analise", "Este documento já foi enviado e espera a sua resposta.");
-    if (antes && await sobAlerta(antes.id, transaction)) throw conflito("com-alerta", "Há um alerta sobre este documento. Responda o alerta antes de pedir outro.");
+    if (antes && await sobAlerta(antes.id, transaction)) throw conflito("com-alerta", "Este documento está em Verificação. Responda lá antes de pedir outro.");
     // Pedido novo começa sem envio: é o que separa "falta" de "recusado" na tela da pessoa.
     const valia = antes?.situacao === "ok" && antes.arquivoId ? { anteriores: [antes.arquivoId] } : {}; // o novo será comparado com ele
     const campos = { situacao: "falta", conteudoVersao: versao, pedido: true, motivo, ate: ate ?? null, enviadoEm: null, aprovadoEm: null, decididoPor: equipe.id, ...valia };
@@ -76,7 +87,7 @@ export async function decidirDocumento(equipe, id, { decisao, recusa: qual, moti
     if (empresaId && LIBERAM_PUBLICAR.includes(tipo)) await travarUnidades(empresaId, transaction); // alguém que depende dele pode estar publicando agora
     const linha = await Documento.findByPk(id, { lock: true, transaction });
     if (!linha) throw naoExiste("Não encontramos este documento.");
-    if (linha.situacao !== "analise") throw naoPermitido("ja-decidido", "Este documento não está esperando resposta.");
+    if (linha.situacao !== "analise") throw naoPermitido("ja-decidido", "Este documento já foi respondido.");
     if (arquivo && arquivo !== linha.arquivoId) throw conflito("arquivo-trocado", "A pessoa enviou outro arquivo agora há pouco. Abra o novo antes de responder.");
     const aprovado = decisao === "aprovar";
     const novo = linha.anteriores.length ? await Arquivo.findByPk(linha.arquivoId, { transaction }) : null;

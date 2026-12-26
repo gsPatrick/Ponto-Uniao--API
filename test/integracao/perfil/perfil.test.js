@@ -45,6 +45,22 @@ test("perfil: salva o que mudou, com os limites e textos do front", async () => 
   await nega({ endereco: "" }, "Escreva pelo menos 2 letras."); await nega({ contatoTelefone: "123" }, "Use o DDD e o número. Exemplo: (11) 90000-0000"); await nega({ transporte: "jato" }); await nega({}, "Diga o que mudar.");
   for (const proibido of [{ email: "novo@exemplo.com" }, { telefone: "11911111111" }, { nome: "Outro Nome" }, { pix: "x" }]) await nega(proibido);
 });
+test("endereço em partes: a linha sai delas, cada falta diz o campo, e a linha sozinha limpa as partes", async () => {
+  const a = await novoAutonomo({ endereco: "Rua A, 1, Centro" }), partes = { rua: "Praça da Sé", numero: "1", complemento: "Casa 2", bairro: "Sé", cidade: "São Paulo", uf: "SP" };
+  assert.deepEqual((await a.n.get("/v1/autonomo/perfil")).corpo.enderecoPartes, {}, "quem só tinha a linha não quebra");
+  const { status, corpo } = await a.n.patch("/v1/autonomo/perfil", { cep: "01001-000", endereco: "outra coisa", enderecoPartes: partes });
+  assert.deepEqual([status, corpo.cep, corpo.endereco, corpo.enderecoPartes], [200, "01001-000", "Praça da Sé, 1, Casa 2, Sé, São Paulo, SP", partes]);
+  assert.equal((await a.n.patch("/v1/autonomo/perfil", { enderecoPartes: { ...partes, complemento: "" } })).corpo.endereco, "Praça da Sé, 1, Sé, São Paulo, SP");
+  for (const [campo, valor] of [["rua", ""], ["numero", ""], ["bairro", ""], ["cidade", ""], ["uf", "XX"], ["rua", "x".repeat(121)]]) assert.equal((await a.n.patch("/v1/autonomo/perfil", { enderecoPartes: { ...partes, [campo]: valor } })).status, 400, campo);
+  assert.deepEqual((await a.n.patch("/v1/autonomo/perfil", { bio: "Oi" })).corpo.enderecoPartes.rua, "Praça da Sé", "outra mudança não mexe nele");
+  assert.deepEqual((await a.n.patch("/v1/autonomo/perfil", { endereco: "Rua B, 2, Centro" })).corpo.enderecoPartes, {});
+});
+test("endereço em partes sem o CEP: o número muda, e o CEP e a distância ficam", async () => {
+  const a = await novoAutonomo({ endereco: "Rua A, 1, Centro", cep: "01001000", latitude: -23.5, longitude: -46.6 }), partes = { rua: "Rua A", numero: "2", complemento: "", bairro: "Centro", cidade: "São Paulo", uf: "SP" };
+  const { status, corpo } = await a.n.patch("/v1/autonomo/perfil", { enderecoPartes: partes });
+  assert.deepEqual([status, corpo.cep, corpo.cepLocalizado, corpo.endereco], [200, "01001-000", true, "Rua A, 2, Centro, São Paulo, SP"]);
+  assert.equal((await a.n.patch("/v1/autonomo/perfil", { endereco: "Rua B, 9, Centro" })).corpo.cep, "", "só a linha pode ser outro lugar: o CEP antigo sai");
+});
 test("perfil: só a própria pessoa, com sessão de autônomo", async () => {
   const a = await novoAutonomo(), { n: loja } = await novaEmpresa();
   for (const [m, c, b] of [["get", "/v1/autonomo/perfil"], ["patch", "/v1/autonomo/perfil", { bio: "x" }], ["get", "/v1/autonomo/agenda"], ["put", "/v1/autonomo/agenda", { dias: [] }], ["get", "/v1/autonomo/reputacao"], ["get", "/v1/autonomo/avaliacoes"], ["get", "/v1/autonomo/conquistas"], ["get", "/v1/autonomo/perfil-publico"], ["put", "/v1/conta/foto", Buffer.from("x")]]) {

@@ -20,4 +20,5 @@ export const equipeEncerrar = Router()
   .get("/:id/encerramento", equipe, validar(s.porId), catchAsync(c.equipeVer))
   .post("/:id/encerramento", equipe, idempotencia, validar(s.equipePedir), catchAsync(c.equipePedir))
   .delete("/:id/encerramento", equipe, validar(s.porId), catchAsync(c.equipeDesistir))
+  .post("/:id/encerramento/concluir", equipe, idempotencia, validar(s.porId), catchAsync(c.equipeConcluir))
   .post("/:id/devolucao", equipe, idempotencia, validar(s.devolucao), catchAsync(c.devolucao));

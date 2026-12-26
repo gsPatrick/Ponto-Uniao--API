@@ -15,4 +15,4 @@ export const trocar = { params, body: z.strictObject({ base, valor, motivo, senh
 export const previa = { params, body: z.strictObject({ base: base.optional(), valor }) };
 export const voltar = { params, body: z.strictObject({ versao: numero("Escolha a versão."), base, motivo, senha }) };
 export const inicial = { params, body: z.strictObject({ base, motivo, senha }) };
-export const historico = { query: z.object({ chave: z.enum(Object.keys(NOMES_CONTEUDO), "Este conteúdo não existe.").optional(), quem: id.optional(), de: dia.optional(), ate: dia.optional(), ...partes(20, 100) }) };
+export const historico = { query: z.object({ chave: z.enum(Object.keys(NOMES_CONTEUDO), "Este conteúdo não existe.").optional(), quem: id.optional(), de: dia.optional(), ate: dia.optional(), valores: z.enum(["sim", "nao"]).default("nao").transform((v) => v === "sim"), ...partes(20, 100) }) };

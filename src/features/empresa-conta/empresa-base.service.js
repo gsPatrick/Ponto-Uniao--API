@@ -27,17 +27,19 @@ export const comConta = { model: Conta, as: "conta", attributes: ["id", "email",
  */
 export async function empresaBase(gestor) {
   const { empresa, empresaId, unidadeId } = gestor;
-  const [unidades, gestores, relacoes, foto, bloqueio] = await Promise.all([
-    Unidade.findAll({ where: { empresaId, removidaEm: null, ...(unidadeId && { id: unidadeId }) }, order: [["criadoEm", "ASC"], ["id", "ASC"]] }),
+  const [todas, gestores, relacoes, foto, bloqueio] = await Promise.all([
+    Unidade.findAll({ where: { empresaId, ...(unidadeId && { id: unidadeId }) }, order: [["criadoEm", "ASC"], ["id", "ASC"]] }),
     Gestor.findAll({ where: { empresaId, removidoEm: null }, include: comConta, order: [["criadoEm", "ASC"], ["id", "ASC"]] }),
     Relacao.findAll({ where: { empresaId, tipo: ["favorito", "bloqueado"] }, order: [["criadoEm", "ASC"]] }),
     camposDaFoto({ empresaId }),
     empresa.situacao === "bloqueada" ? textoBloqueio(empresa) : null,
   ]);
+  const unidades = todas.filter((u) => !u.removidaEm);
   const ids = (tipo) => relacoes.filter((r) => r.tipo === tipo).map((r) => r.contaId);
   return {
     quem: gestor.id, ...verDados(empresa), ...(bloqueio && { contaBloqueio: bloqueio }), ...foto, ...verCobranca(empresa, gestor),
-    unidades: unidades.map(verUnidade), gestores: gestores.filter((g) => !unidadeId || !g.unidadeId || g.unidadeId === unidadeId).map(verGestor),
+    // Só para dizer o nome: missão, extrato e fatura antigos ainda apontam para a unidade que saiu.
+    unidades: unidades.map(verUnidade), unidadesAntigas: todas.filter((u) => u.removidaEm).map((u) => ({ id: u.id, nome: u.nome })), gestores: gestores.filter((g) => !unidadeId || !g.unidadeId || g.unidadeId === unidadeId).map(verGestor),
     favorites: ids("favorito"), blocked: ids("bloqueado"),
   };
 }

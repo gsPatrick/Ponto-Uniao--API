@@ -1,5 +1,6 @@
 /** A equipe cancela reservas futuras de uma pessoa. O motivo fica só na auditoria: nem a pessoa nem a loja o recebem. */
 import { Op } from "sequelize";
+import { funcao } from "../../config/funcoes.js";
 import { Auditoria, Empresa, Missao, Participacao, Unidade } from "../../models/index.js";
 import { log } from "../../utils/log.js";
 import { agora } from "../../utils/relogio.js";
@@ -26,7 +27,7 @@ export async function reservasFuturas(contaId, transaction) {
     where: { contaId, situacao: FUTURAS }, transaction, order: [[{ model: Missao, as: "missao" }, "inicioEm", "ASC"], ["id", "ASC"]],
     include: { model: Missao, as: "missao", required: true, where: { canceladaEm: null, inicioEm: { [Op.gt]: agora() } }, include: [{ model: Empresa, as: "empresa" }, { model: Unidade, as: "unidade" }] },
   });
-  return linhas.map(({ id, situacao, missao: m }) => ({ id, status: situacao, mission: m.id, role: m.funcao, date: m.dia, time: horario(m), place: m.empresa.nome, unit: m.unidade.nome, startsAt: m.inicioEm.toISOString() }));
+  return linhas.map(({ id, situacao, missao: m }) => ({ id, status: situacao, mission: m.id, role: m.funcao, date: m.dia, time: horario(m), name: funcao(m.funcao)?.nome ?? m.funcao, start: m.inicioMin / 60, hours: m.duracaoMin / 60, place: m.empresa.nome, unit: m.unidade.nome, startsAt: m.inicioEm.toISOString() }));
 }
 function porQueNao(m, p) {
   if (p.situacao === "perdeu" && p.antes === EQUIPE) return "ja-cancelada";

@@ -14,7 +14,7 @@ import { missaoEscrita } from "../participacao/missao-textos.service.js";
 import { comMissao, fechar, mudar } from "../participacao/participacao.service.js";
 
 const EQUIPE = "Ponto União";
-const JA = () => naoPermitido("ja-decidido", "Este caso não está esperando decisão.");
+const JA = () => naoPermitido("ja-decidido", "Este caso já foi decidido.");
 
 /** Trava a missão, confere que o caso ainda espera e registra quem decidiu. */
 async function decidir(equipe, participacaoId, acao, { decisao, motivo }, ip, fn) {

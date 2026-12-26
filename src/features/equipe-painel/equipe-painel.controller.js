@@ -4,7 +4,7 @@ import { abrirFotoParaEquipe } from "../fotos/foto-abrir.service.js";
 import { mostrarFoto } from "../fotos/fotos.controller.js";
 import { filas, tarefasComFalha } from "./filas.service.js";
 import { numeros } from "./numeros.service.js";
-import { registro } from "./registro.service.js";
+import { quemFez, registro } from "./registro.service.js";
 import { conteudoAgora } from "../conteudo/conteudos-ler.service.js";
 import { NOTA_MIN, RECUSAS } from "../../config/conteudo/recusas.js";
 
@@ -20,4 +20,5 @@ export const verFilas = async (req, res) => res.json({ filas: await filas() });
 export const verRecusas = async (req, res) => res.json({ itens: RECUSAS.filter((r) => r.ligado).map(({ ligado: _, ...r }) => r), notaMin: NOTA_MIN });
 /** Os ligados, na ordem do painel. O `nome` é o que a pessoa ou a empresa lê. */
 export const verMotivos = async (req, res) => res.json(Object.fromEntries(Object.entries((await conteudoAgora("motivosDaEquipe")).valor).map(([k, l]) => [k, l.filter((m) => m.ligado).map(({ id, nome }) => ({ id, nome }))])));
+export const verQuemFez = async (req, res) => res.json(await quemFez());
 export const verRegistro = async (req, res) => res.json(await registro(req.valido.query));

@@ -21,6 +21,7 @@ const receber = (req, res, next) => ler(req, res, (e) => {
 });
 const pessoa = [autenticar("autonomo"), contaAtiva, autonomo];
 const loja = [autenticar("gestor"), contaAtiva, gestor, empresaAtiva];
+const equipe = [autenticar("equipe"), contaAtiva];
 const envio = [limite("foto", 40, 900), receber, idempotencia, validar(s.trocar), catchAsync(c.trocar)];
 const ajuste = [idempotencia, validar(s.ajustar), catchAsync(c.ajustar)];
 
@@ -34,3 +35,10 @@ export default Router()
   .get("/fotos/autonomo/:id/:tamanho", pessoa, validar(s.abrir), catchAsync(c.abrir))
   .get("/fotos/empresa/:id/:tamanho", loja, validar(s.abrir), catchAsync(c.abrir))
   .get("/fotos/convite/:token/:tamanho", limite("foto-convite", 60, 900), validar(s.doConvite), catchAsync(c.abrirDoConvite));
+/** Quem usa o painel: o e-mail, o nome e a própria foto. Só a equipe vê. */
+export const equipeEu = Router()
+  .get("/eu", equipe, catchAsync(c.euDaEquipe))
+  .put("/eu/foto", equipe, envio)
+  .patch("/eu/foto", equipe, ajuste)
+  .delete("/eu/foto", equipe, idempotencia, catchAsync(c.remover))
+  .get("/eu/foto/:id", equipe, validar(s.porId), catchAsync(c.abrirMinha));

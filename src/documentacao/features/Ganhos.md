@@ -22,9 +22,9 @@ Endereço: `/api/v1/autonomo`. Só conta de autônomo. A conta desativada lê tu
 
 A pessoa escolhe missões inteiras. A taxa é uma porcentagem (`TAXA_ANTECIPACAO_PCT`, 2 no início), arredondada **uma vez** sobre o total, em centavos. O prazo é o próximo dia útil (`ANTECIPACAO_DIAS_UTEIS`), às 22h (`ANTECIPACAO_ATE_H`), pulando fim de semana e feriado nacional. O Pix guarda versão da regra, porcentagem, taxa e prazo do pedido, e nunca é refeito.
 
-A prévia devolve `total`, `pct`, `fee`, `net`, `ate`, `pix` e `next`. Mande o que a pessoa viu no pedido, em `visto: { fee, ate }`: se a regra mudou no meio, a resposta é 409 `regra-mudou`, com `novos`, e nada é gravado. Mostre os valores novos e peça a confirmação de novo.
+A prévia devolve `total`, `pct`, `fee`, `net`, `ate`, `pix` e `next`. O prazo vem também em `until`, igual a `ate`, na prévia e em cada Pix antecipado. Mande o que a pessoa viu no pedido, em `visto: { fee, ate }`: se a regra mudou no meio, a resposta é 409 `regra-mudou`, com `novos`, e nada é gravado. Mostre os valores novos e peça a confirmação de novo.
 
-`next` traz `date`, `total` e `later: [{ date, total }]`, porque depois de uma troca do dia pode haver valores em dias diferentes. Cada item traz `repasse`.
+`next` traz `date`, `total` e `later: [{ date, total }]`, porque depois de uma troca do dia pode haver valores em dias diferentes. Cada item traz `repasse`, o dia gravado, e `due`, o dia em que cai: é `repasse`, ou hoje, se ele já passou.
 
 ## Rotas
 

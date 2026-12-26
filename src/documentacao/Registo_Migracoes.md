@@ -64,3 +64,8 @@
 | `141-lacunas-do-painel` | `cancelada_motivo` em `missoes`, `cidade` e `uf` em `posicoes_cep`, o índice `auditoria_decisoes` e a chave `motivosDaEquipe`. Desfazer não tira a chave: o código antigo a ignora |
 | `142-motivos-do-cancelamento` | A lista `cancelamento` em `motivos`. O que a equipe já trocou nas outras listas continua valendo. Desfazer não tira a lista |
 | `143-imagem-do-seguro` | `imagem` no conteúdo `seguro`, vazia. O que a equipe já trocou continua valendo. Desfazer não tira o campo |
+| `154-endereco-em-partes` | `endereco_partes` em `autonomos`: rua, número, complemento, bairro, cidade e estado. `endereco` continua, como linha pronta. Desfazer tira a coluna |
+| `155-envio-do-convite` | `convite_envio` em `gestores`: quantas vezes o convite foi enviado, para refazer o endereço sem guardar o segredo. Desfazer tira a coluna |
+| `160-taxa-que-voltou` | `taxa_voltou_centavos` em `repasses`: a taxa da antecipação que voltou com a parte devolvida pelo banco. Desfazer tira a coluna |
+| `161-missoes-do-envio` | `itens_enviados` em `repasses`: as missões do Pix como saíram, guardadas quando uma parte volta. Desfazer tira a coluna |
+| `165-tamanhos-da-camiseta` | `tamanhos` no conteúdo `camiseta`: a lista que a equipe troca em Sistema. O que a equipe já trocou continua valendo. Desfazer não tira o campo |

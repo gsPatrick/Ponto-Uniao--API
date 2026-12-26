@@ -18,4 +18,5 @@ export const equipeVer = async (req, res) => {
 };
 export const equipePedir = async (req, res) => res.json(await s.pedirComoEquipe(req.conta, req.valido.params.id, req.valido.body, req.ip));
 export const equipeDesistir = async (req, res) => res.json(await s.desistir(req.valido.params.id, req.conta.id, req.ip));
+export const equipeConcluir = async (req, res) => res.json(await s.concluirComoEquipe(req.conta, req.valido.params.id, req.ip));
 export const devolucao = async (req, res) => res.json(await s.registrarDevolucao(req.conta, req.valido.params.id, req.valido.body, req.ip));

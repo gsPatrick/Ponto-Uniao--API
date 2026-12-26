@@ -159,7 +159,7 @@ test("empresa vazia: listas, planilha e números", async () => {
   assert.deepEqual(ok(await n.get(BASE)), { itens: [], proximo: null, total: 0, numeros: { seats: 0, taken: 0, value: 0 }, conferir: 0, meses: [] });
   assert.equal(String(ok(await n.get("/v1/empresa/missoes.csv"))).split("\r\n").length, 1);
   assert.deepEqual(ok(await n.get("/v1/empresa/pessoas?tipo=vieram")), { itens: [], proximo: null, total: 0 });
-  assert.deepEqual(await numerosDaEmpresa({ empresaId: empresa.id }), { seats: 0, taken: 0, people: 0, hours: 0, rating: "–", gastoMes: { done: 0, booked: 0 } });
+  assert.deepEqual(await numerosDaEmpresa({ empresaId: empresa.id }), { seats: 0, taken: 0, people: 0, hours: 0, rating: "–", missoes: 0, abertas: 0, gastoMes: { done: 0, booked: 0 }, registros: { horarios: 0, avaliacoes: 0, publicadas: 0 } });
 });
 test("volume: 600 missões, páginas sem repetir e sem uma consulta por missão", async () => {
   const { n, empresa, unidades: [u] } = await novaEmpresa(); const gente = []; for (let i = 0; i < 5; i++) gente.push((await novoAutonomo()).conta);

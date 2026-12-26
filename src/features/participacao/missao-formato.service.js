@@ -42,7 +42,7 @@ export function paraAutonomo(m, contaId, { km = null } = {}) {
   const gente = ocupam(m);
   const perdida = !gente.some((p) => p.contaId === contaId) && m.participacoes.findLast((p) => p.contaId === contaId && perdeuLugar(p));
   return {
-    ...comum(m), company: "outra", companyId: m.empresaId, unit: m.unidade.nome, unitId: m.unidadeId, km, opensOn: abre(m), rules: regrasDaMissao(regrasDe(m.regraVersao, m.funcao)),
+    ...comum(m), company: "outra", companyId: m.empresaId, unit: m.unidade.nome, unitId: m.unidadeId, km, opensOn: abre(m), ruleVersion: m.regraVersao, rules: regrasDaMissao(regrasDe(m.regraVersao, m.funcao)),
     people: gente.map((p, i) => (p.contaId === contaId ? { ...pessoa(m, p, "voce", p.autonomo.nome), ruleVersion: p.regraVersao, rules: regrasDaReserva(regrasDe(p.regraVersao, m.funcao)) } : { id: `x${i}`, name: "", status: "reservada", hoursOk: false, rating: 0 })),
     lost: perdida ? ["voce"] : [], ...(perdida && { lostRules: regrasDaReserva(regrasDe(perdida.regraVersao, m.funcao)) }),
   };
@@ -53,7 +53,8 @@ export const desfazerAte = (m, p) => (p.situacao === "falta" && p.faltaEm ? new 
 export function paraEmpresa(m) {
   return {
     ...comum(m), company: "modelo", unit: m.unidadeId, unitId: m.unidadeId, km: 0, code: decifrarTexto(m.codigoCifrado),
-    people: ocupam(m).map((p) => ({ ...pessoa(m, p, p.contaId, p.autonomo.nome), ...(p.situacao === "falta" && { undoUntil: desfazerAte(m, p)?.toISOString() ?? null }) })), lost: m.participacoes.filter(perdeuLugar).map((p) => p.contaId),
+    people: ocupam(m).map((p) => ({ ...pessoa(m, p, p.contaId, p.autonomo.nome), ruleVersion: p.regraVersao, // a suspensão que a falta traz é a do dia da reserva
+      ...(p.situacao === "falta" && { undoUntil: desfazerAte(m, p)?.toISOString() ?? null }) })), lost: m.participacoes.filter(perdeuLugar).map((p) => p.contaId),
     by: m.publicadaPorNome, at: momentoEm(m.criadoEm, m.fuso), batch: m.lote, baseRate: reais(baseDaMissao(m)), rateKind: regrasDe(m.regraVersao, m.funcao).VALOR_HORA_TIPO, prepaid: m.pagaAntes, taxa: m.taxaPct ?? 0, ruleVersion: m.regraVersao, rules: regrasDaLoja(m), opensOn: abre(m), settled: !!(m.sobraEm || m.canceladaEm),
   };
 }

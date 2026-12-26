@@ -6,7 +6,7 @@ import { POR_CHAVE } from "../equipe-apoio/equipe-apoio.constants.js";
 import { CATALOGO, MOTIVO_MAX, MOTIVO_MIN, NOME_DE } from "./regras.constants.js";
 
 const versao = z.number("Diga de qual versão você partiu.").int().min(1);
-const receber = z.strictObject({ chave: texto(80), titular: texto(80), banco: texto(60), instrucao: texto(300) }).partial();
+const receber = z.strictObject({ chave: texto(120), titular: texto(120), banco: texto(120), instrucao: texto(300) }).partial();
 const valores = REGRAS.extend({ FUNCOES: POR_CHAVE.funcoes.optional(), RECEBER: receber.optional() }).refine((v) => Object.keys(v).length, "Mude pelo menos uma regra.");
 const dia = z.iso.date("Dia inválido.");
 export const publicar = { body: z.strictObject({ base: versao, valores, motivo: texto(MOTIVO_MAX).min(MOTIVO_MIN, "Conte o motivo da troca."), senha: z.string().min(1, "Digite a sua senha.").max(200).optional() }) };
