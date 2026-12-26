@@ -1,7 +1,7 @@
 /**
  * O que é cada campo que a equipe troca: a tela do painel se monta por aqui, em GET /v1/equipe/conteudos/campos.
  *   campo     caminho dentro do valor. `*` é cada item da lista, ou cada área
- *   tipo      linha, texto, numero, simNao, escolha, whatsapp, telefone, email, cnpj, endereco-web
+ *   tipo      linha, texto, numero, simNao, escolha, whatsapp, telefone, email, cnpj, endereco-web, imagem (o código do arquivo enviado antes)
  *   chaves    "todos" ou "empresa", ou a lista: as {chaves} que cabem no texto
  *   pede      as {chaves} que não podem sair do texto
  *   vazio     o que acontece sem ele
@@ -31,7 +31,7 @@ export const LUGARES = {
 Object.assign(LUGARES, {
   "autonomo.relato": { nome: "Relato de acidente", fonte: "config" },
   "autonomo.suspensao": { nome: "Reservas pausadas", fonte: "config" }, "autonomo.avaliacoes": { nome: "Avaliações do autônomo", fonte: "config" }, "empresa.avaliacoes": { nome: "Avaliações da empresa", fonte: "config" },
-  "autonomo.perfil": { nome: "Perfil e cadastro do autônomo", fonte: "config" }, "empresa.dados": { nome: "Dados e cadastro da empresa", fonte: "config" }, "autonomo.missao": { nome: "Missão do autônomo", fonte: "config" }, "autonomo.ganhos": { nome: "Ganhos e gastos", fonte: "config" }, "empresa.faturas": { nome: "Faturas da empresa", fonte: "config" }, "empresa.publicar": { nome: "Publicar missão", fonte: "config" }, "empresa.bloqueada": { nome: "Conta da empresa bloqueada", fonte: "config" }, "equipe.recusas": { nome: "Resposta da equipe a um documento", fonte: "recusas" },
+  "autonomo.perfil": { nome: "Perfil e cadastro do autônomo", fonte: "config" }, "empresa.dados": { nome: "Dados e cadastro da empresa", fonte: "config" }, "autonomo.missao": { nome: "Missão do autônomo", fonte: "config" }, "autonomo.ganhos": { nome: "Ganhos e gastos", fonte: "config" }, "empresa.faturas": { nome: "Faturas da empresa", fonte: "config" }, "empresa.publicar": { nome: "Publicar missão", fonte: "config" }, "empresa.missao": { nome: "Missão da empresa", fonte: "config" }, "empresa.bloqueada": { nome: "Conta da empresa bloqueada", fonte: "config" }, "equipe.motivos": { nome: "Motivos prontos da equipe", fonte: "motivos" }, "equipe.recusas": { nome: "Resposta da equipe a um documento", fonte: "recusas" },
 });
 export const GRUPOS_CONTEUDO = { contatos: "Contatos", empresa: "Empresa responsável", ajuda: "Ajuda e dúvidas", aplicativo: "Aplicativo", legal: "Textos legais", email: "E-mails", avisos: "Avisos", listas: "Listas e limites" };
 export const NOMES_CONTEUDO = {
@@ -39,7 +39,7 @@ export const NOMES_CONTEUDO = {
   contatos: ["contatos", "Contatos do suporte"], empresa: ["empresa", "Dados da empresa"], papeis: ["empresa", "Títulos e observações dos papéis"], privacidade: ["empresa", "Encarregado dos dados"], remetente: ["email", "Quem assina os e-mails"], emails: ["email", "Textos dos e-mails"], avisos: ["avisos", "Avisos: textos e por onde saem"],
   legal: ["legal", "Termos, privacidade e conta própria"], duvidas: ["ajuda", "Dúvidas"], assuntos: ["ajuda", "Assuntos do suporte"], emergencia: ["ajuda", "Telefones de emergência"], seguro: ["ajuda", "Seguro"],
   cursos: ["aplicativo", "Cursos"], dicas: ["aplicativo", "Dicas da Comunidade"], frases: ["aplicativo", "Frases do dia"], versiculos: ["aplicativo", "Versículos"], novidades: ["aplicativo", "Novidades"], camiseta: ["aplicativo", "Camiseta"],
-  motivos: ["listas", "Motivos que a pessoa escolhe"], opcoes: ["listas", "Opções do perfil e da empresa"], documentos: ["listas", "Documentos"], recusas: ["listas", "Motivos de recusa de documento"], lgpd: ["listas", "Pedidos sobre os dados"], situacoes: ["listas", "Nomes das situações de um pedido"], bloqueio: ["aplicativo", "Conta da empresa bloqueada"], limites: ["listas", "Tamanho dos textos"],
+  motivos: ["listas", "Motivos que a pessoa escolhe"], opcoes: ["listas", "Opções do perfil e da empresa"], documentos: ["listas", "Documentos"], recusas: ["listas", "Motivos de recusa de documento"], motivosDaEquipe: ["listas", "Motivos de não aprovar, bloquear e desativar"], lgpd: ["listas", "Pedidos sobre os dados"], situacoes: ["listas", "Nomes das situações de um pedido"], bloqueio: ["aplicativo", "Conta da empresa bloqueada"], limites: ["listas", "Tamanho dos textos"],
 };
 /** Trocar um destes pede a senha: com um WhatsApp trocado, o golpista fala com todos os clientes; com uma observação na fatura, manda pagar em outra conta. */
 export const PEDEM_SENHA = ["contatos", "empresa", "papeis", "privacidade", "remetente"];
@@ -93,6 +93,7 @@ export const CAMPOS = {
     c("valendo", "O seguro está valendo", "simNao", null, { ajuda: "Ligue só com um seguro contratado.", onde: ["autonomo.seguro"] }), c("aviso", "Aviso do alto", "linha", 200, { vazio: SOME, onde: ["autonomo.seguro"] }),
     c("cobre.*", "O que cobre", "linha", 200, cheio(["autonomo.seguro"], { chaves: "todos" })), c("naoCobre.*", "O que não cobre", "linha", 200, cheio(["autonomo.seguro"])), c("passos.*", "O que fazer", "linha", 200, cheio(["autonomo.seguro"])),
     c("passoEmpresa", "O que fazer, para a empresa", "linha", 200, cheio(["empresa.ajuda"])), c("dados.*.0", "Dado do seguro: nome", "linha", 40, cheio(["autonomo.seguro"])), c("dados.*.1", "Dado do seguro: valor", "linha", 160, cheio(["autonomo.seguro"])), c("nota", "Observação do fim", "texto", 300, { vazio: SOME, onde: ["autonomo.seguro"] }),
+    c("imagem", "Imagem do seguro", "imagem", null, { ajuda: "JPG, PNG ou WEBP, até 5 MB.", vazio: "A imagem some.", onde: ["autonomo.seguro"] }),
   ],
   cursos: [c("*.name", "Nome do curso", "linha", 60, cheio(["autonomo.aprender"])), c("*.minutes", "Minutos", "numero", 120, cheio(["autonomo.aprender"])), c("*.points.*", "Lição", "texto", 300, cheio(["autonomo.aprender"]))],
   dicas: [c("*.about", "Assunto", "escolha", 20, cheio(["autonomo.comunidade"], { opcoes: SUBJECTS.map(([id]) => id).filter((id) => id !== "todas") })), c("*.title", "Título", "linha", 60, cheio(["autonomo.comunidade"])), c("*.text", "Dica", "texto", 280, cheio(["autonomo.comunidade"]))],
@@ -111,12 +112,15 @@ export const CAMPOS = {
   ],
   situacoes: Object.entries({ enviado: "Pedido enviado", atendimento: "Pedido em atendimento", respondido: "Pedido respondido", encerrado: "Pedido encerrado" }).map(([id, nome]) => c(id, nome, "linha", 40, cheio(AJUDAS, { neutro: true }))),
   motivos: [...lista("acertoDeHoras", "Motivo do acerto de horas", ["autonomo.missao"]), ...lista("entradaNegada", "Motivo da entrada negada", ["autonomo.missao"]), ...lista("ganho", "Autônomo contesta um valor", ["autonomo.ganhos"]), ...lista("fatura", "Empresa contesta a fatura", ["empresa.faturas"]),
-    ...lista("falta", "Motivo da falta", ["autonomo.suspensao"]), ...lista("nota", "Autônomo contesta a nota", ["autonomo.avaliacoes"]), ...lista("notaDaLoja", "Empresa contesta a nota", ["empresa.avaliacoes"])],
+    ...lista("falta", "Motivo da falta", ["autonomo.suspensao"]), ...lista("nota", "Autônomo contesta a nota", ["autonomo.avaliacoes"]), ...lista("notaDaLoja", "Empresa contesta a nota", ["empresa.avaliacoes"]), ...lista("cancelamento", "Motivo de a empresa cancelar a missão", ["empresa.missao"])],
   opcoes: [...lista("gastos", "Tipo de gasto", ["autonomo.ganhos"]), ...lista("oferece", "O que a loja oferece", ["autonomo.missao", "empresa.publicar"]),
     ...lista("segmentos", "Tipo de negócio", ["empresa.dados"]), ...lista("transporte", "Como a pessoa vai", ["autonomo.perfil"]), ...lista("experiencias", "Experiência", ["autonomo.perfil"])],
   documentos: [...documento("autonomo", "Documento do autônomo"), ...documento("empresa", "Documento da empresa")],
   recusas: lista("itens", "Motivo da recusa", ["equipe.recusas"], [
     c("itens.*.grupo", "Tipo da recusa", "escolha", 10, cheio(["equipe.recusas"], { opcoes: ["envio", "fraude"], ajuda: "envio: o arquivo não serviu. fraude: abre um alerta. Depois de criado, não muda." })), c("itens.*.texto", "O que a pessoa lê", "texto", 200, cheio(["equipe.recusas"], { neutro: true }))]),
+  // A decisão pede motivo de 10 letras, e o nome vai como motivo.
+  motivosDaEquipe: [...lista("cadastro", "Motivo de não aprovar o cadastro", ["equipe.motivos"]), ...lista("desativarAutonomo", "Motivo de desativar um autônomo", ["equipe.motivos"]),
+    ...lista("desativarEmpresa", "Motivo de desativar uma empresa", ["equipe.motivos"]), ...lista("bloquearEmpresa", "Motivo de bloquear uma empresa", ["equipe.motivos"])].map((x) => (x.tipo === "linha" ? { ...x, min: 10 } : x)),
   lgpd: lista("pedidos", "Pedido", ["app.dados"], [c("pedidos.*.texto", "Frase do cartão", "linha", 160, { vazio: "O pedido aparece só na folha.", neutro: true, onde: ["app.dados"] })]),
   limites: Object.entries(FAIXA_DO_LIMITE).map(([id, [nome, , min, max]]) => c(id, nome, "numero", max, { min, obrigatorio: true, ajuda: `De ${min} a ${max}.`, onde: [ONDE_LIMITE[id]] })),
 };

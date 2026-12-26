@@ -50,5 +50,6 @@ A política promete guardar os registros de acesso por pelo menos 6 meses. Ao ex
 - `referencia` é embaralhada com `CHAVE_BUSCA`: nem o id da conta fica na tabela. Trocar essa chave faz perder a ligação.
 - Só a equipe vê, em `POST /equipe/registros-de-acesso`, com motivo. A consulta fica na auditoria como `acesso.ver-registros`.
 - O prazo é a regra `GUARDA_ACESSO_MESES`. O mínimo de 6 está no código e no banco, porque é o piso da lei: o painel só aumenta.
+- `GET /equipe/registros-de-acesso` lista as contas excluídas que ainda têm registro no prazo: só código, tipo, dia da exclusão e até quando. Não guarda nada para isso: refaz a referência de cada conta excluída e compara. Abrir fica na auditoria como `acesso.ver-excluidas`.
 - Cada registro guarda o prazo do dia da exclusão (`guarda_meses`). Aumentar a regra não alcança quem já saiu.
 - A tarefa `limpeza` apaga em lotes.

@@ -4,6 +4,7 @@ import { naoPermitido } from "../../utils/app-error.js";
 import { agora } from "../../utils/relogio.js";
 import { exigirEmpresaVerificada } from "../alertas/alertas.service.js";
 import { avisar } from "../avisos/avisar.service.js";
+import { nomeDoMotivo } from "../conteudo/listas.service.js";
 import { exigirProcuracao } from "../documentos/procuracao.service.js";
 import { avisarQueAbriu } from "../missoes/vaga-aberta.service.js";
 import { missaoEscrita } from "../participacao/missao-textos.service.js";
@@ -35,12 +36,14 @@ export const editarMissao = (gestor, id, { seats, notes }, ip) => naMissao(gesto
 
 /** O lugar de quem faltou ou foi barrado já voltou para o saldo: não volta duas vezes. */
 const jaDevolvido = (p) => p.situacao === "falta" || p.negada?.stage === "certa";
-export const cancelarMissao = (gestor, id, ip) => naMissao(gestor, id, async (missao, transaction) => {
+/** `motivo`: um da lista `motivos.cancelamento`, pelo id ou pelo nome, ou o que a empresa escreveu em "Outro". É opcional e só a equipe lê: quem reservou recebe o aviso de sempre. */
+export const cancelarMissao = (gestor, id, { motivo: pedido = "" } = {}, ip) => naMissao(gestor, id, async (missao, transaction) => {
   antesDeComecar(missao);
   const equipe = dentro(missao);
   if (equipe.some((p) => p.entradaEm)) throw naoPermitido("ja-comecou", "Já tem gente na loja para esta missão. Agora não dá para cancelar.");
+  const motivo = pedido && await nomeDoMotivo("cancelamento", pedido, transaction);
   await devolver(missao, (missao.vagas - equipe.filter(jaDevolvido).length) * porPessoa(missao), "Missão cancelada", { chave: `cancelada:${id}`, por: gestor.nome }, transaction);
-  await missao.update({ canceladaEm: agora() }, { transaction });
-  await Auditoria.create({ contaId: gestor.contaId, acao: "missao.cancelar", alvo: id, detalhe: { reservas: equipe.length }, ip }, { transaction });
+  await missao.update({ canceladaEm: agora(), canceladaMotivo: motivo }, { transaction });
+  await Auditoria.create({ contaId: gestor.contaId, acao: "missao.cancelar", alvo: id, detalhe: { reservas: equipe.length, ...(motivo && { motivo }) }, ip }, { transaction });
   for (const p of equipe) await avisar({ conta: p.contaId, modelo: "missao-cancelada", dados: { missao: missaoEscrita(missao) }, missao: id, chave: `cancelada:${p.id}` }, transaction);
 });

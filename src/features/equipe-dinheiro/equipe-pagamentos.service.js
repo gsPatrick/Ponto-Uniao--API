@@ -64,6 +64,7 @@ export async function reenviar(equipe, id, ip) {
   const { items, ...p } = pixTela(await repasse.reload(), []);
   return { ...p, alerta: await alertaDoPix(id) };
 }
+/** Sem empresa, todas. A página e a planilha leem daqui. */
 export async function faturas({ situacao, empresa, limite, cursor }) {
   const hoje = diaEm(agora());
   const where = { ...(empresa && { empresaId: empresa }), ...{ aberta: { situacao: "aberta" }, vencida: { situacao: "aberta", vencimento: { [Op.lt]: hoje } }, paga: { situacao: "paga" }, todas: {} }[situacao] };

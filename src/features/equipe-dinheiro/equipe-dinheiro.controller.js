@@ -2,12 +2,14 @@ import { enviarPlanilha } from "../../utils/planilha.js";
 import { assumir as assumirPix, soltarChave } from "../pagamentos/saida-equipe.service.js";
 import { marcarPixDevolvido, marcarPixFeito } from "../pagamentos/pix-manual.service.js";
 import { listarSaldosBaixos } from "../saldo/saldo-baixo.service.js";
+import { listarSaldos } from "../saldo/saldo-geral.service.js";
 import * as recarga from "../saldo/recarga-conferir.service.js";
 import { adicionarSaldo as adicionar, corrigirSaldo as corrigir } from "../saldo/saldo-equipe.service.js";
 import { caixa, ganho } from "./equipe-caixa.service.js";
 import * as c from "./equipe-contestacoes.service.js";
 import { movimentosDaEmpresa } from "./equipe-movimentos.service.js";
 import * as p from "./equipe-pagamentos.service.js";
+import * as csv from "./equipe-planilhas.service.js";
 import * as x from "./equipe-repasses.service.js";
 import * as r from "./equipe-retidos.service.js";
 import { comPrazo } from "../equipe-painel/prazo-da-fila.service.js";
@@ -17,6 +19,9 @@ const acao = (fn) => async (req, res) => res.json(await fn(req.conta, req.valido
 
 export const verCaixa = async (req, res) => res.json(await caixa());
 export const verGanho = lista(ganho);
+export const saldos = lista(listarSaldos);
+const baixar = (nome, fn) => async (req, res) => enviarPlanilha(res, `ponto-uniao-${nome}.csv`, await fn(req.conta, req.valido.query, req.ip));
+export const [recargasCsv, saldosCsv, faturasCsv, ganhoCsv] = [baixar("recargas", csv.recargasCsv), baixar("saldos", csv.saldosCsv), baixar("faturas", csv.faturasCsv), baixar("ganho", csv.ganhoCsv)];
 export const saldosBaixos = lista(listarSaldosBaixos);
 export const movimentos = async (req, res) => res.json(await movimentosDaEmpresa(req.valido.params.id, req.valido.query));
 export const repasses = lista(x.listar, ["pixComFalha"], (i) => i.situacao === "falhou");

@@ -37,10 +37,11 @@ export async function contarSemCheckin() {
 const GENTE = `CROSS JOIN LATERAL (SELECT count(*) FILTER (WHERE ${DENTRO})::int AS gente, count(*) FILTER (WHERE ${FEITA})::int AS feitas, count(*) FILTER (WHERE p.situacao = 'falta')::int AS faltas, coalesce(sum(${GANHO}) FILTER (WHERE ${FEITA}), 0)::bigint AS ganho
   FROM participacoes p WHERE p.missao_id = m.id) g`;
 
-export async function listarMissoes({ quando, empresa, funcao: role, de, ate, comVaga, semCheckin, busca, limite, cursor }) {
-  const onde = [QUANDO[quando], empresa && "m.empresa_id = :empresa", role && "m.funcao = :role", de && "m.dia >= :de", ate && "m.dia <= :ate", comVaga && "m.cancelada_em IS NULL AND m.inicio_em > :agora AND m.vagas > g.gente",
+/** `conta`: as missões em que a pessoa está ou esteve, inclusive as que faltou ou de que saiu. */
+export async function listarMissoes({ quando, conta, empresa, funcao: role, de, ate, comVaga, semCheckin, busca, limite, cursor }) {
+  const onde = [QUANDO[quando], conta && "EXISTS (SELECT 1 FROM participacoes p WHERE p.missao_id = m.id AND p.conta_id = :conta)", empresa && "m.empresa_id = :empresa", role && "m.funcao = :role", de && "m.dia >= :de", ate && "m.dia <= :ate", comVaga && "m.cancelada_em IS NULL AND m.inicio_em > :agora AND m.vagas > g.gente",
     semCheckin && `EXISTS (SELECT 1 FROM participacoes p WHERE p.missao_id = m.id AND ${ATRASADA})`].filter(Boolean);
-  const valores = { empresa, role, de, ate, agora: agora(), limite, cursor };
+  const valores = { conta, empresa, role, de, ate, agora: agora(), limite, cursor };
   palavras(busca).forEach((palavra, i) => {
     valores[`p${i}`] = contem(palavra);
     onde.push(`(${semAcentoSql("e.nome")} LIKE :p${i} OR ${semAcentoSql("u.nome")} LIKE :p${i} OR EXISTS (SELECT 1 FROM participacoes p JOIN autonomos a ON a.conta_id = p.conta_id WHERE p.missao_id = m.id AND ${semAcentoSql("a.nome")} LIKE :p${i}))`);
@@ -58,12 +59,18 @@ export async function listarMissoes({ quando, empresa, funcao: role, de, ate, co
     reservadas: l.gente, feitas: l.feitas, faltas: l.faltas, ...presenca.get(l.id), valor: reais(l.ganho), prepaid: l.paga_antes, empresa: { id: l.empresa_id, nome: l.empresa }, unidade: { id: l.unidade_id, nome: l.unidade },
   })), total, { limite, cursor });
 }
+/** Quem cancelou e por quê. `motivo` vazio: a empresa não disse, ou foi antes de a API perguntar. */
+async function cancelamentoDe(m) {
+  if (!m.canceladaEm) return null;
+  const [a] = await sequelize.query("SELECT g.nome FROM auditoria a LEFT JOIN gestores g ON g.conta_id = a.conta_id AND g.empresa_id = :empresa WHERE a.alvo = :id AND a.acao = 'missao.cancelar' ORDER BY a.em DESC LIMIT 1", { replacements: { id: m.id, empresa: m.empresaId }, type: QueryTypes.SELECT });
+  return { em: m.canceladaEm, por: a?.nome ?? "", motivo: m.canceladaMotivo };
+}
 /** Mostra quem trabalhou: fica registrado. O código da entrada não sai daqui. */
 export async function verMissao(equipe, id, ip) {
   const m = await Missao.findByPk(id, { include: COM_GENTE });
   if (!m) throw naoExiste("Não encontramos esta missão.");
   await Auditoria.create({ contaId: equipe.id, acao: "missao.abrir", alvo: id, ip });
   const { code, ...missao } = paraEmpresa(m);
-  return { ...missao, state: situacaoDe({ cancelada_em: m.canceladaEm, inicio_em: m.inicioEm, fim_em: m.fimEm }), empresa: { id: m.empresaId, nome: m.empresa.nome }, unidade: { id: m.unidadeId, nome: m.unidade.nome },
+  return { ...missao, cancelamento: await cancelamentoDe(m), state: situacaoDe({ cancelada_em: m.canceladaEm, inicio_em: m.inicioEm, fim_em: m.fimEm }), empresa: { id: m.empresaId, nome: m.empresa.nome }, unidade: { id: m.unidadeId, nome: m.unidade.nome },
     casos: m.participacoes.map((p) => ({ id: p.id, person: p.contaId, status: p.situacao })) };
 }

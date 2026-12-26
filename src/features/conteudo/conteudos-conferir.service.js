@@ -5,6 +5,7 @@ import { invalido, naoPermitido } from "../../utils/app-error.js";
 import { acusa, limparTudo, pontas, taxaEscrita, temCodigo, temSegredo } from "../../utils/conteudo-texto.js";
 import { chavesErradas } from "../equipe-apoio/chaves-do-texto.js";
 import { POR_CHAVE } from "../equipe-apoio/equipe-apoio.constants.js";
+import { prenderImagem } from "../seguro/seguro-imagem.service.js";
 import { regrasAgora } from "../regras/regras.service.js";
 import { taxasDaEmpresa } from "../regras/taxas.service.js";
 import { conteudoAgora } from "./conteudos-ler.service.js";
@@ -55,6 +56,7 @@ export const comOsDeAgora = (chave, valor, agora) => (LISTAS.includes(chave) ? O
 export async function conferirEntreChaves(chave, valor, transaction) {
   const de = async (outra) => (outra === chave ? valor : (await conteudoAgora(outra, transaction)).valor);
   if (LISTAS.includes(chave)) await conferirLista(chave, valor, transaction);
+  if (chave === "seguro") await prenderImagem(valor.imagem, transaction);
   if (chave === "cursos") {
     const { valores } = await regrasAgora(transaction), preso = valores.FUNCOES.find((f) => f.curso && !valor.some((c) => c.id === f.id));
     if (preso) throw naoPermitido("em-uso", `A função ${preso.nome} depende de um curso que não está na lista. Mantenha o curso "${preso.id}".`);

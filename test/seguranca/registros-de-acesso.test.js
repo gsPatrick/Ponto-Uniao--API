@@ -4,7 +4,8 @@ import { after, before, beforeEach, test } from "node:test";
 import { apagarVencidos, referenciaDe, trocarSessoesPorRegistros } from "../../src/features/registros-acesso/registros-acesso.service.js";
 import { limpar as limpeza } from "../../src/features/tarefas/limpeza.service.js";
 import { guardarSenha } from "../../src/utils/cripto.js";
-import { agora } from "../../src/utils/relogio.js";
+import { adiantar, agora } from "../../src/utils/relogio.js";
+import { diaEm } from "../../src/utils/tempo.js";
 import { descer, limpar, modelos as M, novaEmpresa, novaEquipe, novoAutonomo, novoGestor, SENHA, subir } from "../apoio/index.js";
 
 before(subir); after(descer); beforeEach(limpar);
@@ -27,6 +28,20 @@ test("só a equipe consulta, com motivo, e a consulta fica na auditoria mesmo se
   const { corpo } = await eq.n.post(URL, { conta: p.conta.id, motivo: MOTIVO }); assert.deepEqual([corpo.guardaMeses, corpo.itens.length, Object.keys(corpo.itens[0]).toSorted()], [6, 1, ["entrouEm", "ip", "ultimoAcesso"]]);
   assert.deepEqual((await eq.n.post(URL, { conta: outra.conta.id, motivo: MOTIVO })).corpo.itens, []);
   const logs = await M.Auditoria.findAll({ where: { acao: "acesso.ver-registros" }, order: ["id"] }); assert.deepEqual(logs.map((l) => [l.contaId, l.alvo, l.detalhe]), [[eq.conta.id, p.conta.id, { motivo: MOTIVO, quantos: 1 }], [eq.conta.id, outra.conta.id, { motivo: MOTIVO, quantos: 0 }]]);
+});
+test("contas excluídas: autônomo e gestor, só código, tipo e dias; passado o prazo saem, e abrir fica na auditoria", async () => {
+  const eq = await novaEquipe(), e = await novaEmpresa(), a = await novoAutonomo(), g = await novoGestor(e.empresa, "gerente"), fica = await novoAutonomo(), semAcesso = await novoAutonomo();
+  assert.deepEqual((await eq.n.get(URL)).corpo, { itens: [], proximo: null, total: 0 });
+  const dados = [a.conta.email, g.conta.email, a.autonomo.nome, g.gestor.nome, IP, referenciaDe(a.conta.id)]; await registro(fica.conta, agora()); await semAcesso.conta.update({ excluidaEm: agora() }); await sair(a); adiantar(1000); await sair(g);
+  for (const n of [fica.n, e.n]) assert.equal((await n.get(URL)).status, 401);
+  const { status, corpo } = await eq.n.get(URL), hoje = diaEm(agora()), ate = async (c) => { const d = new Date((await M.RegistroAcesso.findOne({ where: { referencia: referenciaDe(c.id) } })).ultimoAcesso); return (await M.sequelize.query("SELECT CAST(:d AS timestamptz) + interval '6 months' AS ate", { replacements: { d }, plain: true })).ate; };
+  assert.equal(status, 200); assert.deepEqual(corpo, { itens: [{ conta: g.conta.id, tipo: "gestor", excluidaEm: hoje, ate: diaEm(await ate(g.conta)) }, { conta: a.conta.id, tipo: "autonomo", excluidaEm: hoje, ate: diaEm(await ate(a.conta)) }], proximo: null, total: 2 });
+  for (const d of dados) assert.ok(!JSON.stringify(corpo).includes(d), d);
+  const [p1, p2] = [(await eq.n.get(`${URL}?limite=1`)).corpo, (await eq.n.get(`${URL}?limite=1&cursor=1`)).corpo]; assert.deepEqual([p1.itens[0].conta, p1.proximo, p2.itens[0].conta, p2.proximo], [g.conta.id, "1", a.conta.id, null]);
+  assert.equal((await eq.n.post(URL, { conta: p1.itens[0].conta, motivo: MOTIVO })).corpo.itens.length, 1);
+  const logs = await M.Auditoria.findAll({ where: { acao: "acesso.ver-excluidas" }, order: ["id"] }); assert.deepEqual(logs.map((l) => [l.contaId, l.detalhe]), [[0, 0], [2, 2], [1, 2], [1, 2]].map(([quantas, total]) => [eq.conta.id, { quantas, total }]));
+  // Passado o prazo, some mesmo antes da limpeza; o acesso mais novo é o que conta.
+  await M.RegistroAcesso.update({ ultimoAcesso: meses(7) }, { where: { referencia: referenciaDe(a.conta.id) } }); await registro(g.conta, meses(7)); assert.deepEqual((await eq.n.get(URL)).corpo.itens.map((i) => i.conta), [g.conta.id]);
 });
 test("a limpeza apaga depois de 6 meses, em lotes; com alerta aberto ou confirmado, espera a equipe", async () => {
   const [livre, presa] = [await novoAutonomo(), await novoAutonomo()], e = await novaEmpresa(), a = await M.Alerta.create({ contaId: presa.conta.id, origem: "documento", alvo: presa.conta.id, doc: "selfie", recusa: "suspeita", nota: "Teste do prazo de guarda.", trava: true, situacao: "aberto", abertoEm: agora() }), b = await M.Alerta.create({ contaId: (await novoGestor(e.empresa, "dono")).conta.id, empresaId: e.empresa.id, origem: "documento", alvo: e.empresa.id, doc: "contrato-social", recusa: "suspeita", nota: "Teste do prazo de guarda.", trava: false, situacao: "aberto", abertoEm: agora() });

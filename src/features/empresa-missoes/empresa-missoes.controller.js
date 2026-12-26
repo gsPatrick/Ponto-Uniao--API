@@ -20,7 +20,7 @@ export const dias = async (req, res) => res.json(await diasComMissao(req.gestor,
 export const ver = (req, res) => responder(res, verMissao(req.gestor, req.valido.params.id));
 export const codigo = async (req, res) => res.json(await verCodigo(req.gestor, req.valido.params.id));
 export const editar = (req, res) => responder(res, editarMissao(req.gestor, req.valido.params.id, req.valido.body, req.ip));
-export const cancelar = (req, res) => responder(res, cancelarMissao(req.gestor, req.valido.params.id, req.ip));
+export const cancelar = (req, res) => responder(res, cancelarMissao(req.gestor, req.valido.params.id, req.valido.body, req.ip));
 
 export const confirmarVarias = (req, res) => responder(res, horas.confirmarVarias(req.gestor, req.valido.params.id, req.valido.body.pessoas, req.feito));
 export const confirmar = (req, res) => responder(res, horas.confirmarHoras(req.gestor, req.valido.params, req.feito));

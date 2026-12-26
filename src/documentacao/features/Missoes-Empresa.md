@@ -22,7 +22,7 @@ Quem cuida de uma unidade só alcança a dela. Recurso de outra empresa ou unida
 | `GET /:id` | Detalhe |
 | `GET /:id/codigo` | O código, que também é o conteúdo do QR Code |
 | `PATCH /:id` | `seats` e `notes`, antes de começar. Preço, taxa e limite de lugares são os da missão, não os de hoje |
-| `DELETE /:id` | Cancela. A missão fica guardada |
+| `DELETE /:id` | Cancela. A missão fica guardada. `{ "motivo": "..." }` é opcional, até 200 letras: um de `motivos.cancelamento` do `/v1/config`, ou o texto de "Outro". Fica guardado como texto, com o nome do dia. Só a equipe lê |
 
 ```json
 { "roleId": "caixa", "unit": "id-da-unidade", "days": ["2026-12-28"], "start": 14, "hours": 4, "seats": 2, "bonus": 10, "notes": "", "perks": ["lanche"], "needs": { "rating": 4.5, "trainings": ["caixa"], "seal": "" } }

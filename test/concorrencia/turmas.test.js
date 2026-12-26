@@ -24,7 +24,7 @@ test("entrar enquanto a equipe cancela: ou não entra, ou entra e recebe o aviso
 });
 test("marcar a conclusão enquanto a carteira é recusada: a função fica aberta pelo curso, sem travar", async () => {
   const [eq, a] = [await novaEquipe(), await novoAutonomo()], t = await novaTurma(eq); await a.n.post(LUGAR(t.id)); await mandarCarteira(a, ["caixa"]); adiantar(4 * 864e5);
-  await Promise.all([marcarTurma(eq.conta, t.id, { contas: [a.conta.id], marca: "concluiu" }), decidirCarteira(eq.conta, (await M.Carteira.findOne()).id, { decisao: "recusar", recusa: "ilegivel" })]);
+  await Promise.all([marcarTurma(eq.conta, t.id, { marcas: [{ conta: a.conta.id, marca: "concluiu" }] }), decidirCarteira(eq.conta, (await M.Carteira.findOne()).id, { decisao: "recusar", recusa: "ilegivel" })]);
   assert.deepEqual((await M.CursoFeito.findAll({ raw: true })).map((x) => [x.curso, x.origem]), [["caixa", "turma"]]);
 });
 test("entrar na turma e reservar missão no mesmo horário, ao mesmo tempo: só um dos dois vale", async () => {

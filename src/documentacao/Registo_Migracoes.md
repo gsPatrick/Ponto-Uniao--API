@@ -59,3 +59,8 @@
 | `114-prazo-dos-dados` | `prazo` em `pedidos`: o último dia para responder um pedido sobre os dados. Os antigos ficam com 15 dias. Em `limites`: `relatoDeAcidente` e `prazoDosDados`. Desfazer tira só a coluna |
 | `132-pix-devolvido` | Quanto de cada Pix pago voltou, o código do banco e a marca de conferir. A parte que voltou é outro ganho (`volta_de`); o da missão continua um só. `avisos_gateway` aceita `devolucao`. Desfazer falha se houver parte devolvida, para não perder valor |
 | `133-pontos-da-comunidade` | `comunidade_reacoes` vira `comunidade_pontos`, e cada reação de antes vira um ponto. `visto_em` no perfil, `mostra.pontos` e o aviso `comunidade-pontos`. Desfazer devolve os pontos como "gostei" |
+| `134-chegada-na-fila` | Quando a pessoa pediu revisão do cadastro, justificou a falta ou voltou a escrever no suporte: é de onde conta o prazo interno da equipe |
+| `140-area-da-sessao` | `tipo` em `sessoes`: a área em que a sessão foi aberta. Conta que virar da equipe não leva para o painel uma sessão aberta sem código. Desfazer tira a coluna |
+| `141-lacunas-do-painel` | `cancelada_motivo` em `missoes`, `cidade` e `uf` em `posicoes_cep`, o índice `auditoria_decisoes` e a chave `motivosDaEquipe`. Desfazer não tira a chave: o código antigo a ignora |
+| `142-motivos-do-cancelamento` | A lista `cancelamento` em `motivos`. O que a equipe já trocou nas outras listas continua valendo. Desfazer não tira a lista |
+| `143-imagem-do-seguro` | `imagem` no conteúdo `seguro`, vazia. O que a equipe já trocou continua valendo. Desfazer não tira o campo |

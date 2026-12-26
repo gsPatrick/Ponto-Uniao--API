@@ -66,6 +66,6 @@ export const montar = (e, ano) => ({
   documentos: { ...documentosNaTela(e.documentos), estados: ESTADOS_DOCUMENTO }, lgpd: { pedidos: pedidosNaTela(e.lgpd) },
   legal: { ...e.legal, links: LEGAL_LINKS },
   seguro: { ...e.seguro, horas: r.regra.SEGURO_ANTES_H, depois: r.regra.SEGURO_DEPOIS_H, lugares: LUGARES_SEGURO }, camiseta: { ...CAMISETA, ...e.camiseta },
-  // `remetente`, `emails`, `recusas` e os textos de `avisos` ficam de fora: esta resposta é pública. Os canais de cada aviso entram em conteudo-atual.service.js.
+  // `remetente`, `emails`, `recusas`, `motivosDaEquipe` e os textos de `avisos` ficam de fora: esta resposta é pública. Os canais de cada aviso entram em conteudo-atual.service.js.
   contatos: e.contatos, empresa: e.empresa, papeis: e.papeis, privacidade: e.privacidade,
 });

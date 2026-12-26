@@ -58,11 +58,11 @@ export const recusarRecarga = (equipe, id, { motivo }, ip) => naRecarga(id, asyn
 });
 
 /** Nome, razão social ou CNPJ, com ou sem pontos. No CNPJ, só a partir de 3 números: "Loja 2" não traz toda empresa com 2 no CNPJ. Olha as empresas uma vez, e não uma vez por recarga. */
-function porEmpresa(busca) {
+export function porEmpresa(busca, coluna = "c.empresa_id") {
   const valores = {}, cnpjDe = (v) => v.replace(/[\s./-]/g, "").toUpperCase(), todas = palavras(busca), inteira = cnpjDe(busca);
   const noCnpj = (v, chave) => { if (!/\d.*\d.*\d/.test(v)) return ""; valores[chave] = contem(v); return ` OR e.cnpj LIKE :${chave}`; };
   const cada = todas.map((p, i) => { valores[`p${i}`] = contem(p); return `(${semAcentoSql("e.nome")} LIKE :p${i} OR ${semAcentoSql("e.razao")} LIKE :p${i}${noCnpj(cnpjDe(p), `c${i}`)})`; });
-  return { valores, onde: cada.length ? `AND c.empresa_id = ANY(ARRAY(SELECT e.id FROM empresas e WHERE (${cada.join(" AND ")}${/^\d+$/.test(inteira) ? noCnpj(inteira, "inteiro") : ""})))` : "" };
+  return { valores, onde: cada.length ? `AND ${coluna} = ANY(ARRAY(SELECT e.id FROM empresas e WHERE (${cada.join(" AND ")}${/^\d+$/.test(inteira) ? noCnpj(inteira, "inteiro") : ""})))` : "" };
 }
 /** Para a fila da equipe. Sem `fase`, tudo. Quem espera há mais tempo vem primeiro; as já resolvidas, da mais nova para a mais velha. */
 export async function listarRecargas({ fase, busca = "", limite = 50, cursor = 0 } = {}) {

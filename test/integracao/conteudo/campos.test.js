@@ -21,7 +21,7 @@ before(subir); after(descer); beforeEach(limpar);
 const json = async (n, rota) => JSON.stringify((await n.get(rota)).corpo);
 const FONTES = {
   config: () => json(navegador(), "/v1/config"), cursos: ({ pessoa }) => json(pessoa.n, "/v1/cursos"), dicas: ({ pessoa }) => json(pessoa.n, "/v1/comunidade/dicas?limite=50"), seguro: ({ pessoa }) => json(pessoa.n, "/v1/seguro"),
-  recusas: ({ equipe }) => json(equipe.n, "/v1/equipe/recusas"),
+  recusas: ({ equipe }) => json(equipe.n, "/v1/equipe/recusas"), motivos: ({ equipe }) => json(equipe.n, "/v1/equipe/motivos"),
   email: async () => { await mandarEmail("ana@exemplo.com", "codigo-cadastro", { codigo: "482913", minutos: 10 }); return JSON.stringify(enviados.at(-1)); },
   // Todos os exemplos juntos: cada situação do e-mail (com data, sem data, vencida) mostra um pedaço.
   emails: async () => JSON.stringify(await Promise.all(EXEMPLOS_EMAIL.map((x) => montarDeAgora(x.modelo, x.dados)))),
@@ -36,7 +36,7 @@ let serie = 0;
 function marca(campo, atual) {
   const n = ++serie, letras = [...String(n)].map((d) => "abcdefghij"[d]).join("");
   const por = {
-    linha: () => { const t = `Marca ${letras}`.slice(0, campo.max); return [[t, ...(campo.pede ?? []).map((k) => `{${k}}`)].join(" "), t]; }, whatsapp: () => ["(11) 98765-4321", "5511987654321"], telefone: () => ["0800 123 4567", "08001234567"], email: () => [`marca-${letras}@pontouniao.com.br`, `marca-${letras}@pontouniao.com.br`],
+    linha: () => { const t = `Marca ${letras}${campo.min ? " da equipe" : ""}`.slice(0, campo.max); return [[t, ...(campo.pede ?? []).map((k) => `{${k}}`)].join(" "), t]; }, whatsapp: () => ["(11) 98765-4321", "5511987654321"], telefone: () => ["0800 123 4567", "08001234567"], email: () => [`marca-${letras}@pontouniao.com.br`, `marca-${letras}@pontouniao.com.br`],
     cnpj: () => [CNPJ, CNPJ.replace(/\W/g, "")], simNao: () => [!atual, `"${campo.campo}":${!atual}`], "endereco-web": () => [`https://www.instagram.com/${letras}`, `https://www.instagram.com/${letras}`],
   };
   if (campo.campo === "versao") return NUMERO[campo.chave];
@@ -54,7 +54,7 @@ function por(valor, partes, novo) {
 const pegar = (v, partes) => partes.reduce((x, p) => x[p === "*" ? Object.keys(x)[0] : p], v);
 /** Lista vazia não tem onde pôr a marca. E minuta só desliga com tudo preenchido: tem teste próprio. */
 const PREPARO = { contatos: (v) => ({ ...v, redes: [{ rede: "instagram", url: "https://instagram.com/x" }] }), legal: (v) => ({ ...v, versao: "3.0" }) };
-const FORA = { "legal.minuta": "conteudos.test.js", "site.secoes.*.ligado": "site.test.js", "site.escala.fonteUrl": "site.test.js",
+const FORA = { "seguro.imagem": "seguro-imagem.test.js", "legal.minuta": "conteudos.test.js", "site.secoes.*.ligado": "site.test.js", "site.escala.fonteUrl": "site.test.js",
   ...Object.fromEntries(["limites.nome", "limites.lugar", "limites.denunciasParaEsconder", "assuntos.*.ligado", "motivos.*.ligado"].map((c) => [`comunidade.${c}`, "pessoas.test.js"])) };
 
 /** Fixo não desliga, e grupo não muda: listas-editaveis.test.js liga, desliga e procura. Aviso que muda o dia fica com o sino: avisos-editaveis.test.js. O texto do bloqueio só aparece na conta bloqueada: texto-do-bloqueio.test.js. */
@@ -88,7 +88,7 @@ test("a lista de campos cobre tudo o que se pode trocar: nenhum texto fica sem d
   const andar = (v, caminho, chave) => {
     if (Array.isArray(v) || (v && typeof v === "object")) return Object.entries(v).forEach(([k, x]) => andar(x, [...caminho, k], chave));
     const escrito = caminho.join("."), serve = CAMPOS[chave].some(({ campo }) => { const p = campo.split("."); return p.every((x, i) => x === "*" || x === caminho[i]) && (p.length === caminho.length || p.at(-1) === "*"); });
-    if (!serve && !/(^|\.)id$/.test(escrito) && !/^etapas\.\w+\.\d+\.0$/.test(escrito) && escrito !== "imagem") faltam.push(`${chave}.${escrito}`);
+    if (!serve && !/(^|\.)id$/.test(escrito) && !/^etapas\.\w+\.\d+\.0$/.test(escrito)) faltam.push(`${chave}.${escrito}`);
   };
   for (const chave of Object.keys(CAMPOS)) andar(EDITAVEL[chave], [], chave);
   assert.deepEqual(faltam, []);

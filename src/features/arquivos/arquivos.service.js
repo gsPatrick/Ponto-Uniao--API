@@ -6,7 +6,7 @@ import { conflito, invalido, naoExiste } from "../../utils/app-error.js";
 import { limparArquivo } from "../../utils/imagem.js";
 import { log } from "../../utils/log.js";
 import { daqui } from "../../utils/relogio.js";
-import { ehAnexo, maximoMb, PAPEL_ANEXO, PAPEL_COMUNIDADE } from "./arquivos.constants.js";
+import { ehAnexo, ehDoSeguro, maximoMb, PAPEL_ANEXO, PAPEL_COMUNIDADE, PAPEL_SEGURO } from "./arquivos.constants.js";
 
 /** "Só foto" é do painel, documento por documento. A selfie é sempre foto. */
 const soFoto = (papel) => papel === "selfie" || papel === "doc:selfie" || Object.values(DOCUMENTOS).flat().some((d) => d.photo && papel === `doc:${d.id}`);
@@ -43,7 +43,7 @@ export const anotarParaApagar = (ids, transaction) => sequelize.query("INSERT IN
 export async function receber(conta, id, conteudo) {
   const a = await esperado(conta, id);
   if (!Buffer.isBuffer(conteudo) || !conteudo.length) throw invalido("arquivo", "O arquivo chegou vazio.");
-  const limpo = await limparArquivo(conteudo, !soFoto(a.papel) && !a.papel.startsWith(PAPEL_COMUNIDADE));
+  const limpo = await limparArquivo(conteudo, !soFoto(a.papel) && !a.papel.startsWith(PAPEL_COMUNIDADE) && !ehDoSeguro(a.papel));
   await reservar(id);
   try { await guardar(a.id, limpo.conteudo); } catch (e) { await Arquivo.update({ situacao: "esperando" }, { where: { id, situacao: "recebendo" } }); throw e; }
   const antigos = await sequelize.transaction(async (transaction) => {
@@ -71,9 +71,9 @@ export async function soltar(ids, papel, transaction) {
 /** A própria pessoa vê; a equipe também, e fica registrado quem abriu. */
 export async function abrir(conta, id, ip) {
   const a = await Arquivo.findOne({ where: { id, situacao: "pronto" } });
-  if (!a || ehAnexo(a.papel) || (a.contaId !== conta.id && conta.tipo !== "equipe")) throw naoExiste();
+  if (!a || ehAnexo(a.papel) || ehDoSeguro(a.papel) || (a.contaId !== conta.id && conta.tipo !== "equipe")) throw naoExiste();
   if (conta.tipo === "equipe") await Auditoria.create({ contaId: conta.id, acao: "arquivo.abrir", alvo: a.contaId, detalhe: { papel: a.papel }, ip });
   return { mime: a.mime, conteudo: await ler(a.id) };
 }
 export const ver = (a) => ({ id: a.id, papel: a.papel, tipo: a.mime, tamanho: a.tamanho, em: a.atualizadoEm, endereco: `/v1/arquivos/${a.id}/conteudo` });
-export const arquivosDe = async (contaId, transaction) => Object.fromEntries((await Arquivo.findAll({ where: { contaId, situacao: "pronto", papel: { [Op.notLike]: { [Op.all]: [`${PAPEL_ANEXO}%`, `${PAPEL_COMUNIDADE}%`] } } }, transaction })).map((a) => [a.papel, a]));
+export const arquivosDe = async (contaId, transaction) => Object.fromEntries((await Arquivo.findAll({ where: { contaId, situacao: "pronto", papel: { [Op.notLike]: { [Op.all]: [`${PAPEL_ANEXO}%`, `${PAPEL_COMUNIDADE}%`, `${PAPEL_SEGURO}%`] } } }, transaction })).map((a) => [a.papel, a]));

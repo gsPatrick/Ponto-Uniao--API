@@ -34,9 +34,13 @@ async function alertasDe(contas) {
   return Map.groupBy(await Promise.all(alertas.map((a) => verAlerta(a))), (a) => a.conta);
 }
 const reler = async (linha) => { const d = await linha.reload({ include: COM_ARQUIVO }); return ver(d, (await donosDe([d.contaId])).get(d.contaId), await anterioresDe([d]), (await alertasDe([d.contaId])).get(d.contaId)); };
-export async function listarDocumentos({ situacao, limite, cursor }) {
-  const where = situacao === "analise" ? { situacao } : { situacao: "falta", pedido: true };
-  const { rows, count } = await Documento.findAndCountAll({ where, include: COM_ARQUIVO, order: [[situacao === "analise" ? "enviadoEm" : "ate", "ASC"], ["id", "ASC"]], limit: limite, offset: cursor });
+const NA_SITUACAO = { analise: { situacao: "analise" }, pedidos: { situacao: "falta", pedido: true }, todos: {} };
+const ORDEM = { analise: ["enviadoEm", "ASC"], pedidos: ["ate", "ASC"], todos: ["enviadoEm", "DESC NULLS LAST"] };
+/** `empresa`: os de todos os gestores dela, inclusive de quem já saiu. */
+export async function listarDocumentos({ situacao, conta, empresa, limite, cursor }) {
+  const daEmpresa = empresa && (await Gestor.findAll({ where: { empresaId: empresa }, attributes: ["contaId"] })).map((g) => g.contaId).filter(Boolean);
+  const where = { ...NA_SITUACAO[situacao], ...((conta || empresa) && { contaId: (daEmpresa ?? [conta]).filter((c) => !conta || c === conta) }) };
+  const { rows, count } = await Documento.findAndCountAll({ where, include: COM_ARQUIVO, order: [ORDEM[situacao], ["id", "ASC"]], limit: limite, offset: cursor });
   const contas = [...new Set(rows.map((d) => d.contaId))], [donos, arquivos, alertas] = await Promise.all([donosDe(contas), anterioresDe(rows), alertasDe(contas)]);
   return emPartes(await Promise.all(rows.map((d) => ver(d, donos.get(d.contaId), arquivos, alertas.get(d.contaId)))), count, { limite, cursor });
 }

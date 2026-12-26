@@ -15,5 +15,6 @@ export const SEGURO = {
   ],
   passoEmpresa: "A pessoa registra o pedido no aplicativo dela.",
   dados: [["Seguradora", DEFINIR], ["Valores", DEFINIR], ["Contato", DEFINIR]],
+  imagem: "", // o código de um arquivo enviado pela equipe. Vazio: nenhuma
   nota: "As regras acima são um exemplo. Vale o que estiver no contrato do seguro, quando ele existir.",
 };

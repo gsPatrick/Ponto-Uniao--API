@@ -30,7 +30,7 @@ test("a equipe desativa: o lugar volta fora do prazo de cancelar, com motivo, av
 test("turma que já começou, terminou ou foi cancelada não muda: presença e curso ficam", async () => {
   const c = await cena(), feita = await novaTurma(c.eq, { date: daqui(1) }), agoraMesmo = await novaTurma(c.eq, { name: "Hoje", curso: "", date: daqui(3), start: 0, hours: 12 }), cancelada = await novaTurma(c.eq, { name: "Cancelada", date: daqui(9) }), futura = await novaTurma(c.eq, { name: "Futura", date: daqui(12) });
   for (const t of [feita, agoraMesmo, cancelada, futura]) assert.equal((await c.a.n.post(LUGAR(t.id))).status, 200); await cancelarTurma(c.eq.conta, cancelada.id, { motivo: "Faltou instrutor." });
-  adiantar((await M.Turma.findByPk(agoraMesmo.id)).inicioEm - agora() + 36e5); await marcarTurma(c.eq.conta, feita.id, { contas: [c.id], marca: "concluiu" });
+  adiantar((await M.Turma.findByPk(agoraMesmo.id)).inicioEm - agora() + 36e5); await marcarTurma(c.eq.conta, feita.id, { marcas: [{ conta: c.id, marca: "concluiu" }] });
   const { mudarConta } = await import("../../../src/features/equipe-apoio/equipe-contas.service.js"); await mudarConta(c.eq.conta, "autonomo", c.id, { situacao: "desativada", motivo: "Os documentos venceram." }, "1.1.1.1");
   assert.deepEqual(await Promise.all([feita, agoraMesmo, cancelada, futura].map(async (t) => (await inscricao(c.id, t.id)).situacao)), ["concluiu", "inscrita", "inscrita", "cancelada"]); assert.equal(await M.CursoFeito.count({ where: { contaId: c.id, turmaId: feita.id } }), 1); assert.equal((await saidas()).length, 1);
 });

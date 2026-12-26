@@ -3,6 +3,9 @@ import { QueryTypes } from "sequelize";
 import { Auditoria, Autonomo, Conta, Empresa, Gestor, Pedido, sequelize } from "../../models/index.js";
 import { naoExiste, naoPermitido } from "../../utils/app-error.js";
 import { log } from "../../utils/log.js";
+import { fotosParaEquipe } from "../fotos/foto-endereco.service.js";
+import { ESTADOS } from "./contas-estado.js";
+import { cidadesDe } from "./ficha-mais.service.js";
 import { emPartes } from "../../utils/paginar.js";
 import { agora } from "../../utils/relogio.js";
 import { avisar } from "../avisos/avisar.service.js";
@@ -15,19 +18,23 @@ import { sairDasTurmas } from "../turmas/turmas-sair.service.js";
 
 /** `missoesMarcadas`: o que fica em aberto se a conta parar. Quem decide precisa ver. `origem`: quem bloqueou a empresa, "divida" ou "equipe". */
 const LISTA = {
-  autonomo: { origem: "NULL", de: "FROM contas x JOIN autonomos n ON n.conta_id = x.id WHERE x.tipo = 'autonomo' AND x.excluida_em IS NULL", nome: "n.nome", pedido: "x.exclusao_pedida_em", missoes: "SELECT count(*)::int FROM participacoes p JOIN missoes m ON m.id = p.missao_id WHERE p.conta_id = x.id AND p.situacao IN ('reservada','confirmada','presente') AND m.cancelada_em IS NULL" },
-  empresa: { origem: "CASE WHEN x.situacao = 'bloqueada' THEN coalesce(x.bloqueio_origem, 'equipe') END", de: "FROM empresas x WHERE true", nome: "x.nome", pedido: "x.encerramento_pedido_em", missoes: "SELECT count(*)::int FROM missoes m WHERE m.empresa_id = x.id AND m.cancelada_em IS NULL AND m.fim_em > :agora" },
+  autonomo: { origem: "NULL", cep: "n.cep", suspensa: "(SELECT max(s.fim_em) FROM suspensoes s WHERE s.conta_id = x.id AND s.encerrada_em IS NULL AND s.fim_em > :agora)", de: "FROM contas x JOIN autonomos n ON n.conta_id = x.id WHERE x.tipo = 'autonomo' AND x.excluida_em IS NULL", nome: "n.nome", pedido: "x.exclusao_pedida_em", missoes: "SELECT count(*)::int FROM participacoes p JOIN missoes m ON m.id = p.missao_id WHERE p.conta_id = x.id AND p.situacao IN ('reservada','confirmada','presente') AND m.cancelada_em IS NULL" },
+  empresa: { cep: "(SELECT u.cep FROM unidades u WHERE u.empresa_id = x.id AND u.cep <> '' ORDER BY u.removida_em IS NOT NULL, u.criado_em LIMIT 1)", suspensa: "NULL", origem: "CASE WHEN x.situacao = 'bloqueada' THEN coalesce(x.bloqueio_origem, 'equipe') END", de: "FROM empresas x WHERE true", nome: "x.nome", pedido: "x.encerramento_pedido_em", missoes: "SELECT count(*)::int FROM missoes m WHERE m.empresa_id = x.id AND m.cancelada_em IS NULL AND m.fim_em > :agora" },
 };
 const escapar = (v) => `%${v.replace(/[\\%_]/g, "\\$&")}%`;
-export async function listarContas({ area, situacao, origem, busca, limite, cursor }) {
-  const l = LISTA[area];
-  const onde = `${l.de} ${situacao ? "AND x.situacao = :situacao" : ""} ${origem ? `AND ${l.origem} = :origem` : ""} ${busca ? `AND (${l.nome} ILIKE :busca OR x.email ILIKE :busca)` : ""}`;
+/** `estado`: um dos de contas-estado.js. `totais` conta todos eles, com a mesma busca e sem o estado escolhido. */
+export async function listarContas({ area, estado, situacao, origem, busca, limite, cursor }) {
+  const l = LISTA[area], estados = ESTADOS[area];
+  if (estado && !estados[estado]) return { ...emPartes([], 0, { limite, cursor }), totais: null };
+  const base = `${l.de} ${situacao ? "AND x.situacao = :situacao" : ""} ${origem ? `AND ${l.origem} = :origem` : ""} ${busca ? `AND (${l.nome} ILIKE :busca OR x.email ILIKE :busca)` : ""}`, onde = `${base} ${estado ? `AND ${estados[estado]}` : ""}`;
   const consultar = (sql) => sequelize.query(sql, { replacements: { situacao, origem, busca: busca && escapar(busca), limite, cursor, agora: agora() }, type: QueryTypes.SELECT });
-  const [itens, [{ total }]] = await Promise.all([
-    consultar(`SELECT x.id, ${l.nome} AS nome, x.email, x.situacao, x.motivo, ${l.origem} AS origem, ${l.pedido} AS "saidaPedidaEm", x.criado_em AS "criadoEm", (${l.missoes}) AS "missoesMarcadas" ${onde} ORDER BY ${l.nome}, x.id LIMIT :limite OFFSET :cursor`),
+  const [linhas, [{ total }], [totais]] = await Promise.all([
+    consultar(`SELECT x.id, ${l.nome} AS nome, x.email, x.situacao, x.motivo, ${l.origem} AS origem, ${l.pedido} AS "saidaPedidaEm", x.criado_em AS "criadoEm", (${l.missoes}) AS "missoesMarcadas", ${estados.verificacao} AS "emVerificacao", ${l.suspensa} AS "suspensaAte", ${l.cep} AS cep ${onde} ORDER BY ${estado === "saindo" ? `${l.pedido}, ` : ""}${l.nome}, x.id LIMIT :limite OFFSET :cursor`),
     consultar(`SELECT count(*)::int AS total ${onde}`),
+    consultar(`SELECT count(*)::int AS todas, ${Object.entries(estados).map(([k, sql]) => `count(*) FILTER (WHERE ${sql})::int AS ${k}`).join(", ")} ${base}`),
   ]);
-  return emPartes(itens, total, { limite, cursor });
+  const [cidade, fotos] = await Promise.all([cidadesDe(linhas.map((i) => i.cep)), area === "autonomo" ? fotosParaEquipe(linhas.map((i) => i.id)) : new Map()]);
+  return { ...emPartes(linhas.map(({ cep, ...i }) => ({ ...i, cidade: cidade(cep), foto: fotos.get(i.id) ?? "" })), total, { limite, cursor }), totais };
 }
 /** O mesmo nome no aviso e no e-mail. */
 const MODELO = {

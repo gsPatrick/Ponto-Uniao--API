@@ -18,6 +18,8 @@ export const LISTAS_INICIAIS = {
     falta: itens(MOTIVOS.falta),
     nota: itens([["nao-trabalhei", "Não trabalhei neste dia"], ["engano", "A nota foi por engano"], ["nao-verdade", "O comentário não é verdade"], ["maltratado", "Fui tratado mal"]]),
     notaDaLoja: itens([["nao-trabalhou", "A pessoa não trabalhou neste dia"], ["engano", "A nota foi por engano"], ["nao-verdade", "O comentário não é verdade"], ["ofende", "O comentário ofende alguém"]]),
+    // Opcional ao cancelar, e só a equipe do Ponto União lê o que a empresa escolheu.
+    cancelamento: itens([["nao-preciso", "Não preciso mais"], ["engano", "Publiquei errado"], ["data", "Mudou o dia ou o horário"], ["fechada", "A loja não vai abrir"], ["outro", "Outro"]]),
   },
   opcoes: {
     gastos: itens([["transporte", "Transporte"], ["alimentacao", "Alimentação"], ["uniforme", "Uniforme"], ["celular", "Celular"], ["outro", "Outro"]]), oferece: itens(OFERECE_INICIAL),
@@ -26,6 +28,13 @@ export const LISTAS_INICIAIS = {
   },
   documentos: Object.fromEntries(Object.entries(DOCUMENTOS_INICIAIS).map(([area, l]) => [area, l.map((d) => ({ id: d.id, nome: d.name, ajuda: d.hint, texto: d.text, tipo: d.tipo, soFoto: !!d.photo, uso: exigenciaInicial(area, d.id) }))])),
   recusas: { itens: RECUSAS_INICIAIS.map(({ id, grupo, nome, texto }) => ({ id, grupo, nome, texto, ligado: true })) },
+  // O que a pessoa ou a empresa lê quando a equipe não aprova, bloqueia ou desativa. Só a equipe recebe a lista, em GET /equipe/motivos.
+  motivosDaEquipe: {
+    cadastro: itens([["outra", "O documento é de outra pessoa"], ["dados", "Os dados não batem com o documento"], ["repetida", "Já existe outra conta com estes dados"]]),
+    desativarAutonomo: itens([["pedido", "A pessoa pediu"], ["regras", "Não seguiu as regras do Ponto União"], ["contato", "Não conseguimos falar com você"]]),
+    desativarEmpresa: itens([["pedido", "A empresa pediu"], ["regras", "Não seguiu as regras do Ponto União"], ["contato", "Não conseguimos falar com a empresa"]]),
+    bloquearEmpresa: itens([["endereco", "Endereço da loja em análise"], ["resposta", "A loja não respondeu à equipe"], ["regras", "Não seguiu as regras do Ponto União"]]),
+  },
   lgpd: { pedidos: PEDIDOS_LGPD.map((p) => ({ id: p.id, nome: p.name, texto: p.tile ?? "", ligado: true })) },
 };
 /** Documento tem três estados; os outros itens, dois. */
@@ -34,8 +43,8 @@ export const desligar = (i) => ({ ...i, ...(i.uso ? { uso: "desligado" } : { lig
 export const LISTAS = Object.keys(LISTAS_INICIAIS);
 /** Os que não desligam. Sem "Outro motivo", quem tem um caso diferente ficaria sem saída. */
 export const FIXOS = {
-  motivos: { acertoDeHoras: ["outro"], entradaNegada: ["outro"], ganho: ["outro"], fatura: ["outro"], falta: ["outro"], nota: [], notaDaLoja: [] }, opcoes: { gastos: ["outro"], oferece: [], segmentos: ["outro"], transporte: [], experiencias: [] },
-  documentos: { autonomo: [], empresa: [] }, recusas: { itens: [] }, lgpd: { pedidos: PEDIDOS_LGPD.map((p) => p.id) },
+  motivos: { acertoDeHoras: ["outro"], entradaNegada: ["outro"], ganho: ["outro"], fatura: ["outro"], falta: ["outro"], nota: [], notaDaLoja: [], cancelamento: ["outro"] }, opcoes: { gastos: ["outro"], oferece: [], segmentos: ["outro"], transporte: [], experiencias: [] },
+  documentos: { autonomo: [], empresa: [] }, recusas: { itens: [] }, motivosDaEquipe: { cadastro: [], desativarAutonomo: [], desativarEmpresa: [], bloquearEmpresa: [] }, lgpd: { pedidos: PEDIDOS_LGPD.map((p) => p.id) },
 };
 /** { nome: [nome na tela, inicial, mínimo, máximo] }. Texto já gravado não é cortado quando o limite diminui. */
 export const FAIXA_DO_LIMITE = {
@@ -49,11 +58,11 @@ export const FAIXA_DO_LIMITE = {
 export const LIMITES = Object.fromEntries(Object.entries(FAIXA_DO_LIMITE).map(([k, [, inicial]]) => [k, inicial]));
 export const tetoDe = (k) => FAIXA_DO_LIMITE[k][3];
 
-const ligados = (l) => l.filter((i) => i.ligado), pares = (l) => l.map((i) => [i.id, i.nome]), textos = (l) => l.map((i) => [i.nome, i.nome]);
+const ligados = (l) => l.filter((i) => i.ligado), pares = (l) => l.map((i) => [i.id, i.nome]), textos = (l) => l.map((i) => [i.nome, i.nome, i.id]);
 /** No jeito que GET /v1/config sempre entregou. `desligados`: só para mostrar o nome a quem já tinha escolhido. */
 export const listasNaTela = ({ motivos, opcoes, limites }) => ({
   motivos: {
-    ...MOTIVOS, acertoDeHoras: pares(ligados(motivos.acertoDeHoras)), entradaNegada: pares(ligados(motivos.entradaNegada)), ganho: textos(ligados(motivos.ganho)), fatura: textos(ligados(motivos.fatura)), falta: pares(ligados(motivos.falta)), nota: textos(ligados(motivos.nota)), notaDaLoja: textos(ligados(motivos.notaDaLoja)) },
+    ...MOTIVOS, acertoDeHoras: pares(ligados(motivos.acertoDeHoras)), entradaNegada: pares(ligados(motivos.entradaNegada)), ganho: textos(ligados(motivos.ganho)), fatura: textos(ligados(motivos.fatura)), falta: pares(ligados(motivos.falta)), nota: textos(ligados(motivos.nota)), notaDaLoja: textos(ligados(motivos.notaDaLoja)), cancelamento: textos(ligados(motivos.cancelamento)) },
   opcoes: {
     ...OPCOES, gastos: textos(ligados(opcoes.gastos)), oferece: pares(ligados(opcoes.oferece)), segmentos: pares(ligados(opcoes.segmentos)), transporte: pares(ligados(opcoes.transporte)), experiencias: ligados(opcoes.experiencias).map((i) => i.nome) },
   desligados: Object.fromEntries([...["falta", "acertoDeHoras", "entradaNegada"].map((k) => [k, motivos[k]]), ...["segmentos", "transporte", "oferece"].map((k) => [k, opcoes[k]])].map(([k, l]) => [k, pares(l.filter((i) => !i.ligado))])),

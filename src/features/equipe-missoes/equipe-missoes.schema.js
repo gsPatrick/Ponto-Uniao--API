@@ -1,12 +1,14 @@
 import { z } from "zod";
 import { funcaoId, id, outDay, texto } from "../../utils/campos.js";
 import { partes } from "../../utils/paginar.js";
+import { DECISOES } from "./decididos.service.js";
 
 export const listar = { query: z.object({ limite: z.coerce.number().int().min(1).max(100).default(20), cursor: z.string().max(200).optional() }) };
 const dia = z.iso.date("Data inválida.").optional();
-export const todas = { query: z.object({ quando: z.enum(["proximas", "acontecendo", "encerradas", "canceladas", "todas"]).default("proximas"), empresa: id.optional(), funcao: funcaoId.optional(), de: dia, ate: dia,
+export const todas = { query: z.object({ quando: z.enum(["proximas", "acontecendo", "encerradas", "canceladas", "todas"]).default("proximas"), conta: id.optional(), empresa: id.optional(), funcao: funcaoId.optional(), de: dia, ate: dia,
   comVaga: z.stringbool().default(false), semCheckin: z.stringbool().default(false), busca: texto(80).default(""), ...partes(24) }) };
 export const faltas = { query: z.object({ conta: id.optional(), empresa: id.optional(), busca: texto(80).default(""), ...partes() }) };
+export const decididos = { query: z.object({ tipo: z.enum(Object.keys(DECISOES)).optional(), conta: id.optional(), empresa: id.optional(), de: dia, ate: dia, busca: texto(80).default(""), ...partes() }) };
 export const porId = { params: z.object({ id }) };
 const hora = z.string("Escolha o horário.").regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Escolha o horário.");
 const motivo = texto(400).min(10, "Explique em pelo menos 10 letras. Os dois lados vão ler.");

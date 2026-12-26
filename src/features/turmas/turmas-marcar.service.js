@@ -24,22 +24,22 @@ async function tirar(t, contaId, transaction) {
   else await liberarDaCarteira(await carteiraValida(contaId, transaction), transaction);
 }
 const aviso = (t, concluiu) => ({ modelo: !concluiu ? "turma-desmarcada" : t.curso ? "curso-concluido" : "turma-concluida", dados: { turma: t.nome, ...(t.curso && { curso: nomeCurso(t.curso) }) } });
-/** marca: "presente", "concluiu", "faltou" ou null, que desfaz. Uma pessoa ou várias: vale para todas, ou para nenhuma. */
-export async function marcarTurma(equipe, id, { contas, marca }, ip) {
+/** marcas: [{ conta, marca }], uma por pessoa. marca: "presente", "concluiu", "faltou" ou null, que desfaz. Vale para todas, ou para nenhuma. Repetir não muda nada. */
+export async function marcarTurma(equipe, id, { marcas }, ip) {
   await sequelize.transaction(async (transaction) => {
     const t = await Turma.findByPk(id, { lock: true, transaction });
     if (!t) throw naoExiste("Não encontramos esta turma.");
     if (t.canceladaEm) throw naoPermitido("turma-cancelada", "Esta turma foi cancelada.");
     if (!t.inicioEm || t.inicioEm > agora()) throw naoPermitido("cedo", "Marque a presença depois que a turma começar.");
-    const ids = [...new Set(contas)], nova = marca ?? "inscrita";
+    const nova = new Map(marcas.map((m) => [m.conta, m.marca ?? "inscrita"])), ids = [...nova.keys()];
     // A pessoa antes da inscrição, como faz a exclusão da conta.
     await Conta.findAll({ where: { id: ids }, attributes: ["id"], order: [["id", "ASC"]], lock: transaction.LOCK.NO_KEY_UPDATE, transaction });
     const lista = await TurmaInscricao.findAll({ where: { turmaId: id, contaId: ids, situacao: OCUPAM_LUGAR }, lock: true, transaction });
     if (lista.length !== ids.length) throw naoExiste("Alguém desta lista não está mais na turma. Atualize a página.");
-    for (const i of lista.filter((x) => x.situacao !== nova)) {
-      const de = i.situacao, concluiu = nova === "concluiu";
-      await i.update({ situacao: nova, marcadaEm: marca ? agora() : null, marcadaPor: marca ? equipe.id : null }, { transaction });
-      await Auditoria.create({ contaId: equipe.id, acao: "turma.marcar", alvo: i.contaId, detalhe: { turma: id, de, para: nova, curso: t.curso }, ip, em: agora() }, { transaction });
+    for (const i of lista.filter((x) => x.situacao !== nova.get(x.contaId))) {
+      const de = i.situacao, para = nova.get(i.contaId), concluiu = para === "concluiu", desfaz = para === "inscrita";
+      await i.update({ situacao: para, marcadaEm: desfaz ? null : agora(), marcadaPor: desfaz ? null : equipe.id }, { transaction });
+      await Auditoria.create({ contaId: equipe.id, acao: "turma.marcar", alvo: i.contaId, detalhe: { turma: id, de, para, curso: t.curso }, ip, em: agora() }, { transaction });
       if (concluiu) await liberar(t, i.contaId, transaction);
       if (de === "concluiu") await tirar(t, i.contaId, transaction);
       if (concluiu || de === "concluiu") await avisar({ conta: i.contaId, ...aviso(t, concluiu) }, transaction);

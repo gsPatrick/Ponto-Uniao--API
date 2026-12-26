@@ -16,8 +16,8 @@ const ver = async (c, nome) => ({
   enviadaEm: c.enviadaEm, ate: c.ate, decididaEm: c.decididaEm, arquivo: c.arquivo ? verArquivo(c.arquivo) : null,
 });
 /** As que vencem antes vêm primeiro; nas respondidas, a mais nova. */
-export async function listarCarteiras({ situacao = "analise", limite, cursor }) {
-  const { rows, count } = await Carteira.findAndCountAll({ where: { situacao }, include: { model: Arquivo, as: "arquivo" }, order: situacao === "analise" ? [["enviadaEm", "ASC"], ["id", "ASC"]] : [["decididaEm", "DESC"], ["id", "ASC"]], limit: limite, offset: cursor });
+export async function listarCarteiras({ situacao = "analise", conta, limite, cursor }) {
+  const { rows, count } = await Carteira.findAndCountAll({ where: { ...(situacao !== "todas" && { situacao }), ...(conta && { contaId: conta }) }, include: { model: Arquivo, as: "arquivo" }, order: ["analise", "todas"].includes(situacao) ? [["enviadaEm", "ASC"], ["id", "ASC"]] : [["decididaEm", "DESC"], ["id", "ASC"]], limit: limite, offset: cursor });
   const nomes = new Map((await Autonomo.findAll({ where: { contaId: rows.map((c) => c.contaId) }, attributes: ["contaId", "nome"] })).map((a) => [a.contaId, a.nome]));
   return emPartes(await Promise.all(rows.map((c) => ver(c, nomes.get(c.contaId) ?? ""))), count, { limite, cursor });
 }

@@ -1,7 +1,7 @@
 /**
  * Apaga o que já não serve. Os prazos são [EX], até o advogado definir os da LGPD.
  * Conta, sessão e auditoria ficam: o prazo depende do advogado. A sessão é registro de acesso, e a política promete guardar ao menos 6 meses.
- * Arquivo pronto nunca sai daqui, a não ser o de um cadastro que a pessoa abandonou e o anexo que ninguém enviou.
+ * Arquivo pronto nunca sai daqui, a não ser o de um cadastro que a pessoa abandonou o anexo que ninguém enviou e a imagem do seguro que ninguém salvou.
  */
 import { QueryTypes } from "sequelize";
 import { Cadastro, sequelize } from "../../models/index.js";
@@ -11,6 +11,7 @@ import { agora, daqui } from "../../utils/relogio.js";
 import { regra } from "../../config/regras.js";
 import { SINO_DIAS } from "../avisos/avisos.constants.js";
 import { apagarVencidos } from "../registros-acesso/registros-acesso.service.js";
+import { EM_ALGUMA_VERSAO } from "../seguro/seguro-imagem.service.js";
 import { PAPEIS_ARQUIVO } from "../cadastro/cadastro.constants.js";
 
 const DIAS = { idempotencia: 7, email: 30, entrega: 30, aviso: SINO_DIAS + 30, interrompido: 1 };
@@ -59,6 +60,11 @@ async function anexosSoltos() {
   const linhas = await sequelize.query("DELETE FROM arquivos a WHERE a.papel LIKE 'anexo:%' AND a.situacao = 'pronto' AND a.atualizado_em < :limite AND NOT EXISTS (SELECT 1 FROM anexos x WHERE x.arquivo_id = a.id AND x.pedido_id IS NOT NULL) RETURNING a.id", { replacements: { limite: daqui({ dias: -1 }) }, type: QueryTypes.SELECT });
   await cadaUm(linhas, ({ id }) => apagar(id));
 }
+/** Imagem do seguro que a equipe enviou e não salvou. A que esteve em alguma versão fica. */
+async function imagensDoSeguroSoltas() {
+  const linhas = await sequelize.query(`DELETE FROM arquivos a WHERE a.papel LIKE 'seguro:%' AND a.situacao = 'pronto' AND a.atualizado_em < :limite AND NOT ${EM_ALGUMA_VERSAO} RETURNING a.id`, { replacements: { limite: daqui({ dias: -1 }) }, type: QueryTypes.SELECT });
+  await cadaUm(linhas, ({ id }) => apagar(id));
+}
 /**
  * Toda linha apagada de `arquivos` deixa o id anotado (gatilho no banco). Aqui o conteúdo sai de verdade, mesmo que o armazenamento
  * estivesse fora do ar na hora. Só apaga o que este banco anotou: nunca lista o bucket, para um banco trocado não apagar o de outro.
@@ -87,7 +93,7 @@ async function rascunhosAbandonados() {
   });
 }
 export async function limpar() {
-  const passos = [...Object.entries(PASSOS).map(([nome, [sql, dias]]) => [nome, () => sequelize.query(sql, { replacements: { limite: dias ? daqui({ dias: -dias }) : agora() } })]), ["arquivos", arquivosQueNaoChegaram], ["anexos", anexosSoltos], ["rascunhos", rascunhosAbandonados], ["registros", apagarVencidos], ["conteudo", conteudoSemDono],
+  const passos = [...Object.entries(PASSOS).map(([nome, [sql, dias]]) => [nome, () => sequelize.query(sql, { replacements: { limite: dias ? daqui({ dias: -dias }) : agora() } })]), ["arquivos", arquivosQueNaoChegaram], ["anexos", anexosSoltos], ["imagens-do-seguro", imagensDoSeguroSoltas], ["rascunhos", rascunhosAbandonados], ["registros", apagarVencidos], ["conteudo", conteudoSemDono],
     ["entregas", entregasFechadas], ["avisos", avisosDePassagem], ["interrompidos", () => limparInterrompidos(daqui({ dias: -DIAS.interrompido }))]];
   return cadaUm(passos, ([, fazer]) => fazer(), { juntos: 1 });
 }

@@ -68,6 +68,8 @@ const listasDe = (chaveDe, campos) => z.strictObject(Object.fromEntries(Object.k
 
 export const POR_CHAVE = {
   motivos: listasDe("motivos"), opcoes: listasDe("opcoes"), documentos: listasDe("documentos", doDocumento), lgpd: listasDe("lgpd", { texto: texto(160) }),
+  // O nome vai como motivo, e as rotas pedem 10 letras.
+  motivosDaEquipe: listasDe("motivosDaEquipe", { nome: frase(60).min(10, "Explique em pelo menos 10 letras. A pessoa vai ler.") }),
   recusas: listasDe("recusas", { grupo: z.enum(["envio", "fraude"], "Escolha envio ou fraude."), texto: frase(200) })
     .refine(({ itens }) => ["envio", "fraude"].every((g) => itens.some((i) => i.grupo === g && i.ligado)), { path: ["itens"], error: "Deixe ligado pelo menos um motivo de envio e um de fraude." }),
   bloqueio: z.strictObject({ divida: frase(200), equipe: frase(200), motivo: frase(60), vencida: frase(120) }),
@@ -107,8 +109,8 @@ export const POR_CHAVE = {
   emails: z.strictObject(Object.fromEntries(Object.entries(EMAILS).map(([modelo, { partes }]) => [modelo, z.strictObject(Object.fromEntries(partes.map(([campo, , , { max, vazio: podeFaltar }]) => [campo, podeFaltar ? texto(max) : frase(max)])))]))),
   avisos: z.strictObject(Object.fromEntries(Object.entries(AVISOS).map(([id, a]) => [id, z.strictObject({ ...Object.fromEntries(Object.keys(a.textos).map((k) => [k, frase(TAMANHO_AVISO[k])])), ...canaisDe(a) })
     .refine((v) => !a.umFica || a.canais.some((c) => v[c]), { path: ["sino"], error: "Este aviso muda o dia de quem recebe. Deixe pelo menos um canal ligado, como o sino." })]))),
-  // A imagem espera o envio pelo painel (migração 103).
-  seguro: z.strictObject({ valendo: z.boolean(), aviso: texto(200), cobre: linhas, naoCobre: linhas, passos: linhas, passoEmpresa: frase(200), dados: z.array(z.tuple([frase(40), frase(160)])).min(1).max(8), nota: texto(300) }),
+  // `imagem`: o arquivo já enviado, conferido em conteudos-conferir.service.js. Vazio: nenhuma.
+  seguro: z.strictObject({ valendo: z.boolean(), aviso: texto(200), cobre: linhas, naoCobre: linhas, passos: linhas, passoEmpresa: frase(200), dados: z.array(z.tuple([frase(40), frase(160)])).min(1).max(8), nota: texto(300), imagem: z.literal("").or(z.uuid("Envie a imagem de novo.")) }),
   camiseta: z.strictObject({ local: frase(200), etapas: z.strictObject({ retirada: etapas, entrega: etapas }) }),
   comunidade: FORMATO_DA_COMUNIDADE,
 };

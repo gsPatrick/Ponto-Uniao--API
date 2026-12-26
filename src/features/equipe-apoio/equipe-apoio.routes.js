@@ -3,6 +3,7 @@ import { autenticar, contaAtiva } from "../../middlewares/autenticar.js";
 import { idempotencia } from "../../middlewares/idempotencia.js";
 import { validar } from "../../middlewares/validar.js";
 import { catchAsync } from "../../utils/catch-async.js";
+import * as imagem from "../seguro/seguro.controller.js";
 import * as c from "./equipe-apoio.controller.js";
 import * as s from "./equipe-apoio.schema.js";
 
@@ -17,6 +18,8 @@ export default Router()
   .post("/anexos", equipe, validar(s.prepararAnexo), catchAsync(c.prepararAnexo))
   .get("/anexos/:id", equipe, validar(s.abrirAnexo), catchAsync(c.abrirAnexo))
   .delete("/anexos/:id", equipe, validar(s.porId), catchAsync(c.tirarAnexo))
+  .post("/seguro/imagem", equipe, catchAsync(imagem.prepararImagem))
+  .get("/seguro/imagem/:id", equipe, validar(s.porId), catchAsync(imagem.abrirImagemDaEquipe))
   .get("/documentos", equipe, validar(s.documentos), catchAsync(c.listarDocumentos))
   .get("/documentos/para-todos", equipe, validar(s.pagina), catchAsync(c.listarParaTodos))
   .post("/documentos/para-todos/previa", equipe, validar(s.previaParaTodos), catchAsync(c.previaParaTodos))

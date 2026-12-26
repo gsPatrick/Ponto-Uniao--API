@@ -31,6 +31,7 @@ export const previa = { body: missao.extend({ days: dias.default([]) }) };
 
 const params = z.object({ id });
 export const porId = { params };
+export const cancelar = { params, body: z.object({ motivo: texto(200).default("") }) };
 const filtros = { unidade: id.optional(), funcao: funcaoId.optional(), dia: dia.optional(), mes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mês inválido.").optional(), busca: texto(80).default("") };
 export const listar = { query: z.object({
   ...filtros, aba: z.enum(["proximas", "conferir", "encerradas"]).default("proximas"), comVaga: z.stringbool().default(false),

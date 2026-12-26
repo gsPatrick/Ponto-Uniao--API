@@ -21,6 +21,8 @@ export async function escolher(chave, lista, pedido, { campo, erro, atual, feito
   if (!item || (!estaLigado(item) && item.id !== atual)) throw invalido("dado-invalido", erro, { campo });
   return item;
 }
+/** Lista opcional, com texto livre no lugar de "Outro": o nome de agora, para guardar como texto. O que não é id da lista fica como veio, e item desligado não impede a ação. */
+export const nomeDoMotivo = async (lista, pedido, transaction) => (await conteudoAgora("motivos", transaction)).valor[lista].find((i) => i.id === pedido)?.nome ?? pedido;
 /** Os ids do que a loja oferece, conferidos dentro da transação que publica. */
 export async function conferirOferece(ids = [], campo = "perks", transaction) {
   for (const id of ids) await escolher("opcoes", "oferece", id, { campo, erro: "Um dos itens que a loja oferece saiu da lista. Escolha de novo." }, transaction);

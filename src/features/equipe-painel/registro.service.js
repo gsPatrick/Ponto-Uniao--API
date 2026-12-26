@@ -6,9 +6,9 @@ import { emPartes } from "../../utils/paginar.js";
 
 /** Grupo da tela: o começo do nome da ação. "pix." pega pix.ver-chave, pix.trocar.equipe... */
 export const GRUPOS = Object.freeze({
-  dinheiro: ["pix.", "recarga.", "saldo.", "retido.", "contestacao.", "fatura.", "gateway."], cadastros: ["cadastro."], contas: ["conta.", "revisao.", "empresa.", "acesso.", "equipe."],
+  dinheiro: ["pix.", "recarga.", "saldo.", "retido.", "contestacao.", "fatura.", "gateway.", "ganho."], cadastros: ["cadastro."], contas: ["conta.", "revisao.", "empresa.", "acesso.", "equipe."],
   documentos: ["documento.", "carteira.", "arquivo."], suspeitas: ["alerta."], missoes: ["missao.", "caso.", "horas.", "negada.", "suspensao.", "falta.", "reserva.", "nota."],
-  turmas: ["turma."], pedidos: ["pedido.", "anexo.", "camiseta.", "dica."], regras: ["regras.", "conteudo."],
+  turmas: ["turma."], pedidos: ["pedido.", "anexo.", "camiseta.", "dica."], comunidade: ["comunidade."], regras: ["regras.", "conteudo."],
 });
 const DIA = "(a.em AT TIME ZONE 'America/Sao_Paulo')::date";
 /** De quem se fala: a pessoa ou a empresa pelo próprio id, pelo detalhe, ou pelo Pix, recarga, missão, caso, pedido ou turma do alvo. */

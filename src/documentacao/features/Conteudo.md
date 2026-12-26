@@ -28,7 +28,7 @@ Título, botão e mensagem de erro de página ficam no código: decisão do dono
 
 ## Trocar (`/api/v1/equipe`, só a equipe)
 
-Rotas em [Painel-Rotas](Painel-Rotas.md). Chaves: `contatos`, `empresa`, `privacidade`, `remetente`, `legal`, `cursos`, `dicas`, `frases`, `versiculos`, `assuntos`, `novidades`, `duvidas`, `emergencia`, `seguro`, `camiseta`, `emails` (veja [E-mails](Emails.md)), `avisos` (veja [Avisos](Avisos.md)), `motivos`, `opcoes`, `documentos`, `recusas`, `lgpd`, `limites` (veja Listas, abaixo), e ainda `funcoes` e `regras`, que publicam uma versão das regras. `contatos`, `empresa`, `privacidade` e `remetente` pedem a senha.
+Rotas em [Painel-Rotas](Painel-Rotas.md). Chaves: `contatos`, `empresa`, `privacidade`, `remetente`, `legal`, `cursos`, `dicas`, `frases`, `versiculos`, `assuntos`, `novidades`, `duvidas`, `emergencia`, `seguro`, `camiseta`, `emails` (veja [E-mails](Emails.md)), `avisos` (veja [Avisos](Avisos.md)), `motivos`, `opcoes`, `documentos`, `recusas`, `motivosDaEquipe`, `lgpd`, `limites` (veja Listas, abaixo), e ainda `funcoes` e `regras`, que publicam uma versão das regras. `contatos`, `empresa`, `privacidade` e `remetente` pedem a senha.
 
 Vale para todo texto: sem HTML nem código, sem letra invisível, só as `{chaves}` do campo, com as que ele `pede`, e **sem a taxa da empresa escrita à mão** (10% ou a de agora, em número ou por extenso). Adicional e antecipação têm porcentagem própria e passam.
 
@@ -40,8 +40,9 @@ Vazio não vira exemplo: sem WhatsApp, o botão some. O WhatsApp é guardado com
 
 | Chave | Listas | Não desliga |
 |---|---|---|
-| `motivos` | `acertoDeHoras`, `entradaNegada`, `ganho`, `fatura`, `falta`, `nota`, `notaDaLoja` | "Outro", menos nas notas |
+| `motivos` | `acertoDeHoras`, `entradaNegada`, `ganho`, `fatura`, `falta`, `nota`, `notaDaLoja`, `cancelamento` | "Outro", menos nas notas |
 | `opcoes` | `gastos`, `oferece`, `segmentos`, `transporte`, `experiencias` | "Outro" em `gastos` e `segmentos` |
+| `motivosDaEquipe` | `cadastro`, `desativarAutonomo`, `desativarEmpresa`, `bloquearEmpresa`. Só a equipe recebe, em `GET /equipe/motivos` | |
 | `documentos` | `autonomo`, `empresa`, com `ajuda`, `texto`, `tipo`, `soFoto` e `uso` | `identidade`, `selfie` e `responsavel` são sempre exigidos |
 | `recusas` | `itens`, com `grupo` e `texto` | um de cada grupo precisa ficar |
 | `lgpd` | `pedidos`, com `texto` | os seis da lei |
@@ -51,7 +52,7 @@ Vazio não vira exemplo: sem WhatsApp, o botão some. O WhatsApp é guardado com
 
 Item: `{ id, nome, ligado }`. Mande todos: tirar um dá 422 `em-uso`, com o caminho em `campo`. Desligado, some da escolha, e quem já tinha continua com ele. O `grupo` de uma recusa não muda. Voltar a uma versão antiga deixa desligado o que nasceu depois.
 
-No código: `escolher(chave, lista, pedido, { campo, erro, atual }, transaction)` e `conferirLimite`, em `conteudo/listas.service.js`. O pedido vale pelo id, pelo nome de agora ou pelo inicial. O registro guarda o nome, ou o id com `conteudo_versao`, lido por `nomeNaEpoca`. Em `GET /v1/config`, `motivos`, `opcoes`, `documentos` e `lgpd` saem como antes, só com os ligados; `desligados` traz os nomes de quem já escolheu, e `limites`, os tamanhos.
+No código: `escolher(chave, lista, pedido, { campo, erro, atual }, transaction)` e `conferirLimite`, em `conteudo/listas.service.js`. O pedido vale pelo id, pelo nome de agora ou pelo inicial. O registro guarda o nome, ou o id com `conteudo_versao`, lido por `nomeNaEpoca`. Nas listas que mandam o nome (`ganho`, `fatura`, `nota`, `notaDaLoja`, `cancelamento` e `gastos`), cada item é `[nome, nome, id]`: os dois primeiros são os de sempre, e o `id` não muda quando a equipe troca o nome. Para saber qual é "Outro", compare o `id` com `outro`, nunca o nome. As demais são `[id, nome]`. Em `GET /v1/config`, `motivos`, `opcoes`, `documentos` e `lgpd` saem como antes, só com os ligados; `desligados` traz os nomes de quem já escolheu, e `limites`, os tamanhos.
 
 Em `documentos`, `uso` toma o lugar de `ligado`: `exigido`, `opcional` ou `desligado`. Veja [Documentos](Documentos-e-LGPD.md). O que a loja oferece aparece na missão com o nome do dia em que ela foi publicada, em `perkNames`.
 

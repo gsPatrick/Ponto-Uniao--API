@@ -12,6 +12,7 @@ export default Router()
   .get("/painel", equipe, validar(s.ver), catchAsync(c.ver))
   .get("/agenda", equipe, catchAsync(c.verAgenda))
   .get("/fotos/:id/:tamanho", equipe, validar(abrirDaEquipe), catchAsync(c.verFoto))
+  .get("/motivos", equipe, catchAsync(c.verMotivos))
   .get("/recusas", equipe, catchAsync(c.verRecusas))
   .get("/auditoria", equipe, validar(s.registro), catchAsync(c.verRegistro))
   .get("/filas", equipe, catchAsync(c.verFilas));

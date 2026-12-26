@@ -47,6 +47,7 @@ A sessão continua: a pessoa entra só para ver o motivo, levar os dados e pedir
 | Rota | Para quê |
 |---|---|
 | `GET /seguro` | Missões no período coberto e pedidos. `valendo: false`: ainda é exemplo |
+| `GET /seguro/imagem/autonomo/:id` e `/empresa/:id` | A imagem do seguro. O `:id` é o campo `imagem` de `GET /seguro` e do `/v1/config`; vazio, não há imagem. Só abre a que já foi publicada, e só para quem entrou |
 | `POST /seguro/pedidos` | `{ missao, lugar, dia, texto }` |
 | `DELETE /seguro/pedidos/:id` | Retira |
 | `GET`, `POST` e `DELETE /autonomo/camiseta` | `{ tamanho, modo }`. Uma por vez |

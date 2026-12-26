@@ -74,7 +74,7 @@ test("turma antiga, só com texto, aparece sem inscrição até a equipe marcar 
   await assert.rejects(editarTurma(eq.conta, t.id, TURMA({ date: "" })), { code: "data" }); await assert.rejects(criarTurma(eq.conta, TURMA({ date: "2020-01-01" })), { code: "data" }); await assert.rejects(criarTurma(eq.conta, TURMA({ curso: "nada" })), { code: "curso" });
 });
 test("concluir libera o curso com a origem; desmarcar tira só o que aquela turma liberou", async () => {
-  const [eq, a, b, c] = [await novaEquipe(), await novoAutonomo(), await novoAutonomo(), await novoAutonomo()], t = await novaTurma(eq), marcar = (contas, marca) => marcarTurma(eq.conta, t.id, { contas, marca });
+  const [eq, a, b, c] = [await novaEquipe(), await novoAutonomo(), await novoAutonomo(), await novoAutonomo()], t = await novaTurma(eq), marcar = (contas, marca) => marcarTurma(eq.conta, t.id, { marcas: contas.map((conta) => ({ conta, marca })) });
   await b.n.post("/v1/cursos/caixa/concluir"); await mandarCarteira(c, ["caixa"]); await decidirCarteira(eq.conta, (await M.Carteira.findOne()).id, { decisao: "aceitar" });
   for (const x of [a, b, c]) await x.n.post(LUGAR(t.id)); const ids = [a, b, c].map((x) => x.conta.id);
   await assert.rejects(marcar(ids, "concluiu"), { code: "cedo" }); adiantar(4 * DIA); await assert.rejects(marcar([...ids, eq.conta.id], "concluiu"), { statusCode: 404 });
@@ -89,9 +89,9 @@ test("concluir libera o curso com a origem; desmarcar tira só o que aquela turm
 });
 test("desmarcar uma turma quando outra do mesmo curso também foi concluída: o curso fica, pela outra", async () => {
   const [eq, a] = [await novaEquipe(), await novoAutonomo()], [t1, t2] = [await novaTurma(eq), await novaTurma(eq, { start: 14 })]; for (const t of [t1, t2]) await a.n.post(LUGAR(t.id)); adiantar(4 * DIA);
-  for (const t of [t1, t2]) await marcarTurma(eq.conta, t.id, { contas: [a.conta.id], marca: "concluiu" });
-  await marcarTurma(eq.conta, t1.id, { contas: [a.conta.id], marca: "faltou" }); assert.equal((await M.CursoFeito.findOne()).turmaId, t2.id);
-  await marcarTurma(eq.conta, t2.id, { contas: [a.conta.id], marca: null }); assert.equal(await M.CursoFeito.count(), 0);
+  for (const t of [t1, t2]) await marcarTurma(eq.conta, t.id, { marcas: [{ conta: a.conta.id, marca: "concluiu" }] });
+  await marcarTurma(eq.conta, t1.id, { marcas: [{ conta: a.conta.id, marca: "faltou" }] }); assert.equal((await M.CursoFeito.findOne()).turmaId, t2.id);
+  await marcarTurma(eq.conta, t2.id, { marcas: [{ conta: a.conta.id, marca: null }] }); assert.equal(await M.CursoFeito.count(), 0);
 });
 test("cópia dos dados leva as inscrições; excluir a conta apaga e devolve o lugar", async () => {
   const [eq, a] = [await novaEquipe(), await novoAutonomo()], t = await novaTurma(eq, { seats: 1 }); await a.n.post(LUGAR(t.id));

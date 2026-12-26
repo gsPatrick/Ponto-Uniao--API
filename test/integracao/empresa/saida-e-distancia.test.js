@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import { CNPJ, contaNova, CPF, descer, entrarComo, fora, limpar, modelos as M, navegador, novaEmpresa, novaEquipe, novaMissao, novoAutonomo, novoGestor, SENHA, subir } from "../../apoio/index.js";
+import { sequelize } from "../../../src/models/index.js";
 import { enviados } from "../../../src/providers/email/index.js";
 import { posicionarPendentes } from "../../../src/features/consultas/posicao.service.js";
 import { terminarExclusoes } from "../../../src/features/conta-encerrar/excluir.service.js";
@@ -45,6 +46,12 @@ test("distância: serviço fora do ar não impede salvar; a tarefa completa pess
   assert.equal((await p.n.get(`/v1/autonomo/missoes/${m.id}`)).corpo.km, 4.2);
   const antes = fora.perguntas.length; await posicionarPendentes(); await (await novoAutonomo()).n.patch("/v1/autonomo/perfil", { cep: PAULISTA }); assert.equal(fora.perguntas.length, antes, "CEP já visto não é perguntado de novo");
   await p.n.patch("/v1/autonomo/perfil", { cep: "99999999" }); const n = fora.perguntas.length; await posicionarPendentes(); assert.equal(fora.perguntas.length, n, "CEP desconhecido espera 30 dias");
+});
+test("cidade: CEP guardado antes de a API pedir a cidade é completado uma vez, e serviço fora do ar não apaga a posição", async () => {
+  await sequelize.query(`INSERT INTO posicoes_cep (cep, latitude, longitude, em) VALUES ('${PAULISTA}', -23.5632188, -46.6542596, now())`);
+  const ler = async () => (await sequelize.query("SELECT latitude, cidade, uf FROM posicoes_cep"))[0][0];
+  fora.posicaoFora = true; await posicionarPendentes(); assert.deepEqual([Number((await ler()).latitude), (await ler()).cidade], [-23.5632188, null]);
+  fora.posicaoFora = false; await posicionarPendentes(); const n = fora.perguntas.length; assert.equal(typeof (await ler()).cidade, "string"); await posicionarPendentes(); assert.equal(fora.perguntas.length, n);
 });
 test("distância: o cadastro completo já leva o CEP", async () => {
   const { n } = await contaNova(); assert.ok(n);
