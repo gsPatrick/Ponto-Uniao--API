@@ -9,7 +9,7 @@ import { conteudoAgora } from "../conteudo/conteudos-ler.service.js";
 export const CHAVES = {
   CONFIRMA_DE_H: ["confirmar_entre", "confirmar_de"], CONFIRMA_ATE_H: ["confirmar_entre", "confirmar_ate"], SUSPENSAO_SEM_CONFIRMAR_H: ["sem_confirmar"], CANCELA_ATE_H: ["cancelar_ate"],
   SUSPENSAO_DIAS: ["faltas", "faltas_tempo", "faltas_conta"], FALTAS_JANELA_DIAS: ["faltas_janela", "faltas_tempo", "faltas_conta"], TOLERANCIA_MIN: ["tolerancia"], EXTRA_MAX_H: ["hora_extra"], RESERVA_DIAS: ["reservar_dias"],
-  SEGUIDAS_MAX: ["seguidas"], SEGUIDAS_ESCOPO: ["seguidas"], SEGUIDAS_PAUSA_DIAS: ["seguidas"], REPASSE_DIA_SEMANA: ["repasse", "repasse_dia"],
+  SEGUIDAS_MAX: ["seguidas"], SEGUIDAS_ESCOPO: ["seguidas"], SEGUIDAS_PAUSA_DIAS: ["seguidas"], REPASSE_DIA_SEMANA: ["repasse", "repasse_dia"], REPASSE_FERIADO: ["repasse_feriado"],
   TAXA_ANTECIPACAO_PCT: ["antecipar", "antecipacao"], FATURA_LIGADA: ["pagar", "separa", "separa_resumo", "separa_duvida", "sem_saldo", "manter_saldo", "resto_volta", "falta_volta"],
   ANTECIPACAO_LIGADA: ["antecipacao", "antecipar_como", "e_antecipacao"], CURSOS_LIGADOS: ["exigencias", "exigencias_curso", "carteira", "carteira_curso", "pedir_curso"], SEGURO_LIGADO: ["seguro"],
   NOTAS_MINIMAS: ["exigencias_curso"], COBRANCA_TAXA: ["taxa_de_onde", "resto_volta", "falta_volta"], FUNCOES: ["funcoes"], RECARGA_MIN: ["recarga_min"], GUARDA_ACESSO_MESES: ["acesso_meses"], SEGURO_ANTES_H: ["seguro_horas"], SEGURO_DEPOIS_H: ["seguro_horas"],

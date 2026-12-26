@@ -29,6 +29,7 @@ const PASSOS = {
   // Sessão encerrada não volta: o aparelho dela nunca mais recebe.
   inscricoes: ["DELETE FROM inscricoes i USING sessoes s WHERE s.id = i.sessao_id AND s.encerrada_em < :limite", 0],
 };
+const usosAntigos = () => sequelize.query("DELETE FROM usos WHERE dia < (:hoje)::date - make_interval(months => :meses)", { replacements: { hoje: agora(), meses: regra.USO_GUARDA_MESES } });
 const ZERO = "00000000-0000-0000-0000-000000000000";
 /** Apaga aos poucos, em ordem de id: nenhuma linha fica presa por muito tempo. `onde` vai também no DELETE, para valer o que mudou no meio. */
 async function emLotes(tabela, onde, valores) {
@@ -93,7 +94,7 @@ async function rascunhosAbandonados() {
   });
 }
 export async function limpar() {
-  const passos = [...Object.entries(PASSOS).map(([nome, [sql, dias]]) => [nome, () => sequelize.query(sql, { replacements: { limite: dias ? daqui({ dias: -dias }) : agora() } })]), ["arquivos", arquivosQueNaoChegaram], ["anexos", anexosSoltos], ["imagens-do-seguro", imagensDoSeguroSoltas], ["rascunhos", rascunhosAbandonados], ["registros", apagarVencidos], ["conteudo", conteudoSemDono],
+  const passos = [...Object.entries(PASSOS).map(([nome, [sql, dias]]) => [nome, () => sequelize.query(sql, { replacements: { limite: dias ? daqui({ dias: -dias }) : agora() } })]), ["usos", usosAntigos], ["arquivos", arquivosQueNaoChegaram], ["anexos", anexosSoltos], ["imagens-do-seguro", imagensDoSeguroSoltas], ["rascunhos", rascunhosAbandonados], ["registros", apagarVencidos], ["conteudo", conteudoSemDono],
     ["entregas", entregasFechadas], ["avisos", avisosDePassagem], ["interrompidos", () => limparInterrompidos(daqui({ dias: -DIAS.interrompido }))]];
   return cadaUm(passos, ([, fazer]) => fazer(), { juntos: 1 });
 }

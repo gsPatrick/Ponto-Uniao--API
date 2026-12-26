@@ -42,7 +42,7 @@ import pessoasDaComunidade, { equipeComunidade } from "../features/comunidade/pe
 import vida from "../features/vida/vida.routes.js";
 import conteudo from "../features/conteudo/conteudo.routes.js";
 import conteudos from "../features/conteudo/conteudos.routes.js";
-import app from "../features/app/app.routes.js";
+import app, { equipeUso } from "../features/app/app.routes.js";
 import base from "../features/base/base.routes.js";
 import equipePainel from "../features/equipe-painel/equipe-painel.routes.js";
 import equipeMissoes from "../features/equipe-missoes/equipe-missoes.routes.js";
@@ -107,6 +107,7 @@ export default Router()
   .use("/v1", vida)
   .use("/v1/config", conteudo)
   .use("/v1/app", app)
+  .use("/v1/equipe", equipeUso)
   .use("/v1", base)
   .use("/v1/equipe", regras)
   .use("/v1/equipe", conteudos)

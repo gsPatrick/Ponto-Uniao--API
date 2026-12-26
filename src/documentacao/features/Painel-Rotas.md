@@ -60,6 +60,9 @@ Filas: `cadastros`, `revisoes`, `documentos`, `carteiras`, `alertas`, `vinculos`
 
 `pixComAlerta`: Pix à espera com chave trocada. Já contados em `pixDaSemana`, `antecipacoes` e `pixParados`: não some.
 
+### GET /uso
+Quantas vezes cada tela abriu, só de quem ligou "Ajudar a melhorar o aplicativo". `?dias=` (1 a 366, começa em 30) e `?area=` (`autonomo` ou `empresa`). Devolve `{ de, ate, total, telas: [{ area, tela, vezes }], aparelhos: [{ aparelho, vezes }], instalado }`. Não existe de quem é: a tabela não guarda conta, sessão nem IP. O prazo de guarda é a regra `USO_GUARDA_MESES`.
+
 ### GET /auditoria
 `?grupo=&quem=&alvo=&de=&ate=&busca=`. Só o que a equipe fez. Grupos: `dinheiro`, `cadastros`, `contas`, `documentos`, `suspeitas`, `missoes`, `turmas`, `pedidos`, `comunidade`, `regras`. `alvo` aceita o id de uma pessoa ou empresa: é o histórico da ficha. Planilha baixada aparece com o final `.planilha`, os filtros usados e quantas linhas saíram. `valor`: quanto dinheiro a ação moveu, em reais, ou nulo. Leia dele, e não de `detalhe`: cada ação guarda o valor com um nome. `frase`: a ação em palavras, de `config/acoes-da-equipe.js`; vazia, mostre o grupo. A `busca` procura também na frase: "confirmou recarga" acha `recarga.confirmar`. `quem.nome` é o de Configurações, ou vazio.
 ```json

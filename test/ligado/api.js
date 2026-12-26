@@ -16,9 +16,13 @@ if (process.env.NODE_ENV !== "test") throw new Error("O teste ligado só roda co
 await prepararBanco(bancoDeTeste(DATABASE_URL, "_ligado_test"), { doZero: true });
 execFileSync(process.execPath, ["scripts/migrate.js"], { cwd: RAIZ, stdio: ["ignore", "ignore", "inherit"] });
 
+// O aviso no aparelho sai de verdade, e só para o navegador que se registrou aqui. Com --seguir, uma pessoa está usando: o CEP também é o de verdade.
+const real = globalThis.fetch, PUSH = /^https:\/\/(fcm\.googleapis\.com|[\w.-]+\.push\.apple\.com|[\w.-]+\.push\.services\.mozilla\.com|[\w.-]+\.notify\.windows\.com)\//;
+const CEP = /^https:\/\/(viacep\.com\.br\/ws|cep\.awesomeapi\.com\.br\/json|brasilapi\.com\.br\/api\/cep)\//, sai = (u) => PUSH.test(u) || (process.env.CEP_DE_VERDADE === "sim" && CEP.test(u));
 const { codigoPara, limpar } = await import("../apoio/index.js"), { app } = await import("../../app.js"), { semearContas } = await import("./contas.js");
 const { enviados } = await import("../../src/providers/email/index.js");
 const { iniciarFila, pararFila } = await import("../../src/queues/index.js"), { pararEventos } = await import("../../src/features/eventos/eventos.service.js"), { acertar, adiantar } = await import("../../src/utils/relogio.js");
+const imitado = globalThis.fetch; globalThis.fetch = (url, opcoes) => (sai(String(url)) ? real(url, opcoes) : imitado(url, opcoes));
 const irPara = (em) => { acertar(); if (em) adiantar(new Date(em) - Date.now()); };
 const refazer = async (em) => { await limpar(); irPara(em); await semearContas(); }; // limpar() acerta o relógio: a hora entra depois
 await refazer().catch((e) => { console.error(`As contas do teste não foram criadas: ${e.message}`, e.sql?.slice(0, 200) ?? e.stack); process.exit(1); });

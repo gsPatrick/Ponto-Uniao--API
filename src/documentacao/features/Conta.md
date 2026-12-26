@@ -13,6 +13,7 @@ Todas pedem sessão. Endereços a partir de `/api/v1/conta`.
 | `POST /contato` | `senha` e `email` ou `telefone` | Manda o código |
 | `POST /contato/confirmar` | `code` | Aplica a mudança |
 
+- `melhorar` ligado: o site manda `POST /v1/app/uso` com `tela`, `aparelho` e `instalado`, e a API só soma. Desligado, o pedido é ignorado (204).
 - `vibrar`, `numero` e `pushDepois` valem só no aparelho e ficam na sessão.
 - A lista de opções de cada área está em `conta.schema.js`. Opção nova no front entra lá.
 - Sem SMS contratado, a troca de celular é confirmada pelo e-mail atual.

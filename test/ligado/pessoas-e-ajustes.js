@@ -5,13 +5,14 @@ import { novaTurma } from "../apoio/turmas.js";
 import { trocarSessoesPorRegistros } from "../../src/features/registros-acesso/registros-acesso.service.js";
 import { sequelize } from "../../src/models/index.js";
 import { agora } from "../../src/utils/relogio.js";
+import { diaEm } from "../../src/utils/tempo.js";
 
 const HORA = 36e5, antes = (h) => new Date(+agora() - h * HORA);
 /** equipe, ana e bia: contas prontas. autonomo e empresa: os criadores de contas.js. */
 export async function semearPessoasEAjustes({ equipe, ana, bia, autonomo, empresa, pix }) {
   // Turmas: uma por vir com gente, uma que terminou e espera a marca, uma cancelada
   const eq = { conta: equipe }, vem = await novaTurma(eq, { name: "Caixa na prática" }), foi = await novaTurma(eq, { name: "Padaria do começo ao fim", curso: "padaria" }), fora = await novaTurma(eq, { name: "Turma que não vai ter" });
-  await M.Turma.update({ inicioEm: antes(5), fimEm: antes(2) }, { where: { id: foi.id } }); await M.Turma.update({ canceladaEm: antes(3), canceladaMotivo: "O instrutor não pode ir" }, { where: { id: fora.id } });
+  await M.Turma.update({ dia: diaEm(antes(5)), inicioEm: antes(5), fimEm: antes(2) }, { where: { id: foi.id } }); await M.Turma.update({ canceladaEm: antes(3), canceladaMotivo: "O instrutor não pode ir" }, { where: { id: fora.id } });
   for (const [t, c] of [[vem, ana], [foi, ana], [foi, bia]]) await M.TurmaInscricao.create({ turmaId: t.id, contaId: c.id, situacao: "inscrita", inscritaEm: antes(30), regraVersao: 1 });
   // Comunidade: um item que espera, um denunciado, um fora e um perfil parado
   const perfil = (c, nome, mais) => M.ComunidadePerfil.create({ contaId: c.id, nome, mostra: {}, ...mais }), item = (c, texto, mais = {}) => M.ComunidadeItem.create({ contaId: c.id, assunto: "conversa", texto, situacao: "analise", ...mais });

@@ -38,6 +38,7 @@ export const CATALOGO = {
   // O autônomo nunca vê esta: `publico` só tem a empresa, e a explicação chega a ela.
   TAXA_MISSAO_PCT: r("dinheiro", "Taxa da empresa", "Porcentagem que a empresa paga por cima do valor da pessoa.", "%", "missao", EMPRESA),
   REPASSE_DIA_SEMANA: r("dinheiro", "Dia do repasse", "Dia da semana em que a equipe faz o Pix dos autônomos. 0 é domingo, 5 é sexta.", "dia da semana", "ganho", AUTONOMO, true),
+  REPASSE_FERIADO: r("dinheiro", "Pix em feriado", "Quando o dia do repasse cai em feriado nacional: no próximo dia útil, no dia útil anterior ou no mesmo dia.", "depois, antes ou manter", "ganho", AUTONOMO, true),
   TAXA_ANTECIPACAO_PCT: r("dinheiro", "Taxa da antecipação", "Descontada de quem pede para receber antes do repasse.", "%", "antecipacao", AUTONOMO, true),
   ANTECIPACAO_DIAS_UTEIS: r("dinheiro", "Prazo da antecipação", "Em quantos dias úteis o Pix antecipado sai. 0 é no mesmo dia, ou no próximo dia útil.", "dias úteis", "antecipacao", AUTONOMO, true),
   ANTECIPACAO_ATE_H: r("dinheiro", "Hora-limite da antecipação", "Até que hora do dia prometido o Pix antecipado sai.", "h", "antecipacao", AUTONOMO, true),
@@ -74,6 +75,7 @@ export const CATALOGO = {
   NOTAS_MINIMAS: r("publicar", "Notas mínimas", "Notas que a empresa pode exigir de quem reserva.", "estrelas", "missao", EMPRESA, true),
   PRIMEIRA_PONTUACAO: r("perfil", "Pontuação inicial", "Com quantos pontos uma conta nova começa.", "pontos", "agora", AUTONOMO),
   PERTO_KM: r("perfil", "Aviso de missão perto", "Até quantos quilômetros da pessoa uma missão nova vira o aviso Missão perto de você.", "km", "agora", AUTONOMO, true),
+  NOTA_NO_INICIO_DIAS: r("perfil", "Pedir nota no Início", "Por quantos dias depois da missão o Início pede a nota da loja. Com 0, não pede. Em Missões, dá para avaliar sempre.", "dias", "agora", AUTONOMO, true),
   CARTEIRA_ANALISE_DIAS: r("perfil", "Análise da carteira de trabalho", "Prazo para a equipe responder a carteira enviada.", "dias úteis", "agora", AUTONOMO),
   TURMA_LUGARES: r("perfil", "Lugares por turma", "Com quantos lugares uma turma nova começa. Cada turma pode ter o seu número.", "lugares", "turma", [], true),
   TURMA_CANCELA_ATE_H: r("perfil", "Cancelar a inscrição em turma", "Até quantas horas antes do começo a pessoa pode cancelar e liberar o lugar. 0 é até o começo.", "h", "inscricao", AUTONOMO, true),
@@ -117,6 +119,7 @@ export const CATALOGO = {
   SEGURO_ANTES_H: r("seguro", "Seguro: antes da missão", "Quantas horas antes do início o seguro já vale. Siga a apólice.", "h", "missao", TODOS, true),
   SEGURO_DEPOIS_H: r("seguro", "Seguro: depois da missão", "Quantas horas depois do fim o seguro ainda vale. Siga a apólice.", "h", "missao", TODOS, true),
   SESSAO_EQUIPE_H: r("contas", "Sessão do painel", "Depois de quantas horas sem uso a equipe precisa entrar de novo, com senha e código. Mesmo usando todo dia, a entrada vale no máximo 7 dias.", "h", "sessao", [], true),
+  USO_GUARDA_MESES: r("contas", "Guarda dos dados de uso", "Por quantos meses ficam as contagens de telas abertas, que não dizem de quem são.", "meses", "agora", [], true),
   GUARDA_ACESSO_MESES: r("contas", "Guarda dos registros de acesso", "Por quantos meses o IP e a data dos acessos ficam guardados depois que a pessoa exclui a conta. A lei pede pelo menos 6.", "meses", "exclusao", TODOS, true),
   RASCUNHO_DIAS: r("contas", "Cadastro abandonado", "Depois de quantos dias sem mexer os dados de um cadastro não enviado são apagados.", "dias", "agora", TODOS, true),
   AVISO_VALE_H: r("contas", "Aviso atrasado", "Por quantas horas um aviso que não saiu ainda pode ser enviado. Depois disso, ele não vai mais ao celular nem ao e-mail.", "h", "agora", [], true),

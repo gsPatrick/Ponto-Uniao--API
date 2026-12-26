@@ -34,7 +34,8 @@ test("dinheiro e suspensão: textos das regras novas, sem valor nem taxa", async
 test("próximo Pix: o dia é o gravado em cada ganho, no sino e na cópia dos dados", async () => {
   const { empresa, unidades: [unidade] } = await novaEmpresa(); const a = await novoAutonomo(); const sai = async () => (await a.n.get("/v1/avisos")).corpo.itens.find((x) => x.kind === "proximo");
   const ganhar = async (centavos) => { const m = await novaMissao({ empresa, unidade, emHoras: -30, pessoas: [[a.conta, "finalizada", { horasOkEm: new Date(), valorCentavos: centavos }]] }); const p = await modelos.Participacao.findOne({ where: { missaoId: m.id } }); const g = await modelos.Ganho.create({ contaId: a.conta.id, participacaoId: p.id, missaoId: m.id, centavos, ...(await repasseNovo()) }); return (await g.reload()).repassePrevisto; };
-  const velho = await ganhar(8000); await trocarRegras({ REPASSE_DIA_SEMANA: 2 }); const novo = await ganhar(5000);
+  await trocarRegras({ REPASSE_FERIADO: "manter" }); // o teste roda no dia de hoje, e a sexta pode ser feriado
+  const velho = await ganhar(8000); await trocarRegras({ REPASSE_DIA_SEMANA: 2, REPASSE_FERIADO: "manter" }); const novo = await ganhar(5000);
   assert.deepEqual([new Date(velho).getUTCDay(), new Date(novo).getUTCDay()], [5, 2]);
   const primeiro = [velho, novo].sort()[0], v = await sai(); assert.equal(v.id, `proximo-${primeiro}`); assert.match(v.text, primeiro === velho ? /R\$\s80,00/ : /R\$\s50,00/);
   assert.equal((await a.n.get("/v1/lgpd/copia")).corpo.dados.proximoRepasse.date, primeiro);

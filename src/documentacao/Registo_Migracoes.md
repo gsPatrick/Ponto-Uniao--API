@@ -69,3 +69,5 @@
 | `160-taxa-que-voltou` | `taxa_voltou_centavos` em `repasses`: a taxa da antecipação que voltou com a parte devolvida pelo banco. Desfazer tira a coluna |
 | `161-missoes-do-envio` | `itens_enviados` em `repasses`: as missões do Pix como saíram, guardadas quando uma parte volta. Desfazer tira a coluna |
 | `165-tamanhos-da-camiseta` | `tamanhos` no conteúdo `camiseta`: a lista que a equipe troca em Sistema. O que a equipe já trocou continua valendo. Desfazer não tira o campo |
+| `170-pix-em-feriado` | `repasse_depois_de` passa a olhar o feriado nacional, pela regra `REPASSE_FERIADO` da versão do ganho; a dúvida sobre o Pix fala disso. O dia já prometido não muda. Desfazer volta à conta sem feriado |
+| `171-dados-de-uso` | `usos`: quantas vezes cada tela abriu, por dia e aparelho, sem conta, sessão ou IP. Desfazer apaga as contagens |

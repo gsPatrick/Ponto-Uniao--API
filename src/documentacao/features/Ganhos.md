@@ -18,6 +18,10 @@ Endereço: `/api/v1/autonomo`. Só conta de autônomo. A conta desativada lê tu
 
 `GET /autonomo/base` já traz `next`, `paid`, `advances`, `holds`, `descontados` (retido que terminou em desconto, com `discount`) e `falhou` (o último Pix, se ele voltou, com `motivo`; os valores já estão em `next`). Cada item de missão traz `hours` e `bonus`: a missão antiga já não está na lista da tela.
 
+## Pix em feriado
+
+O dia do repasse que cai em feriado nacional, Carnaval ou Corpus Christi segue a regra `REPASSE_FERIADO`: `depois` (próximo dia útil, no início), `antes` (dia útil anterior; se já passou, vai para a semana seguinte) ou `manter`. A conta está em `utils/calendario.js`, no banco (`repasse_depois_de`) e no front (`lib/advance.js`). O dia fica gravado no ganho: trocar a regra não muda o que já foi prometido.
+
 ## Antecipar
 
 A pessoa escolhe missões inteiras. A taxa é uma porcentagem (`TAXA_ANTECIPACAO_PCT`, 2 no início), arredondada **uma vez** sobre o total, em centavos. O prazo é o próximo dia útil (`ANTECIPACAO_DIAS_UTEIS`), às 22h (`ANTECIPACAO_ATE_H`), pulando fim de semana e feriado nacional. O Pix guarda versão da regra, porcentagem, taxa e prazo do pedido, e nunca é refeito.

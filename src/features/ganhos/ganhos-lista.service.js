@@ -44,7 +44,7 @@ export const pixTela = (r, items) => ({
   id: r.id, date: r.dia, fee: reais(r.taxaCentavos), total: reais(r.centavos), items, early: r.tipo === "antecipado", ...(r.semana && { week: r.semana }), ...(ehCredito(r.idExterno) && { credito: true }),
   // O dia em que o dinheiro caiu, em Brasília. É ele que diz o mês; `date` é o dia do repasse.
   ...(r.situacao === "pago" && r.pagoEm && { paidOn: diaEm(r.pagoEm) }),
-  situacao: r.situacao, idBanco: r.idExterno, chave: r.chaveMascarada, ...(r.esperaMotivo && r.esperaMotivo !== "fila" && { espera: "Seu Pix está na fila. O valor está guardado." }), ...(r.motivo && { motivo: r.motivo }),
+  situacao: r.situacao, idBanco: r.idExterno, fimAFim: r.fimAFim ?? null, chave: r.chaveMascarada, ...(r.esperaMotivo && r.esperaMotivo !== "fila" && { espera: "Seu Pix está na fila. O valor está guardado." }), ...(r.motivo && { motivo: r.motivo }),
   // O prazo e a porcentagem são os do dia do pedido.
   ...(r.previstoEm && { ate: momentoEm(r.previstoEm), until: momentoEm(r.previstoEm), pct: regrasDe(r.regraVersao).TAXA_ANTECIPACAO_PCT }),
 });

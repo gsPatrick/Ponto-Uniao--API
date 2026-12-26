@@ -19,7 +19,7 @@ const consultar = (sql, replacements) => sequelize.query(sql, { replacements, ty
 async function pagamentos(contaId) {
   const [meses, ultimos] = await Promise.all([
     consultar(`SELECT ${MES_DO_PIX} AS mes, count(*)::int AS pix, sum(r.centavos)::bigint AS centavos FROM repasses r WHERE r.conta_id = :contaId AND r.situacao = 'pago' GROUP BY 1 ORDER BY 1 DESC`, { contaId }),
-    consultar(`SELECT r.id, r.dia, r.tipo, r.centavos, r.taxa_centavos AS taxa, r.chave_mascarada AS chave, r.id_externo AS banco, (SELECT count(*)::int FROM ganhos g WHERE g.repasse_id = r.id) AS missoes
+    consultar(`SELECT r.id, r.dia, r.tipo, r.centavos, r.taxa_centavos AS taxa, r.chave_mascarada AS chave, r.id_externo AS banco, r.fim_a_fim AS fim, (SELECT count(*)::int FROM ganhos g WHERE g.repasse_id = r.id) AS missoes
       FROM repasses r WHERE r.conta_id = :contaId AND r.situacao = 'pago' ORDER BY r.dia DESC, r.criado_em DESC LIMIT ${COMPROVANTES}`, { contaId }),
   ]);
   const soma = (lista) => reais(lista.reduce((t, m) => t + m.centavos, 0));
@@ -27,7 +27,7 @@ async function pagamentos(contaId) {
   return {
     extrato: { pix: meses.reduce((t, m) => t + m.pix, 0), total: soma(meses) },
     informes: anos.map((ano) => { const dele = meses.filter((m) => m.mes.startsWith(ano)); return { ano, total: soma(dele), meses: dele.map((m) => ({ mes: m.mes, nome: nomeDoMes(m.mes), valor: reais(m.centavos) })) }; }),
-    comprovantes: ultimos.map((r) => ({ id: r.id, date: r.dia, early: r.tipo === "antecipado", total: reais(r.centavos), fee: reais(r.taxa), missoes: r.missoes, chave: r.chave, idBanco: r.banco })),
+    comprovantes: ultimos.map((r) => ({ id: r.id, date: r.dia, early: r.tipo === "antecipado", total: reais(r.centavos), fee: reais(r.taxa), missoes: r.missoes, chave: r.chave, idBanco: r.banco, fimAFim: r.fim ?? null })),
   };
 }
 async function faturas({ empresaId, unidadeId }) {

@@ -42,7 +42,7 @@ async function comFatura({ missoes = 1, ...extra } = {}) {
 }
 
 test("datas, chave Pix, planilha e modo simulado", () => {
-  assert.deepEqual(["2026-12-24", "2026-12-25", "2026-12-26"].map((d) => proximoRepasse(d)), ["2026-12-25", "2027-01-01", "2027-01-01"]);
+  assert.deepEqual(["2026-12-24", "2026-12-25", "2026-12-26"].map((d) => proximoRepasse(d)), ["2026-12-28", "2027-01-04", "2027-01-04"]);
   assert.equal(mesMais("2026-01", -1), "2025-12"); assert.equal(mesMais("2026-12", 1), "2027-01");
   assert.equal(tipoDaChave("52998224725", "52998224725"), "cpf"); assert.equal(tipoDaChave("(11) 91234-5678", "52998224725"), "celular");
   const csv = planilha(["A", "B"], [["=1+1", new Valor(-150)], ["@x \"y\"", " +2"], ["\t=cmd", "Loja; Centro"]]);

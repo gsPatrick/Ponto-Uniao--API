@@ -17,7 +17,7 @@ async function trabalhou() {
 }
 /** O Pix da semana nascia sem dizer a versão e dependia do valor padrão do banco. 25/12/2026. */
 test("o Pix da semana grava a versão das regras", async () => {
-  const v = await trocarRegras({ RESERVA_DIAS: 6 }); await trabalhou(); adiantar(8 * DIA);
+  const v = await trocarRegras({ RESERVA_DIAS: 6 }); await trabalhou(); adiantar(12 * DIA);
   const espia = mandou(M.Repasse); try { await fecharRepasses(); } finally { espia.fim(); }
   assert.deepEqual(espia.vistos, [v]);
 });

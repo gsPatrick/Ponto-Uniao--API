@@ -38,8 +38,8 @@ test("dia útil: fim de semana, feriado fixo e os que andam com a Páscoa", () =
 
 test("dia do repasse: sempre depois de hoje, em qualquer dia da semana e virada de ano", () => {
   for (let dia = 0; dia < 7; dia++) for (let n = 1; n <= 31; n++) {
-    const hoje = `2026-12-${String(n).padStart(2, "0")}`, r = proximoRepasse(hoje, dia), falta = (Date.parse(r) - Date.parse(hoje)) / 864e5;
+    const hoje = `2026-12-${String(n).padStart(2, "0")}`, r = proximoRepasse(hoje, dia, "manter"), falta = (Date.parse(r) - Date.parse(hoje)) / 864e5;
     assert.equal(new Date(`${r}T00:00:00Z`).getUTCDay(), dia); assert(falta >= 1 && falta <= 7);
   }
-  assert.equal(proximoRepasse("2026-12-25", 5), "2027-01-01", "na própria sexta, vai para a outra");
+  assert.equal(proximoRepasse("2026-12-25", 5, "manter"), "2027-01-01", "na própria sexta, vai para a outra");
 });

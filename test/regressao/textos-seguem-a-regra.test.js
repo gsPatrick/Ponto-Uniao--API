@@ -25,8 +25,8 @@ test("o texto do banco é o do código, e com as regras de sempre a pessoa lê a
   assert.deepEqual(d.at(-1), duvidas); assert.deepEqual([nova.textos.termos, nova.textos["conta-propria"], nova.mudancas], [termos, contaPropria, MUDANCAS]);
   assert.deepEqual(preencher(nova.textos, frasesDe(r)), preencher(velha.textos, frasesDe(r)));
   assert.deepEqual(preencher(nova.mudancas.autonomo, frasesDe(r)), preencher(velha.mudancas.autonomo, frasesDe(r))); assert.deepEqual(preencher(nova.mudancas.empresa, frasesDe(r, "empresa")), preencher(velha.mudancas.empresa, frasesDe(r, "empresa")));
-  // Só a lista de funções muda: antes, era digitada.
-  for (const [qual, publico] of publicos) { const ler = (x) => preencher(x[qual], frasesDe(r, publico)).filter((p) => p.q !== "Quais funções posso pedir?"); assert.deepEqual(ler(d.at(-1)), ler(d.at(-2)), qual); }
+  // Mudam a lista de funções, que era digitada, e a frase do feriado, que entrou depois.
+  for (const [qual, publico] of publicos) { const ler = (x) => preencher(x[qual], frasesDe(r, publico)).filter((p) => p.q !== "Quais funções posso pedir?").map((p) => ({ ...p, a: p.a.replace(" Se for feriado, cai no próximo dia útil.", "") })); assert.deepEqual(ler(d.at(-1)), ler(d.at(-2)), qual); }
 });
 test("antecipação, seguro e cursos desligados e fatura ligada: a API serve a frase certa, e a pergunta da parte desligada some", async () => {
   await trocarRegras({ ANTECIPACAO_LIGADA: false, SEGURO_LIGADO: false, FATURA_LIGADA: true, SUSPENSAO_DIAS: [2] });

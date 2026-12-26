@@ -5,7 +5,7 @@ import { POR_FUNCAO } from "../../config/regras-versoes.js";
 const br = (n) => n.toLocaleString("pt-BR");
 /** Os limites que a tela mostra são os mesmos que a API confere. `passo` 1 é número inteiro. */
 export const LIMITES = {
-  TAXA_MISSAO_PCT: { min: 0, max: 50, passo: 0.01 }, REPASSE_DIA_SEMANA: { min: 0, max: 6, passo: 1 },
+  TAXA_MISSAO_PCT: { min: 0, max: 50, passo: 0.01 }, REPASSE_DIA_SEMANA: { min: 0, max: 6, passo: 1 }, REPASSE_FERIADO: { opcoes: ["depois", "antes", "manter"] },
   TAXA_ANTECIPACAO_PCT: { min: 0, max: 20, passo: 0.01 }, ANTECIPACAO_DIAS_UTEIS: { min: 0, max: 10, passo: 1 }, ANTECIPACAO_ATE_H: { min: 1, max: 23, passo: 1 },
   RECARGA_MIN: { min: 1, max: 10_000, passo: 1 }, RECARGA_MAX: { min: 100, max: 10_000_000, passo: 1 }, RECARGA_DIAS: { min: 1, max: 30, passo: 1 }, SALDO_BAIXO: { min: 0, max: 1_000_000, passo: 1 },
   FATURA_LIGADA: { opcoes: [false, true] }, FRAUDE_BLOQUEIA_CONTA: { opcoes: [true, false] }, FRAUDE_BLOQUEIA_EMPRESA: { opcoes: [true, false] }, PROCURADOR_PRECISA_PROCURACAO: { opcoes: [true, false] }, VERIFICACAO_ENTRA_TURMA: { opcoes: [true, false] }, FATURA_VENCE_DIA: { min: 1, max: 28, passo: 1 }, FATURA_BLOQUEIA_DIAS: { min: 0, max: 90, passo: 1 },
@@ -25,7 +25,7 @@ export const LIMITES = {
   // Menos de 6 meses de registro de acesso é contra a lei (Marco Civil da Internet, artigo 15): o piso não sai daqui.
   FATURA_PIX_H: { min: 1, max: 168, passo: 1 }, BOLETO_DIAS: { min: 1, max: 30, passo: 1 }, PAGAMENTO_INFORMADO_DIAS: { min: 1, max: 30, passo: 1 },
   FATURA_AVISA_DIAS: { min: 0, max: 15, passo: 1 }, FATURA_LIBERADA_DIAS: { min: 1, max: 60, passo: 1 },
-  RECARGAS_PRONTAS: { lista: true, crescente: true, itens: 6, min: 1, max: 10000000, passo: 1 }, RECARGA_NA_TELA_DIAS: { min: 1, max: 365, passo: 1 },
+  RECARGAS_PRONTAS: { lista: true, crescente: true, itens: 6, min: 1, max: 10000000, passo: 1 }, RECARGA_NA_TELA_DIAS: { min: 1, max: 365, passo: 1 }, NOTA_NO_INICIO_DIAS: { min: 0, max: 60, passo: 1 },
   LIMITE_AVISO_PCT: { min: 1, max: 100, passo: 1 }, MADRUGADA_DE_H: { min: 12, max: 23, passo: 1 }, MADRUGADA_ATE_H: { min: 0, max: 11, passo: 1 },
   ADICIONAL_NOITE_PCT: { min: 0, max: 200, passo: 1 }, ADICIONAL_DOMINGO_PCT: { min: 0, max: 200, passo: 1 }, ADICIONAL_FACULTATIVO_PCT: { min: 0, max: 200, passo: 1 },
   ADICIONAL_FERIADO_PCT: { min: 0, max: 200, passo: 1 }, VAGA_VAZIA_H: { min: 1, max: 168, passo: 1 },
@@ -36,7 +36,7 @@ export const LIMITES = {
   META_FUNCOES: { min: 1, max: 60, passo: 1 }, META_PIX: { min: 1, max: 1000, passo: 1 }, META_NOTA: { min: 1, max: 5, passo: 0.1 },
   META_CINCO: { lista: true, crescente: true, exatos: true, itens: 2, min: 1, max: 10000, passo: 1 },
   META_CURSOS: { lista: true, crescente: true, exatos: true, itens: 2, min: 1, max: 60, passo: 1 }, SEGURO_ANTES_H: { min: 0, max: 24, passo: 1 },
-  SEGURO_DEPOIS_H: { min: 0, max: 24, passo: 1 }, SESSAO_EQUIPE_H: { min: 1, max: 72, passo: 1 }, GUARDA_ACESSO_MESES: { min: 6, max: 120, passo: 1 }, RASCUNHO_DIAS: { min: 30, max: 365, passo: 1 }, AVISO_VALE_H: { min: 1, max: 168, passo: 1 },
+  SEGURO_DEPOIS_H: { min: 0, max: 24, passo: 1 }, SESSAO_EQUIPE_H: { min: 1, max: 72, passo: 1 }, GUARDA_ACESSO_MESES: { min: 6, max: 120, passo: 1 }, USO_GUARDA_MESES: { min: 1, max: 60, passo: 1 }, RASCUNHO_DIAS: { min: 30, max: 365, passo: 1 }, AVISO_VALE_H: { min: 1, max: 168, passo: 1 },
   TROCA_EMPRESA_PEDE_ACEITE: { opcoes: [true, false] }, VIDA_LIGADA: { opcoes: [true, false] }, COMUNIDADE_LIGADA: { opcoes: [true, false] },
   CAMISETA_LIGADA: { opcoes: [true, false] }, SEGURO_LIGADO: { opcoes: [true, false] }, CURSOS_LIGADOS: { opcoes: [true, false] }, TURMAS_LIGADAS: { opcoes: [true, false] },
   ANTECIPACAO_LIGADA: { opcoes: [true, false] },

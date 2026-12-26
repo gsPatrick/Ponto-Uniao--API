@@ -1,9 +1,20 @@
 /** Datas do dinheiro: dia do repasse, meses e vencimento. Tudo em texto, "AAAA-MM-DD" ou "AAAA-MM". */
-import { REPASSE_DIA_SEMANA } from "../config/regras.js";
+import { feriadoDe } from "../config/conteudo/feriados.js";
+import { REPASSE_DIA_SEMANA, REPASSE_FERIADO } from "../config/regras.js";
+import { ehDiaUtil } from "./dia-util.js";
 import { diaDaSemana, diaEm, momentoEm, somarDias } from "./tempo.js";
 
-/** Igual ao front: na própria sexta, o próximo Pix já é o da outra semana. */
-export const proximoRepasse = (hoje, dia = REPASSE_DIA_SEMANA) => somarDias(hoje, ((dia - diaDaSemana(hoje) + 7) % 7) || 7);
+/**
+ * Igual ao front (lib/advance.js) e ao banco (repasse_depois_de): na própria sexta, o próximo Pix já é o da outra semana.
+ * `feriado`, quando o dia cai em um: "depois" vai para o próximo dia útil, "antes" para o anterior e "manter" não muda.
+ */
+export function proximoRepasse(hoje, dia = REPASSE_DIA_SEMANA, feriado = REPASSE_FERIADO) {
+  const base = somarDias(hoje, ((dia - diaDaSemana(hoje) + 7) % 7) || 7);
+  if (feriado === "manter" || !feriadoDe(base)) return base;
+  let d = base;
+  do d = somarDias(d, feriado === "antes" ? -1 : 1); while (!ehDiaUtil(d));
+  return d > hoje ? d : proximoRepasse(base, dia, feriado); // o dia útil anterior já passou ou é hoje
+}
 const indiceDoMes = (mes) => Number(mes.slice(0, 4)) * 12 + Number(mes.slice(5, 7)) - 1;
 export function mesMais(mes, n) {
   const i = indiceDoMes(mes) + n;

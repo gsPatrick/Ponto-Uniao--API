@@ -57,7 +57,7 @@ export async function trocarConteudo(n, chave, mudar, extra = {}) {
 /** Publica uma versão nova, como o painel faria: trocarRegras({ RESERVA_DIAS: 9 }). Devolve o número dela. */
 export async function trocarRegras(valores) { return (await publicarRegras({ id: null, email: "teste" }, { valores, motivo: "teste" })).versao; }
 /** Estas e as que dependem delas, direto ou por outra. Tabela nova que ficar de fora é acusada em test/integracao/migracoes/limpeza.test.js. */
-const DEPENDENTES = `WITH RECURSIVE t(id) AS (SELECT unnest(ARRAY['emails','contas','empresas','posicoes_cep','limites','auditoria','tarefas','arquivos_apagar','registros_acesso']::regclass[])::oid
+const DEPENDENTES = `WITH RECURSIVE t(id) AS (SELECT unnest(ARRAY['emails','contas','empresas','posicoes_cep','limites','auditoria','tarefas','arquivos_apagar','registros_acesso','usos']::regclass[])::oid
   UNION SELECT c.conrelid FROM pg_constraint c JOIN t ON c.confrelid = t.id AND c.contype = 'f') SELECT id::regclass::text AS nome FROM t ORDER BY 1`;
 let tabelas;
 /**
