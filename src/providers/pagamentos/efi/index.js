@@ -113,6 +113,11 @@ export function criarEfi(credencial, opcoes) {
   return {
     nome: "efi", esperaEquipe: false, cadastrarAviso, criarCobranca, consultarCobranca, enviarPix, consultarPix, testarConexao,
     lerAviso: (aviso) => lerAvisoDaEfi(aviso, segredoDoAviso),
+    /** Com o que a Efí prendeu: contestação de Pix (MED) e ordem judicial. Ela não documenta se esse valor já saiu de `saldo`. Sem o campo, zero. */
+    saldoComBloqueio: async () => {
+      const r = await cliente.chamar("GET", "/v2/gn/saldo?bloqueios=true"), b = r?.bloqueios, ler = (v) => (v == null ? 0 : emCentavos(v)), med = ler(b?.med), judicial = ler(b?.judicial);
+      return { saldo: emCentavos(r?.saldo), med, judicial, bloqueado: Math.max(ler(b?.total), med + judicial) };
+    },
     saldoNaConta: async () => emCentavos((await cliente.chamar("GET", "/v2/gn/saldo"))?.saldo),
     fechar: cliente.fechar,
   };

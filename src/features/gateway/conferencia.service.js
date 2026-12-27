@@ -26,21 +26,24 @@ export async function contaDoAutomatico() {
     (SELECT coalesce(sum(centavos), 0) FROM repasses WHERE modo = 'automatico' AND situacao = 'enviando' AND espera_motivo IS NULL AND tentado_em IS NOT NULL)::bigint AS em_voo`, {});
   return { devido: paraCentavos((await caixa(["automatico"])).naoESeu), emVoo: c.em_voo, comissaoEmVoo: c.comissao_em_voo, comissao: Math.max(0, c.missoes + c.antecipacoes - c.creditos - c.tirada) };
 }
-/** Lê a conta antes e depois do saldo: se algo mudou no meio, a comparação não vale. */
+/**
+ * Lê a conta antes e depois do saldo: se algo mudou no meio, a comparação não vale.
+ * O bloqueado nunca conta como sobra: não vira comissão nem cobre o saldo antigo. Na falta ele não entra, porque pode já estar fora do saldo.
+ */
 export async function lerConferencia() {
   const c = await CredencialGateway.findOne({ where: { situacao: "ativa" } });
   if (!c) throw naoPermitido("sem-gateway", "Ponha uma credencial para valer antes.");
   for (let i = 0; ; i++) {
     const antes = await contaDoAutomatico();
-    let saldo; try { saldo = await efiDe({ credencialId: c.id }).saldoNaConta(); } catch (e) { log.error({ motivo: e.message }, "não deu para ler o saldo do gateway"); throw foraDoAr("A Efí não respondeu. Tente de novo em instantes."); }
-    const conta = await contaDoAutomatico();
-    if (JSON.stringify(antes) === JSON.stringify(conta) || i === 2) return { c, saldo, ...conta, falta: Math.max(0, conta.devido - conta.emVoo - saldo), sobra: Math.max(0, saldo - conta.devido - Number(c.reservaCentavos)), firme: JSON.stringify(antes) === JSON.stringify(conta) };
+    let preso; try { preso = await efiDe({ credencialId: c.id }).saldoComBloqueio(); } catch (e) { log.error({ motivo: e.message }, "não deu para ler o saldo do gateway"); throw foraDoAr("A Efí não respondeu. Tente de novo em instantes."); }
+    const conta = await contaDoAutomatico(), { saldo, bloqueado, med, judicial } = preso;
+    if (JSON.stringify(antes) === JSON.stringify(conta) || i === 2) return { c, saldo, bloqueado, med, judicial, ...conta, falta: Math.max(0, conta.devido - conta.emVoo - saldo), sobra: Math.max(0, saldo - bloqueado - conta.devido - Number(c.reservaCentavos)), firme: JSON.stringify(antes) === JSON.stringify(conta) };
   }
 }
 /** `aMais`: dinheiro sem dono no nosso livro. Pode ser depósito da equipe, ou um Pix ou uma recarga devolvida sem registro. */
 export async function verConferencia() {
   const x = await lerConferencia();
-  return { naConta: reais(x.saldo), devido: reais(x.devido), emVoo: reais(x.emVoo), reserva: reais(x.c.reservaCentavos), comissao: reais(x.comissao), falta: reais(x.falta), sobra: reais(x.sobra), aMais: reais(Math.max(0, x.sobra - x.comissao - x.comissaoEmVoo)), devolucoes: await devolucaoAConferir(), cobre: x.falta === 0, conferidaEm: x.c.conferidaEm };
+  return { naConta: reais(x.saldo), bloqueado: { total: reais(x.bloqueado), contestacao: reais(x.med), judicial: reais(x.judicial) }, devido: reais(x.devido), emVoo: reais(x.emVoo), reserva: reais(x.c.reservaCentavos), comissao: reais(x.comissao), falta: reais(x.falta), sobra: reais(x.sobra), aMais: reais(Math.max(0, x.sobra - x.comissao - x.comissaoEmVoo)), devolucoes: await devolucaoAConferir(), cobre: x.falta === 0, conferidaEm: x.c.conferidaEm };
 }
 /** Avisa os donos uma vez por falta, e de novo só se o valor mudar. */
 export async function conferirTodoDia() {

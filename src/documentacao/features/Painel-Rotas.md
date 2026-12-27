@@ -777,9 +777,9 @@ Para trocar só uma parte: `base` com o id de outra credencial, e só os campos 
 ### GET /gateway/conferencia
 O dinheiro na conta da Efí cobre o que é das empresas e das pessoas? Consulta a Efí na hora.
 ```json
-{ "naConta": 400, "devido": 580, "emVoo": 0, "reserva": 50, "comissao": 8, "falta": 180, "sobra": 0, "aMais": 0, "devolucoes": 0, "cobre": false, "conferidaEm": "..." }
+{ "naConta": 400, "bloqueado": { "total": 0, "contestacao": 0, "judicial": 0 }, "devido": 580, "emVoo": 0, "reserva": 50, "comissao": 8, "falta": 180, "sobra": 0, "aMais": 0, "devolucoes": 0, "cobre": false, "conferidaEm": "..." }
 ```
-`emVoo`: Pix que a Efí aceitou e ainda não confirmou. `aMais`: dinheiro sem dono no livro, como um depósito da equipe ou uma devolução sem registro. `devolucoes`: Pix devolvidos que a equipe precisa registrar. 422 `sem-gateway` · 502 a Efí não respondeu.
+`bloqueado`: o que a Efí prendeu, por contestação de Pix (MED) ou ordem judicial. Nunca conta em `sobra`. `emVoo`: Pix que a Efí aceitou e ainda não confirmou. `aMais`: dinheiro sem dono no livro, como um depósito da equipe ou uma devolução sem registro. `devolucoes`: Pix devolvidos que a equipe precisa registrar. 422 `sem-gateway` · 502 a Efí não respondeu.
 
 ### GET /gateway/passagem
 O saldo antigo das empresas que ainda pode passar para o automático: `{ "total", "unidades", "empresas", "livreNaConta", "falta", "cobre" }`.

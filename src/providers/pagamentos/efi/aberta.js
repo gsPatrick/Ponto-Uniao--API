@@ -45,6 +45,6 @@ const pedir = (operacao, credencialId) => async (...args) => (await abrir(creden
 /** O provedor da Efí para um registro. As operações são as de todos os provedores. */
 export const efiDe = (registro) => ({
   nome: "efi", esperaEquipe: false,
-  ...Object.fromEntries(["criarCobranca", "consultarCobranca", "enviarPix", "consultarPix", "saldoNaConta", "testarConexao", "cadastrarAviso"].map((o) => [o, pedir(o, registro?.credencialId)])),
+  ...Object.fromEntries(["criarCobranca", "consultarCobranca", "enviarPix", "consultarPix", "saldoNaConta", "saldoComBloqueio", "testarConexao", "cadastrarAviso"].map((o) => [o, pedir(o, registro?.credencialId)])),
   lerAviso() { throw naoExiste("Este endereço não existe na API."); }, // o aviso dela entra por endereço próprio, com a credencial nele
 });

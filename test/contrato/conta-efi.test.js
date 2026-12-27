@@ -30,6 +30,13 @@ test("a conferência e o saldo antigo chegam inteiros, e passar o saldo usa o to
   f.saldo = "560.00"; x = await tela(A.oldBalance); assert.equal(x.falta, 0); await assert.rejects(tela(A.passOld, { senha: "errada", total: x.total })); await tela(A.passOld, { senha: SENHA, total: x.total }); assert.equal((await tela(A.oldBalance)).total, 0);
   const c = await tela(A.checkEfi), b = balanceOf(c); assert.deepEqual([c.naConta, c.devido, b.ok], [560, 500, true]); f.saldo = "300.00"; assert.equal(balanceOf(await tela(A.checkEfi)).ok, false);
 });
+test("dinheiro bloqueado pela Efí aparece, não vira sobra e a conta da tela fecha", async () => {
+  f.saldo = "560.00"; f.bloqueios = { judicial: "20.00", med: "100.50", total: "120.50" };
+  try {
+    const c = await tela(A.checkEfi), b = balanceOf(c); assert.deepEqual(c.bloqueado, { total: 120.5, contestacao: 100.5, judicial: 20 }); assert.equal(c.sobra, 560 - 120.5 - c.reserva - c.devido); assert.deepEqual(b.rows.at(-1), ["Sobra", c.sobra]);
+    f.bloqueios = {}; assert.equal((await tela(A.checkEfi)).bloqueado.total, 0, "sem os campos, zero"); f.bloqueios = { med: "x" }; await assert.rejects(tela(A.checkEfi));
+  } finally { f.bloqueios = undefined; }
+});
 test("comissão, nova tentativa e reserva: a tela entende a resposta", async () => {
   await ligar(); const r = await tela(A.askShare, { senha: SENHA }); assert.equal(typeof r.feita, "boolean"); assert.ok(r.feita || r.porque.length > 5, "sem comissão, diz por quê"); await tela(A.retryOut);
   assert.equal((await n.put(`/v1/equipe/gateway/credenciais/${cred.id}/reserva`, { senha: SENHA, reserva: 80 })).status, 200); assert.equal((await tela(A.checkEfi)).reserva, 80);

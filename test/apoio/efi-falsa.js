@@ -55,7 +55,7 @@ export async function subirEfi(certs = certificados()) {
     }
     if (visto) return f.envios.has(visto) ? { status: 200, corpo: f.envios.get(visto) } : erro(404, "pix_nao_encontrado");
     if (caminho.startsWith("/v2/webhook/") && metodo === "PUT") { f.webhook = corpo.webhookUrl; return { status: 201, corpo: { webhookUrl: corpo.webhookUrl } }; }
-    if (caminho === "/v2/gn/saldo") return { status: 200, corpo: { saldo: f.saldo } };
+    if (caminho.split("?")[0] === "/v2/gn/saldo") return { status: 200, corpo: { saldo: f.saldo, ...(caminho.endsWith("bloqueios=true") && { bloqueios: f.bloqueios ?? { judicial: "0.00", med: "0.00", total: "0.00" } }) } };
     return erro(404, "nao_existe");
   }
   const servidor = createServer({ key: certs.key, cert: certs.cert, ca: certs.ca, requestCert: true, rejectUnauthorized: true }, (req, res) => {
