@@ -13,5 +13,7 @@ export const FILAS_DE_PIX = {
   pixComFalha: "r.situacao = 'falhou'",
   /** Todos os que esperam a equipe, de uma vez: a aba Para fazer. Junta as três primeiras; não é fila nova, e /filas não a conta. */
   paraFazer: `r.situacao = 'enviando' AND (${DA_EQUIPE} OR ${PARADO})`,
+  /** A Efí avisou que voltou, sem dizer quanto: a equipe olha o extrato e registra. Também não é contada por /filas; quem conta é /gateway/conferencia. */
+  pixVoltou: "r.devolucao_a_conferir_em IS NOT NULL",
   pixComAlerta: `r.situacao = 'enviando' AND (${DA_EQUIPE} OR ${PARADO}) AND ${COM_ALERTA}`,
 };

@@ -159,6 +159,11 @@ test("o banco diz que falhou e depois que pagou: junta de novo, ou acusa se já 
   simulado.pix = "pago"; await a.n.post("/v1/autonomo/antecipacoes", { missoes: [m2.id] });
   assert.equal((await avisoBanco({ ...aviso, id: outro.idExterno })).corpo.resultado, "divergente");
   assert.deepEqual((await eq.n.get("/v1/equipe/dinheiro/problemas")).corpo.itens.map((p) => p.tipo), ["pix-em-dobro"]);
+  // Resolvido sai da lista, uma linha só no registro, mesmo com dois toques; o que não é problema não some.
+  const P = "/v1/equipe/dinheiro/problemas", [{ id }] = (await eq.n.get(P)).corpo.itens, feitos = await Promise.all([1, 2].map(() => eq.n.post(`${P}/${id}/resolvido`)));
+  assert.deepEqual(feitos.map((r) => r.status), [200, 200]); assert.deepEqual((await eq.n.get(P)).corpo, { ...(await eq.n.get(P)).corpo, total: 0, itens: [] });
+  assert.equal(await M.Auditoria.count({ where: { acao: "pagamento.resolvido", alvo: String(id) } }), 1);
+  const outra = await M.Auditoria.findOne({ where: { acao: "pagamento.resolvido" } }); assert.equal((await eq.n.post(`${P}/${outra.id}/resolvido`)).status, 404); assert.equal((await a.n.post(`${P}/${id}/resolvido`)).status, 401);
 });
 
 test("extrato, busca, meses, análise, informe e planilha", async () => {

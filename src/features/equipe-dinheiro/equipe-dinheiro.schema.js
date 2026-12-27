@@ -67,3 +67,4 @@ export const decidir = { ...porId, body: z.discriminatedUnion("decisao", [
 ]) };
 export const bloqueio = { ...porId, body: z.discriminatedUnion("bloquear", [z.strictObject({ bloquear: z.literal(true), motivo }), z.strictObject({ bloquear: z.literal(false), motivo: porque })]) };
 export const problemas = { query: z.object(partes()) };
+export const problemaResolvido = { params: z.object({ id: z.string().regex(/^\d{1,18}$/, "Não encontramos este aviso.") }) };

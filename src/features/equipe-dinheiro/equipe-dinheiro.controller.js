@@ -45,6 +45,7 @@ export const recusarFatura = acao(faturaNaoChegou);
 export const notaFiscal = acao((conta, id, corpo, ip) => p.notaFiscal(conta, id, corpo.numero, ip));
 export const bloqueio = acao(p.bloqueio);
 export const problemas = lista(p.problemas);
+export const problemaResolvido = async (req, res) => res.json(await p.resolverProblema(req.conta, req.valido.params.id, req.ip));
 export const ganhos = lista(async (q) => { await p.existeConta(q.conta); return r.ganhosDe(q); });
 export const retidos = lista(r.listarRetidos, ["retidos"]);
 export const reter = async (req, res) => res.status(201).json(await r.reter(req.conta, req.valido.params.id, req.valido.body.motivo, req.ip));

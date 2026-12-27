@@ -19,7 +19,7 @@ import { situacaoDe } from "../faturas/faturas-lista.service.js";
 import { consulta, ehCredito, pixTela } from "../ganhos/ganhos-lista.service.js";
 import { alertaDoPix } from "../pagamentos/chave-alerta.service.js";
 import { aplicarPix, chaveDe, enviar, livresDe, travarCarteira } from "../pagamentos/pix.service.js";
-import { PROBLEMA } from "../pagamentos/problemas.service.js";
+import { PROBLEMA, RESOLVIDO } from "../pagamentos/problemas.service.js";
 import { regrasDe } from "../regras/regras.service.js";
 import { porEmpresa } from "../saldo/recarga-conferir.service.js";
 
@@ -106,7 +106,15 @@ export async function bloqueio(equipe, id, { bloquear, motivo }, ip) {
 }
 /** O que o banco mandou e não deu baixa: valor diferente, pago em dobro, sem dono. */
 export async function problemas({ limite, cursor }) {
-  const { rows, count } = await Auditoria.findAndCountAll({ where: { acao: { [Op.startsWith]: PROBLEMA } }, order: [["id", "DESC"]], limit: limite, offset: cursor });
+  const { rows, count } = await Auditoria.findAndCountAll({ where: { acao: { [Op.startsWith]: PROBLEMA }, [Op.and]: literal(`NOT EXISTS (SELECT 1 FROM auditoria r WHERE r.acao = '${RESOLVIDO}' AND r.alvo = "Auditoria".id::text)`) }, order: [["id", "DESC"]], limit: limite, offset: cursor });
   return emPartes(rows.map((a) => ({ id: a.id, tipo: a.acao.slice(PROBLEMA.length), alvo: a.alvo, detalhe: a.detalhe, em: a.em })), count, { limite, cursor });
 }
+/** A equipe olhou e resolveu: sai da lista, e o registro fica. Repetir não anota de novo. */
+export const resolverProblema = (equipe, id, ip) => sequelize.transaction(async (transaction) => {
+  const p = await Auditoria.findOne({ where: { id, acao: { [Op.startsWith]: PROBLEMA } }, transaction });
+  if (!p) throw naoExiste("Não encontramos este aviso.");
+  await sequelize.query("SELECT pg_advisory_xact_lock(hashtext(:chave))", { replacements: { chave: `${RESOLVIDO}:${id}` }, transaction });
+  if (!(await Auditoria.count({ where: { acao: RESOLVIDO, alvo: String(id) }, transaction }))) await Auditoria.create({ contaId: equipe.id, acao: RESOLVIDO, alvo: String(id), detalhe: { tipo: p.acao.slice(PROBLEMA.length) }, ip, em: agora() }, { transaction });
+  return { id: p.id, resolvido: true };
+});
 export const existeConta = async (id) => { if (!(await Conta.count({ where: { id, tipo: "autonomo" } }))) throw naoExiste("Não encontramos esta pessoa."); };

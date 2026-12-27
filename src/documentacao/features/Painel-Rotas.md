@@ -193,7 +193,7 @@ O dinheiro vai sempre para a chave de agora. Se ela mudou, a equipe confere ante
 
 `?situacao=`: `falhou` (padrão), `enviando`, `pago`, `todas`. `?tipo=`: `semanal`, `antecipado`, `todos`. Também `busca`, `de`, `ate`. Traz `soma`, `taxas`, `pessoas` e `antecipados` (quantos são antecipação) do filtro inteiro, não só da parte lida.
 
-`?fila=`: `pixDaSemana`, `antecipacoes`, `pixParados`, `pixComFalha` ou `pixComAlerta`: os mesmos Pix do contador de `/filas`. Já diz a situação; `situacao` é ignorada. `?fila=paraFazer`: as três primeiras juntas. Fica fora o Pix do automático que ainda anda sozinho (`fila`, `saldo`, `acesso`): ninguém deve marcá-lo. `?ordem=prazo`: o que vence antes primeiro. `?ordem=recentes`: o último pago primeiro. `?conta=`: só de uma pessoa; com `situacao=todas`, o histórico dela.
+`?fila=`: `pixDaSemana`, `antecipacoes`, `pixParados`, `pixComFalha` ou `pixComAlerta`: os mesmos Pix do contador de `/filas`. Já diz a situação; `situacao` é ignorada. `?fila=paraFazer`: as três primeiras juntas. `?fila=pixVoltou`: os que a Efí avisou que voltaram sem dizer quanto (`conferirDevolucao`), à espera de `devolvido`; o contador é `devolucoes`, em `GET /gateway/conferencia`. Fica fora o Pix do automático que ainda anda sozinho (`fila`, `saldo`, `acesso`): ninguém deve marcá-lo. `?ordem=prazo`: o que vence antes primeiro. `?ordem=recentes`: o último pago primeiro. `?conta=`: só de uma pessoa; com `situacao=todas`, o histórico dela.
 ```json
 { "itens": [{ "id": "...", "conta": "...", "nome": "Ana Paiva", "tipo": "antecipado", "early": true, "date": "2026-12-25", "situacao": "enviando", "motivo": "", "total": 78.4, "fee": 1.6, "missoes": 1, "regraVersao": 1, "chave": "an•••@exemplo.com", "pixTipo": "email", "pedidoEm": "...", "pagoEm": null, "idBanco": "...", "ate": "...", "atrasado": false, "alerta": null, "foto": "/v1/equipe/fotos/.../128", "emVerificacao": false, "retido": 0, "voltou": 0, "taxaVoltou": 0, "falhouEm": null }], "proximo": null, "total": 1, "soma": 78.4, "taxas": 1.6, "pessoas": 1 }
 ```
@@ -300,7 +300,10 @@ Os mesmos filtros, em planilha.
 Bloquear por cima da dívida é aceito: aí, pagar não solta. `{ "bloquear": false, "motivo": "Endereço conferido" }` libera, com `origem: null`; o motivo é obrigatório, com 10 letras ou mais, e fica só na auditoria. 409 `situacao`.
 
 ### GET /dinheiro/problemas
-O que o banco avisou e não deu baixa: `{ id, tipo, alvo, detalhe, em }`.
+O que o banco avisou e não deu baixa: `{ id, tipo, alvo, detalhe, em }`. Só os que ninguém resolveu.
+
+### POST /dinheiro/problemas/:id/resolvido
+Sem corpo. A equipe olhou: sai da lista e fica na auditoria (`pagamento.resolvido`). Repetir não anota de novo. 404 quando não existe.
 
 ## Cadastros
 

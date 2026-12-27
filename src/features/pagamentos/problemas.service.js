@@ -3,7 +3,7 @@ import { Auditoria } from "../../models/index.js";
 import { log } from "../../utils/log.js";
 import { agora } from "../../utils/relogio.js";
 
-export const PROBLEMA = "pagamento.problema.";
+export const PROBLEMA = "pagamento.problema.", RESOLVIDO = "pagamento.resolvido";
 /** Aviso repetido não repete o problema. Devolve se é novo. */
 export async function anotarProblema(tipo, alvo, detalhe = {}, transaction) {
   const linha = { acao: `${PROBLEMA}${tipo}`, alvo: String(alvo).slice(0, 100) };
