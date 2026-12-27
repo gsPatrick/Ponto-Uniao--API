@@ -112,7 +112,7 @@ test("registro: cada linha em frase, a busca pela frase, quem fez com o nome, e 
   assert.deepEqual(ok(await n.get(`${url}/quem`)).itens, [{ id: conta.id, email: conta.email, nome: "Sônia Prates" }]); assert.equal((await l.n.get(`${url}/quem`)).status, 401); assert.ok(outra);
 });
 test("configurações do admin: nome, avisos e foto da própria conta; a loja e o autônomo não chegam lá", async () => {
-  const { n, conta } = await novaEquipe(), a = await novoAutonomo(), P = "/v1/conta/preferencias"; assert.deepEqual(ok(await n.get(`${E}/eu`)), { id: conta.id, email: conta.email, nome: "", dono: false, foto: "", fotoBase: null, fotoCorte: null });
+  const { n, conta } = await novaEquipe(), a = await novoAutonomo(), P = "/v1/conta/preferencias"; assert.deepEqual(ok(await n.get(`${E}/eu`)), { id: conta.id, email: conta.email, nome: "", dono: false, lidos: [], foto: "", fotoBase: null, fotoCorte: null });
   ok(await n.patch(P, { nome: "Rui", dinheiro: false, operacao: true, ocultar: true, vibrar: false })); assert.deepEqual([(await n.patch(P, { nome: " " })).status, (await n.patch(P, { nome: "x".repeat(61) })).status, (await n.patch(P, { meta: 3 })).status], [400, 400, 400]);
   assert.equal(ok(await n.post(`${P}/restaurar`)).nome, "Rui", "restaurar não apaga o nome"); assert.equal(ok(await n.get(P)).dinheiro, undefined);
   const f = ok(await n.put(`${E}/eu/foto`, FOTO)); assert.match(f.foto, /^\/v1\/equipe\/fotos\/.+\/512$/); assert.equal((await n.get(f.foto)).status, 200); assert.equal((await n.get(f.fotoBase.src)).status, 200); assert.equal((await a.n.get(f.foto)).status, 401);
@@ -123,4 +123,12 @@ test("com 3 ou 40 itens, as listas novas fazem o mesmo número de consultas", as
   const eq = await novaEquipe(), listas = [`${E}/comunidade/fila?filtro=todos&limite=100`, `${E}/dicas?limite=100`, `${E}/turmas?limite=100`, `${E}/contas?area=autonomo&limite=100`], quantas = async () => { const r = []; for (const u of listas) r.push((await contarConsultas(async () => ok(await eq.n.get(u))))[1]); return r; };
   const encher = async (de, ate) => { for (let i = de; i < ate; i += 1) { const a = await novoAutonomo({ nome: `Pessoa ${i}` }); await perfil(a, `P${i}`); await item(a, "x"); await M.Dica.create({ contaId: a.conta.id, assunto: "", texto: "x", situacao: "analise" }); await novaTurma(eq); } };
   await encher(0, 3); const poucas = await quantas(); await encher(3, 40); assert.deepEqual(await quantas(), poucas);
+});
+
+// 27/12/2026: o sino do painel não tinha onde guardar o que já foi visto: abria com erro, e tudo voltava como novo.
+test("sino da equipe: o que foi visto fica guardado, só para quem viu, e ninguém de fora marca", async () => {
+  const eq = await novaEquipe(), outra = await novaEquipe(), a = await novoAutonomo(), ids = ["pix-para-fazer:2026-12-27T05:00:00.000Z", "faturas:2026-12-25"];
+  assert.deepEqual(ok(await eq.n.get(`${E}/eu`)).lidos, []); for (let i = 0; i < 2; i += 1) assert.equal((await eq.n.post(`${E}/avisos/lidos`, { ids })).status, 204);
+  assert.deepEqual(ok(await eq.n.get(`${E}/eu`)).lidos.toSorted(), ids.toSorted()); assert.deepEqual(ok(await outra.n.get(`${E}/eu`)).lidos, []);
+  assert.equal((await eq.n.post(`${E}/avisos/lidos`, { ids: ["x".repeat(121)] })).status, 400); assert.ok([401, 403].includes((await a.n.post(`${E}/avisos/lidos`, { ids })).status));
 });

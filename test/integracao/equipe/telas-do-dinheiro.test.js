@@ -141,3 +141,20 @@ test("Tarefa automática parada: a tela recebe um nome que qualquer pessoa enten
   await sequelize.query("INSERT INTO tarefas (nome, ultima_em, ok, erro) VALUES ('lembretes', now(), false, 'x')");
   assert.deepEqual(ok(await n.get(`${E}/painel`)).tarefasComFalha.map((t) => t.titulo), ["lembretes das missões"]);
 });
+
+// 27/12/2026: a tela só recebia o mês de agora, e dizia "Este é o primeiro mês" com ganho nos meses de antes.
+test("Ganho: o histórico traz todos os meses, e só quando pedido; o período continua sendo o de agora", async () => {
+  const { n } = await novaEquipe(), l = await novaEmpresa(), a = await novoAutonomo(), dias = [0, 40, 100], mes = (d) => diaEm(new Date(+agora() - d * 864e5)).slice(0, 7);
+  for (const d of dias) { const { p } = await trabalhou(l, a, 8000, { taxaPct: 10 }); await p.update({ horasOkEm: new Date(+agora() - d * 864e5) }); }
+  await pix(a, { tipo: "antecipado", situacao: "pago", pagoEm: new Date(+agora() - 100 * 864e5), taxaCentavos: 160 });
+  const g = ok(await n.get(`${D}/ganho?historico=sim`)), sem = ok(await n.get(`${D}/ganho`));
+  assert.deepEqual(g.historico.map((m) => [m.mes, m.total, m.quantas, m.pedidos]), [[mes(100), 9.6, 1, 1], [mes(40), 8, 1, 0], [mes(0), 8, 1, 0]]); assert.equal(g.total, 8); assert.deepEqual(g.porMes, sem.porMes); assert.equal("historico" in sem, false);
+  assert.equal((await n.get(`${D}/ganho?historico=1`)).status, 400);
+});
+
+// 27/12/2026: um Pix antigo, sem o id de envio, respondia "Algo deu errado do nosso lado" em Mandar de novo.
+test("Mandar de novo: Pix sem id de envio ganha o primeiro e volta para a fila", async () => {
+  const { n } = await novaEquipe(), l = await novaEmpresa(), a = await novoAutonomo(), { g } = await trabalhou(l, a), r = await pix(a, { situacao: "pago", pagoEm: agora() }); await g.update({ repasseId: r.id });
+  ok(await n.post(`${D}/repasses/${r.id}/devolvido`, { motivo: "Conta encerrada" })); await r.reload(); assert.equal(r.situacao, "falhou"); await r.update({ idExterno: null });
+  ok(await n.post(`${D}/repasses/${r.id}/reenviar`)); await r.reload(); assert.deepEqual([r.situacao, r.idExterno], ["enviando", `pix-${r.id}-1`]);
+});

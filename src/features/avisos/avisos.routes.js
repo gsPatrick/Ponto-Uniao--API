@@ -9,10 +9,12 @@ import * as c from "./avisos.controller.js";
 import * as s from "./avisos.schema.js";
 
 const DA_AREA = { autonomo, gestor };
-/** As duas áreas usam os mesmos endereços; a equipe não tem sino. */
+/** As duas áreas usam os mesmos endereços; a equipe tem o dela, em equipeAvisos. */
 const perfil = (req, res, next) => (DA_AREA[req.conta.tipo] ? DA_AREA[req.conta.tipo](req, res, next) : next(proibido()));
 const pessoa = [autenticar(), contaAtiva, perfil];
 
+/** O que a equipe já viu no sino do painel. */
+export const equipeAvisos = Router().post("/avisos/lidos", autenticar("equipe"), contaAtiva, idempotencia, validar(s.lidos), catchAsync(c.lidosDaEquipe));
 export default Router()
   .get("/", pessoa, validar(s.listar), catchAsync(c.listar))
   .get("/novos", pessoa, catchAsync(c.contar))

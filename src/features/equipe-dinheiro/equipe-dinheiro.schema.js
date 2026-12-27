@@ -15,7 +15,7 @@ const valor = z.number("Digite um valor em reais.").min(0.01, "Digite um valor e
 export const porId = { params: z.object({ id }) };
 const dia = z.iso.date("Data inválida.");
 /** `fila`: a mesma de /filas, e já diz a situação. */
-const filtrosPix = { conta: id.optional(), fila: z.enum(Object.keys(FILAS_DE_PIX)).optional(), situacao: z.enum(["falhou", "enviando", "pago", "todas"]).default("falhou"), tipo: z.enum(["semanal", "antecipado", "todos"]).default("todos"), busca: texto(80).default(""), de: dia.optional(), ate: dia.optional(), alerta: z.enum(["sim", "nao"]).optional(), ordem: z.enum(["padrao", "prazo"]).default("padrao") };
+const filtrosPix = { conta: id.optional(), fila: z.enum(Object.keys(FILAS_DE_PIX)).optional(), situacao: z.enum(["falhou", "enviando", "pago", "todas"]).default("falhou"), tipo: z.enum(["semanal", "antecipado", "todos"]).default("todos"), busca: texto(80).default(""), de: dia.optional(), ate: dia.optional(), alerta: z.enum(["sim", "nao"]).optional(), ordem: z.enum(["padrao", "prazo", "recentes"]).default("padrao") };
 export const repasses = { query: z.object({ ...filtrosPix, ...partes() }) };
 export const repassesCsv = { query: z.object(filtrosPix) };
 const filtrosSaldo = { situacao: z.enum(Object.keys(NA_SITUACAO)).default("todas"), ordem: z.enum(Object.keys(ORDENS)).default("nome"), empresa: id.optional(), busca: texto(80).default("") };
@@ -51,7 +51,7 @@ const periodo = (mais = {}) => z.object({ de: dia.optional(), ate: dia.optional(
   .transform(({ de, ate = diaEm(agora()), ...resto }) => ({ ...resto, ate, de: de ?? `${ate.slice(0, 7)}-01` }))
   .refine(({ de, ate }) => de <= ate, { message: "A data inicial passou da final.", path: ["de"] })
   .refine(({ de, ate }) => diasEntre(de, ate) <= 366, { message: "Escolha até um ano por vez.", path: ["de"] });
-export const ganho = { query: periodo(partes()) };
+export const ganho = { query: periodo({ ...partes(), historico: z.enum(["sim", "nao"]).default("nao") }) };
 export const ganhoCsv = { query: periodo() };
 const filtrosFatura = { situacao: z.enum(["vencida", "aberta", "emDia", "paga", "todas"]).default("vencida"), empresa: id.optional(), busca: texto(80).default("") };
 export const faturas = { query: z.object({ ...filtrosFatura, ...partes() }) };

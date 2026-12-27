@@ -57,7 +57,7 @@ export async function reenviar(equipe, id, ip) {
       if (centavos <= 0) throw naoPermitido("sem-ganhos", "Os valores deste Pix já saíram em outro ou estão em Retidos. Não precisa mandar de novo.");
       await Ganho.update({ repasseId: id }, { where: { id: vao.map((g) => g.id) }, transaction });
     }
-    const [, inicio, vez] = r.idExterno.match(/^(.*-)(\d+)$/);
+    const [, inicio, vez] = r.idExterno?.match(/^(.*-)(\d+)$/) ?? [null, `pix-${id}-`, 0]; // Pix antigo, sem id de envio: o primeiro nasce agora
     await r.update({ situacao: "enviando", motivo: "", centavos, taxaCentavos: taxa, chaveMascarada: esconderChave(chaveDe(autonomo)), tentadoEm: null, recusadoEm: null, fimAFim: null, devolvidoCentavos: 0, taxaVoltouCentavos: 0, itensEnviados: null, devolvidoEm: null, devolucaoVistaEm: null, devolucaoAConferirEm: null, idExterno: `${inicio}${Number(vez) + 1}` }, { transaction });
     await Auditoria.create({ contaId: equipe.id, acao: "pix.reenviar", alvo: id, detalhe: { idExterno: r.idExterno, centavos, taxa }, ip, em: agora() }, { transaction });
     return r;

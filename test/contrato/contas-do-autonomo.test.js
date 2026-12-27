@@ -45,9 +45,10 @@ test("o dinheiro na tela é o mesmo do resumo da API: disponível, a confirmar, 
   assert.deepEqual([money.sent.length, centavos(money.sent.reduce((t, p) => t + p.total, 0))], [api.received.n, centavos(api.received.total)]);
   assert.equal(money.holds[0].value, 80); assert.equal(score(data).value, data.numeros.pontuacao.value); assert.equal(mineOf(data.missions).length, 6);
 });
+// Feriado fora da conta: rodando perto do Ano-Novo, um dos dois dias mudaria sozinho.
 test("valores que saem em dois dias: cada um no seu dia, e o próximo Pix não soma tudo", async () => {
   const [loja, a] = [await novaEmpresa(), await novoAutonomo()], dia = new Date(`${hoje()}T12:00Z`).getUTCDay();
-  await trocarRegras({ REPASSE_DIA_SEMANA: (dia + 5) % 7 }); await feita(loja, a, { emHoras: -30, minutos: 120 });
+  await trocarRegras({ REPASSE_DIA_SEMANA: (dia + 5) % 7, REPASSE_FERIADO: "manter" }); await feita(loja, a, { emHoras: -30, minutos: 120 });
   await trocarRegras({ REPASSE_DIA_SEMANA: (dia + 2) % 7 }); await feita(loja, a, { emHoras: -50 });
   const { data, money } = await conta(a);
   assert.equal(data.next.later.length, 1);

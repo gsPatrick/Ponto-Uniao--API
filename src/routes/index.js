@@ -20,7 +20,7 @@ import ganhos from "../features/ganhos/ganhos.routes.js";
 import faturas from "../features/faturas/faturas.routes.js";
 import saldo from "../features/saldo/saldo.routes.js";
 import pagamentos from "../features/pagamentos/pagamentos.routes.js";
-import avisos from "../features/avisos/avisos.routes.js";
+import avisos, { equipeAvisos } from "../features/avisos/avisos.routes.js";
 import eventos from "../features/eventos/eventos.routes.js";
 import autonomoPerfil from "../features/autonomo-perfil/autonomo-perfil.routes.js";
 import reputacao from "../features/reputacao/reputacao.routes.js";
@@ -115,6 +115,7 @@ export default Router()
   .use("/v1/equipe", avisosPainel)
   .use("/v1/regras", minhasRoutes)
   .use("/v1/equipe", equipeEu)
+  .use("/v1/equipe", equipeAvisos)
   .use("/v1/equipe", equipePainel)
   .use("/v1/equipe", equipeMissoes)
   .use("/v1/equipe", equipeDinheiro)

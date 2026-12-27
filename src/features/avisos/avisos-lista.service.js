@@ -33,6 +33,10 @@ export async function contarNovos(conta, gestor, { umaConexao = false } = {}) {
   return n.novos + agoraPede.filter((x) => !visto.has(x.id)).length;
 }
 /** A tela manda a lista do que mostrou. Repetir não muda nada. */
+/** O sino da equipe é montado pela tela, a partir das filas: aqui só fica guardado o que cada pessoa já viu. */
+export async function marcarLidosDaEquipe(conta, ids) {
+  await AvisoLido.bulkCreate([...new Set(ids)].map((chave) => ({ contaId: conta.id, chave, em: agora() })), { ignoreDuplicates: true });
+}
 export async function marcarLidos(conta, gestor, ids) {
   await AvisoLido.bulkCreate([...new Set(ids)].map((chave) => ({ contaId: conta.id, chave, em: agora() })), { ignoreDuplicates: true });
   return { novos: await contarNovos(conta, gestor) };

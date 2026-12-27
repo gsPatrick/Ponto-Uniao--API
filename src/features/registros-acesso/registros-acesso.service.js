@@ -33,11 +33,12 @@ const codigoDe = (id) => id.slice(0, 8);
  * Quem excluiu a conta e ainda tem registro dentro do prazo, da exclusão mais nova à mais antiga: é onde a equipe acha o código que `verRegistros` pede.
  * Nada a mais é guardado: a referência de cada conta excluída é refeita aqui, com a chave do servidor, e comparada com as que existem. `ate`: o dia em que o último registro vence.
  */
-export async function listarExcluidas(equipe, { busca = "", limite, cursor }, ip) {
+export async function listarExcluidas(equipe, { busca = "", contar = "nao", limite, cursor }, ip) {
   const guardados = await consultar(`SELECT referencia, max(ultimo_acesso + guarda_meses * interval '1 month') AS ate, min(ultimo_acesso) AS desde FROM registros_acesso WHERE NOT ${VENCEU("guarda_meses")} GROUP BY referencia`);
   const ate = new Map(guardados.map((g) => [g.referencia, g.ate])), desde = new Date(Math.min(...guardados.map((g) => +g.desde)) - 864e5); // o último uso vem antes da exclusão
   const contas = guardados.length ? await consultar("SELECT id, tipo, excluida_em FROM contas WHERE excluida_em >= :desde AND tipo IN ('autonomo','gestor') ORDER BY excluida_em DESC, id", { desde }) : [];
   const todas = contas.map((c) => ({ conta: c.id, codigo: codigoDe(c.id), tipo: c.tipo, excluidaEm: diaEm(c.excluida_em), ate: ate.get(referenciaDe(c.id)) })).filter((c) => c.ate && c.conta.startsWith(busca.trim().toLowerCase()));
+  if (contar === "sim") return { itens: [], proximo: null, total: todas.length }; // só o número da etiqueta: ninguém viu a lista, nada a anotar
   const itens = todas.slice(cursor, cursor + limite).map((c) => ({ ...c, ate: diaEm(c.ate) }));
   await Auditoria.create({ contaId: equipe.id, acao: "acesso.ver-excluidas", alvo: "registros-de-acesso", detalhe: { quantas: itens.length, total: todas.length }, ip, em: agora() });
   return emPartes(itens, todas.length, { limite, cursor });

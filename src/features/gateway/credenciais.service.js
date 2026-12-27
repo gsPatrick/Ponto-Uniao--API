@@ -7,7 +7,7 @@ import { QueryTypes } from "sequelize";
 import { env } from "../../config/env.js";
 import { regra } from "../../config/regras.js";
 import { Auditoria, CredencialGateway, sequelize } from "../../models/index.js";
-import { abrirCredencial, efiDe } from "../../providers/pagamentos/efi/aberta.js";
+import { abrirCredencial, efiDe, opcoesDeTeste } from "../../providers/pagamentos/efi/aberta.js";
 import { criarEfi } from "../../providers/pagamentos/efi/index.js";
 import { contar } from "../../middlewares/limite.js";
 import { conflito, foraDoAr, naoExiste, naoPermitido } from "../../utils/app-error.js";
@@ -26,7 +26,8 @@ import { verPareceres } from "./pareceres.service.js";
 import { AMBIENTE, AO_TESTAR } from "./gateway.constants.js";
 
 const NOME = { teste: "teste", producao: "produção" };
-const final = (v) => `•••${v.slice(-4)}`;
+const final = (v) => `•••${v.slice(-4)}`, PARTES = ["clientId", "clientSecret", "certificado", "chavePix"], FALTA = "Preencha Client ID, Client Secret, certificado e chave Pix.";
+const inteira = (valores) => PARTES.every((k) => valores[k]);
 const emHoras = (n) => `${n} ${n === 1 ? "hora" : "horas"}`;
 const anotar = (equipe, acao, alvo, detalhe, ip, transaction) => Auditoria.create({ contaId: equipe.id, acao: `gateway.${acao}`, alvo, detalhe, ip, em: agora() }, { transaction });
 /** Uma mudança por vez, para não haver duas valendo nem uma ativada enquanto outra pessoa desliga. */
@@ -41,7 +42,8 @@ export { abrirCredencial } from "../../providers/pagamentos/efi/aberta.js";
 function tela(c) {
   return {
     id: c.id, provedor: c.provedor, ambiente: c.ambiente, situacao: c.situacao, ...c.finais, reserva: reais(c.reservaCentavos),
-    certificado: { digital: c.finais.certificado, de: c.certificadoDe, ate: c.certificadoAte, vencido: c.certificadoAte <= agora(), dias: Math.floor((c.certificadoAte - agora()) / 864e5) },
+    completa: inteira(c.finais),
+    certificado: c.certificadoAte && { digital: c.finais.certificado, de: c.certificadoDe, ate: c.certificadoAte, vencido: c.certificadoAte <= agora(), dias: Math.floor((c.certificadoAte - agora()) / 864e5) },
     teste: c.testadaEm && { em: c.testadaEm, ok: c.testeOk, vale: testeVale(c, regra.GATEWAY_TESTE_VALE_H), itens: c.teste ?? [] },
     criadaEm: c.criadoEm, ativadaEm: c.ativadaEm, avisoEm: c.avisoEm, antigaAte: c.antigaAte, desligadaEm: c.desligadaEm, motivo: c.motivo,
   };
@@ -49,23 +51,23 @@ function tela(c) {
 export async function verGateway() {
   const lista = await CredencialGateway.findAll({ order: [[sequelize.literal("situacao = 'ativa'"), "DESC"], ["criadoEm", "DESC"]], limit: 30 });
   const { valores } = await regrasAgora(), falta = await faltaParaAtivar(valores);
-  return { ambiente: AMBIENTE, automatico: valores.MODO_FINANCEIRO === "automatico", falta: falta.map((f) => f.texto), pareceres: await verPareceres(), aoTestar: AO_TESTAR, saida: await verSaida(), credenciais: lista.map(tela) };
+  return { ambiente: AMBIENTE, automatico: valores.MODO_FINANCEIRO === "automatico", falta: falta.map((f) => f.texto), itens: falta, pareceres: await verPareceres(), aoTestar: AO_TESTAR, saida: await verSaida(), credenciais: lista.map(tela) };
 }
 /** `base`: para trocar só uma parte, como o certificado. O resto vem da credencial apontada, sem passar pela tela. */
-export async function gravar(equipe, { senha, base, reserva, ...novos }, ip) {
+export async function gravar(equipe, { senha, base, reserva, parcial = false, ...novos }, ip) {
   await exigirSenha(equipe, senha);
   const de = base && await achar(base), antes = base ? await abrirCredencial(base) : {};
   const campos = Object.keys(novos).filter((k) => novos[k] !== undefined);
   const { ambiente, ...valores } = { ...antes, ...Object.fromEntries(campos.map((k) => [k, novos[k]])) };
   if (novos.certificado && novos.senhaCertificado === undefined) valores.senhaCertificado = ""; // a senha de antes era do outro arquivo
   if (de && ambiente !== de.ambiente) throw naoPermitido("ambiente", "Para trocar de ambiente, grave uma credencial inteira.", { campo: "ambiente" });
-  if (["clientId", "clientSecret", "certificado", "chavePix"].some((k) => !valores[k])) throw naoPermitido("falta", "Preencha Client ID, Client Secret, certificado e chave Pix.");
-  const certificado = lerCertificado(valores.certificado, valores.senhaCertificado);
+  if (parcial ? !PARTES.some((k) => valores[k]) : !inteira(valores)) throw naoPermitido("falta", FALTA);
+  const certificado = valores.certificado ? lerCertificado(valores.certificado, valores.senhaCertificado) : null;
   const c = await sequelize.transaction(async (transaction) => {
     const nova = await CredencialGateway.create({
-      provedor: "efi", ambiente, valoresCifrados: cifrarTexto(JSON.stringify({ ...valores, segredoDoAviso: segredo() })), contaIndice: indice(`gateway:efi:${ambiente}:${valores.chavePix}`),
-      finais: { clientId: final(valores.clientId), clientSecret: final(valores.clientSecret), chavePix: esconderChave(valores.chavePix), certificado: certificado.digital, ...(valores.chaveComissao && { chaveComissao: esconderChave(valores.chaveComissao) }) },
-      reservaCentavos: reserva === undefined ? de?.reservaCentavos ?? 0 : Math.round(reserva * 100), certificadoDe: certificado.de, certificadoAte: certificado.ate, criadaPor: equipe.id,
+      provedor: "efi", ambiente, valoresCifrados: cifrarTexto(JSON.stringify({ ...valores, segredoDoAviso: segredo() })), contaIndice: indice(`gateway:efi:${ambiente}:${valores.chavePix ?? ""}`),
+      finais: { ...(valores.clientId && { clientId: final(valores.clientId) }), ...(valores.clientSecret && { clientSecret: final(valores.clientSecret) }), ...(valores.chavePix && { chavePix: esconderChave(valores.chavePix) }), ...(certificado && { certificado: certificado.digital }), ...(valores.chaveComissao && { chaveComissao: esconderChave(valores.chaveComissao) }) },
+      reservaCentavos: reserva === undefined ? de?.reservaCentavos ?? 0 : Math.round(reserva * 100), certificadoDe: certificado?.de ?? null, certificadoAte: certificado?.ate ?? null, criadaPor: equipe.id,
     }, { transaction });
     await anotar(equipe, "gravar", nova.id, { ambiente, campos: campos.filter((k) => k !== "ambiente"), ...(base && { base }) }, ip, transaction);
     return nova;
@@ -74,8 +76,9 @@ export async function gravar(equipe, { senha, base, reserva, ...novos }, ip) {
   return tela(await c.reload());
 }
 /** Fala com a Efí, mas não move dinheiro. `opcoes` só existe para os testes apontarem a Efí falsa. */
-export async function testar(equipe, id, { ciente = false } = {}, ip = "", opcoes) {
+export async function testar(equipe, id, { ciente = false } = {}, ip = "", opcoes = opcoesDeTeste()) {
   if (!ciente) throw conflito("confirme-o-teste", AO_TESTAR, { campo: "ciente" });
+  if (!inteira((await achar(id)).finais)) throw naoPermitido("falta", FALTA);
   await contar(`gateway-teste:${equipe.id}`, 10, 600);
   const efi = criarEfi(await abrirCredencial(id), opcoes);
   let r; try { r = await efi.testarConexao(); } finally { efi.fechar(); }
@@ -115,6 +118,7 @@ export async function ativar(equipe, id, { senha, outraConta = false }, ip) {
     if (nova.situacao === "ativa") return [nova, false];
     if (nova.situacao === "desligada") throw conflito("desligada", "Esta credencial foi desligada. Grave outra.");
     if (nova.ambiente !== AMBIENTE) throw naoPermitido("ambiente", `Aqui só vale credencial de ${NOME[AMBIENTE]}.`);
+    if (!inteira(nova.finais)) throw naoPermitido("falta", FALTA);
     if (nova.certificadoAte <= agora()) throw naoPermitido("certificado-vencido", "O certificado desta credencial venceu.");
     const { valores: { GATEWAY_TESTE_VALE_H: vale, GATEWAY_ANTIGA_DIAS: dias } } = await regrasAgora(transaction);
     if (!testeVale(nova, vale)) throw naoPermitido("sem-teste", `Teste a conexão antes. O teste vale por ${emHoras(vale)}.`);

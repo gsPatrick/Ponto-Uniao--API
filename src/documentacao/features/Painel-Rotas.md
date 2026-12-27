@@ -73,7 +73,10 @@ Quantas vezes cada tela abriu, só de quem ligou "Ajudar a melhorar o aplicativo
 Quem da equipe já fez alguma coisa, para o filtro "Quem fez": `{ "itens": [{ "id", "email", "nome" }] }`.
 
 ### GET /eu
-Quem está no painel: `{ id, email, nome, dono, foto, fotoBase, fotoCorte }`. O nome, os quatro avisos (`dinheiro`, `cadastros`, `atendimento`, `operacao`) e `ocultar` são de `PATCH /v1/conta/preferencias`.
+Quem está no painel: `{ id, email, nome, dono, lidos, foto, fotoBase, fotoCorte }`. `lidos`: os avisos do sino que a pessoa já viu, até 1.000. O nome, os quatro avisos (`dinheiro`, `cadastros`, `atendimento`, `operacao`) e `ocultar` são de `PATCH /v1/conta/preferencias`.
+
+### POST /avisos/lidos
+`{ "ids": ["..."] }`. Marca avisos do sino como vistos, só para quem está usando. O sino da equipe é montado pela tela, com as filas. 204.
 
 ### PUT /eu/foto
 Como em `/v1/conta/foto`: a imagem no corpo, o corte no endereço.
@@ -96,7 +99,7 @@ De quem é o dinheiro que está na conta.
 ```
 
 ### GET /dinheiro/ganho
-`?de=&ate=`; sem datas, o mês até hoje. `total` já é do Ponto União; `previsto` ainda pode mudar.
+`?de=&ate=`; sem datas, o mês até hoje. `total` já é do Ponto União; `previsto` ainda pode mudar. `?historico=sim` acrescenta `historico`: todos os meses desde o primeiro ganho, no formato de `porMes`, seja qual for o período.
 ```json
 { "periodo": { "de": "2026-12-01", "ate": "2026-12-25" }, "total": 33.6, "missoes": { "taxa": 32, "base": 320, "quantas": 2 }, "antecipacoes": { "taxa": 1.6, "quantas": 1 }, "previsto": { "taxa": 16, "missoes": 1 }, "porMes": [{ "mes": "2026-12", "missoes": 32, "antecipacoes": 1.6, "quantas": 2, "pedidos": 1, "total": 33.6 }], "empresas": { "itens": [{ "id": "...", "nome": "Mercado", "missoes": 2, "base": 320, "taxa": 32 }], "proximo": null, "total": 1 } }
 ```
@@ -188,9 +191,9 @@ O dinheiro vai sempre para a chave de agora. Se ela mudou, a equipe confere ante
 ### GET /dinheiro/repasses
 `?alerta=sim` ou `nao`: só com, ou só sem alerta. Sem ele, todos.
 
-`?situacao=`: `falhou` (padrão), `enviando`, `pago`, `todas`. `?tipo=`: `semanal`, `antecipado`, `todos`. Também `busca`, `de`, `ate`. Traz `soma` do filtro inteiro.
+`?situacao=`: `falhou` (padrão), `enviando`, `pago`, `todas`. `?tipo=`: `semanal`, `antecipado`, `todos`. Também `busca`, `de`, `ate`. Traz `soma`, `taxas`, `pessoas` e `antecipados` (quantos são antecipação) do filtro inteiro, não só da parte lida.
 
-`?fila=`: `pixDaSemana`, `antecipacoes`, `pixParados`, `pixComFalha` ou `pixComAlerta`: os mesmos Pix do contador de `/filas`. Já diz a situação; `situacao` é ignorada. `?fila=paraFazer`: as três primeiras juntas. Fica fora o Pix do automático que ainda anda sozinho (`fila`, `saldo`, `acesso`): ninguém deve marcá-lo. `?ordem=prazo`: o que vence antes primeiro. `?conta=`: só de uma pessoa; com `situacao=todas`, o histórico dela.
+`?fila=`: `pixDaSemana`, `antecipacoes`, `pixParados`, `pixComFalha` ou `pixComAlerta`: os mesmos Pix do contador de `/filas`. Já diz a situação; `situacao` é ignorada. `?fila=paraFazer`: as três primeiras juntas. Fica fora o Pix do automático que ainda anda sozinho (`fila`, `saldo`, `acesso`): ninguém deve marcá-lo. `?ordem=prazo`: o que vence antes primeiro. `?ordem=recentes`: o último pago primeiro. `?conta=`: só de uma pessoa; com `situacao=todas`, o histórico dela.
 ```json
 { "itens": [{ "id": "...", "conta": "...", "nome": "Ana Paiva", "tipo": "antecipado", "early": true, "date": "2026-12-25", "situacao": "enviando", "motivo": "", "total": 78.4, "fee": 1.6, "missoes": 1, "regraVersao": 1, "chave": "an•••@exemplo.com", "pixTipo": "email", "pedidoEm": "...", "pagoEm": null, "idBanco": "...", "ate": "...", "atrasado": false, "alerta": null, "foto": "/v1/equipe/fotos/.../128", "emVerificacao": false, "retido": 0, "voltou": 0, "taxaVoltou": 0, "falhouEm": null }], "proximo": null, "total": 1, "soma": 78.4, "taxas": 1.6, "pessoas": 1 }
 ```
@@ -368,7 +371,7 @@ Vale para qualquer gestor, também para corrigir. `vinculo`: `socio`, `procurado
 `publica: false`: a pessoa para de publicar na hora e recebe um aviso com o que fazer. 409 `ja-esta` · 422 `sem-acesso`.
 
 ### GET /registros-de-acesso
-Quem excluiu a conta e ainda tem acessos guardados, da exclusão mais nova à mais antiga, autônomos e gestores. `conta` é o código que a consulta abaixo pede. Sem nome, CPF, e-mail nem telefone: a API não os tem mais. `codigo`: o começo dele, para mostrar. `?busca=` procura pelo código. `ate`: o dia em que o último acesso guardado vence; depois dele, a conta sai da lista. Abrir fica na auditoria, como `acesso.ver-excluidas`.
+Quem excluiu a conta e ainda tem acessos guardados, da exclusão mais nova à mais antiga, autônomos e gestores. `conta` é o código que a consulta abaixo pede. Sem nome, CPF, e-mail nem telefone: a API não os tem mais. `codigo`: o começo dele, para mostrar. `?busca=` procura pelo código. `?contar=sim`: só o `total`, com `itens` vazio, para a etiqueta da tela; não abre a lista e não vira linha na auditoria. `ate`: o dia em que o último acesso guardado vence; depois dele, a conta sai da lista. Abrir fica na auditoria, como `acesso.ver-excluidas`.
 ```json
 { "itens": [{ "conta": "...", "codigo": "3f2a91bc", "tipo": "gestor", "excluidaEm": "2026-12-20", "ate": "2027-06-20" }], "proximo": null, "total": 1 }
 ```
@@ -736,7 +739,7 @@ Os modelos de e-mail: `{ itens: [{ modelo, nome, grupo, exemplos: [{ numero, qua
 Ainda não liga o modo automático. O passo a passo está em [Efí](Efi.md). Nenhuma rota devolve valor inteiro.
 
 ### GET /gateway
-`falta` é o que ainda impede ligar o automático, em frases prontas para a tela. `automatico` diz se ele está ligado. `pareceres` traz a última resposta de cada um; `saida`, se os Pix estão parados, por quê e quantos esperam. Cada credencial traz também `avisoEm`: quando chegou o último aviso da Efí.
+`falta` é o que ainda impede ligar o automático, em frases prontas para a tela; `itens` traz o mesmo com `id`: `credencial`, `certificado`, `teste`, `avisos`, `comissao`, `fatura` e `parecer`. `automatico` diz se ele está ligado. `pareceres` traz a última resposta de cada um; `saida`, se os Pix estão parados, por quê e quantos esperam. Cada credencial traz também `avisoEm`: quando chegou o último aviso da Efí.
 Para ligar ou voltar, troque a regra `MODO_FINANCEIRO` em `POST /regras`. Faltando algo, 422 `falta-para-ativar`, com `falta` e `itens`.
 ```json
 { "ambiente": "producao", "automatico": false, "falta": [], "aoTestar": "O teste cria um código Pix de R$ 0,01...", "credenciais": [{ "id": "...", "provedor": "efi", "ambiente": "producao", "situacao": "ativa", "clientId": "•••1111", "clientSecret": "•••2222", "chavePix": "•••", "reserva": 50, "certificado": { "digital": "9f2a11c0", "de": "...", "ate": "...", "vencido": false, "dias": 364 }, "teste": { "em": "...", "ok": true, "vale": true, "itens": [{ "item": "entrada", "ok": true, "texto": "A Efí aceitou o certificado e as chaves neste ambiente." }] }, "criadaEm": "...", "ativadaEm": "...", "antigaAte": null, "desligadaEm": null, "motivo": "" }] }
@@ -744,6 +747,7 @@ Para ligar ou voltar, troque a regra `MODO_FINANCEIRO` em `POST /regras`. Faltan
 
 ### POST /gateway/credenciais
 `{ "senha", "ambiente": "teste" ou "producao", "clientId", "clientSecret", "certificado": ".p12 em base64", "senhaCertificado": "se houver", "chavePix", "chaveComissao": "a que recebe a comissão, opcional", "reserva": 50 }`. Responde 201 com a credencial em `rascunho`.
+Para gravar por etapas, como a tela faz: `parcial: true`. O rascunho fica com o que veio, `completa` vem `false`, `certificado` vem `null` até o arquivo chegar, e testar ou pôr para valer responde 422 `falta`.
 Para trocar só uma parte: `base` com o id de outra credencial, e só os campos novos. 400 `certificado` (com `campo`) · 422 `falta`, `ambiente`, `senha-incorreta` · 409 `desligada`.
 
 ### POST /gateway/credenciais/:id/testar

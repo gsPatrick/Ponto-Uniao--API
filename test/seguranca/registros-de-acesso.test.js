@@ -38,6 +38,8 @@ test("contas excluídas: autônomo e gestor, só código, tipo e dias; passado o
   assert.equal(status, 200); assert.deepEqual(corpo, { itens: [{ conta: g.conta.id, codigo: g.conta.id.slice(0, 8), tipo: "gestor", excluidaEm: hoje, ate: diaEm(await ate(g.conta)) }, { conta: a.conta.id, codigo: a.conta.id.slice(0, 8), tipo: "autonomo", excluidaEm: hoje, ate: diaEm(await ate(a.conta)) }], proximo: null, total: 2 });
   for (const d of dados) assert.ok(!JSON.stringify(corpo).includes(d), d);
   const [p1, p2] = [(await eq.n.get(`${URL}?limite=1`)).corpo, (await eq.n.get(`${URL}?limite=1&cursor=1`)).corpo]; assert.deepEqual([p1.itens[0].conta, p1.proximo, p2.itens[0].conta, p2.proximo], [g.conta.id, "1", a.conta.id, null]);
+  // A etiqueta com o número não abre a lista: não vem nenhum código e nada entra na auditoria.
+  for (let i = 0; i < 3; i++) assert.deepEqual((await eq.n.get(`${URL}?contar=sim`)).corpo, { itens: [], proximo: null, total: 2 }); assert.equal((await eq.n.get(`${URL}?contar=1`)).status, 400);
   assert.equal((await eq.n.post(URL, { conta: p1.itens[0].conta, motivo: MOTIVO })).corpo.itens.length, 1);
   const logs = await M.Auditoria.findAll({ where: { acao: "acesso.ver-excluidas" }, order: ["id"] }); assert.deepEqual(logs.map((l) => [l.contaId, l.detalhe]), [[0, 0], [2, 2], [1, 2], [1, 2]].map(([quantas, total]) => [eq.conta.id, { quantas, total }]));
   // Passado o prazo, some mesmo antes da limpeza; o acesso mais novo é o que conta.

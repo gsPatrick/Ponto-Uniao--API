@@ -98,3 +98,18 @@ test("certificado perto de vencer: um e-mail por fase, mesmo com três cópias d
   adiantar(1 * DIA); await cuidarDasCredenciais(); assert.equal(avisos(), 1); adiantar(22 * DIA); await cuidarDasCredenciais(); assert.equal(avisos(), 2);
   adiantar(10 * DIA); await cuidarDasCredenciais(); await cuidarDasCredenciais(); assert.equal(avisos(), 3); assert.equal((await M.CredencialGateway.findByPk(c.id)).avisadoDias, 0);
 });
+
+test("por etapas, como a tela: dados, depois certificado. Incompleta não testa nem vale", async () => {
+  const { senha, ambiente, certificado, chavePix, reserva, ...dados } = corpo(), so = (b) => n.post(`${URL}/credenciais`, { senha, parcial: true, ...b });
+  assert.equal((await so({ ambiente })).corpo.error, "falta", "vazia não é rascunho");
+  const a = await so({ ambiente, ...dados, chavePix, reserva }); assert.equal(a.status, 201, JSON.stringify(a.corpo)); assert.deepEqual([a.corpo.completa, a.corpo.certificado, a.corpo.clientId], [false, null, "•••1111"]);
+  for (const x of ["testar", "ativar"]) { const r = await n.post(`${URL}/credenciais/${a.corpo.id}/${x}`, x === "testar" ? { ciente: true } : { senha }); assert.deepEqual([r.status, r.corpo.error], [422, "falta"], x); }
+  await assert.rejects(M.CredencialGateway.update({ situacao: "ativa" }, { where: { id: a.corpo.id } }), "o banco também não deixa valer sem certificado");
+  const b = await so({ base: a.corpo.id, certificado }); assert.equal(b.status, 201, JSON.stringify(b.corpo)); assert.deepEqual([b.corpo.completa, b.corpo.reserva, b.corpo.certificado.vencido], [true, 50, false]);
+  assert.equal((await conferir(b.corpo.id)).teste.ok, true); assert.equal((await ativar(b.corpo.id)).corpo.situacao, "ativa");
+  const ver = (await n.get(URL)).corpo; assert.deepEqual(ver.itens.map((i) => i.id), ["avisos", "comissao", "parecer"]); assert.deepEqual(ver.itens.map((i) => i.texto), ver.falta);
+});
+test("começar pelo certificado também serve", async () => {
+  const { certificado, ambiente, senha, ...resto } = corpo(), a = await n.post(`${URL}/credenciais`, { senha, ambiente, certificado, parcial: true }); assert.equal(a.status, 201, JSON.stringify(a.corpo)); assert.equal(a.corpo.completa, false);
+  const b = await n.post(`${URL}/credenciais`, { senha, base: a.corpo.id, parcial: true, ...resto }); assert.equal(b.corpo.completa, true); assert.equal((await conferir(b.corpo.id)).teste.ok, true);
+});

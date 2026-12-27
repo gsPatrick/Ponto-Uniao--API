@@ -2,6 +2,7 @@
 import { reais } from "../../utils/horas.js";
 import { emPartes } from "../../utils/paginar.js";
 import { agora } from "../../utils/relogio.js";
+import { diaEm } from "../../utils/tempo.js";
 import { COMBINADO_CENTAVOS, VAGA, comTaxaSql } from "../../utils/valor-sql.js";
 import { consulta } from "../ganhos/ganhos-lista.service.js";
 import { MODOS } from "../saldo/saldo-lancar.service.js";
@@ -46,16 +47,19 @@ export async function caixa(modos = MODOS) {
 }
 const FEITO = `p.horas_ok_em IS NOT NULL AND ${LOCAL("p.horas_ok_em")}::date BETWEEN :de AND :ate`;
 const ADIANTADO = `tipo = 'antecipado' AND situacao = 'pago' AND taxa_centavos > 0 AND ${LOCAL("pago_em")}::date BETWEEN :de AND :ate`;
-/** Ganho é o que veio de horas confirmadas, com a taxa gravada em cada missão. `previsto` ainda pode mudar e não entra no total. */
-export async function ganho({ de, ate, limite, cursor }) {
+/** Cada mês entre `de` e `ate`, do mais antigo ao mais novo. Mês sem nada não vem. */
+const meses = async (valores) => (await consulta(`SELECT mes, sum(missoes)::bigint AS missoes, sum(antes)::bigint AS antes, sum(quantas)::int AS quantas, sum(pedidos)::int AS pedidos FROM (
+        SELECT to_char(${LOCAL("p.horas_ok_em")}, 'YYYY-MM') AS mes, sum(${taxaSql("p.valor_centavos")}) AS missoes, 0 AS antes, count(DISTINCT m.id) AS quantas, 0 AS pedidos FROM participacoes p JOIN missoes m ON m.id = p.missao_id WHERE ${FEITO} GROUP BY 1
+        UNION ALL SELECT to_char(${LOCAL("pago_em")}, 'YYYY-MM'), 0, sum(taxa_centavos), 0, count(*) FROM repasses WHERE ${ADIANTADO} GROUP BY 1) t GROUP BY 1 ORDER BY 1`, valores))
+  .map((m) => ({ mes: m.mes, missoes: reais(m.missoes), antecipacoes: reais(m.antes), quantas: m.quantas, pedidos: m.pedidos, total: reais(m.missoes + m.antes) }));
+/** `historico`: todos os meses, desde o primeiro ganho, seja qual for o período pedido. É o gráfico da tela Ganho. Ganho é o que veio de horas confirmadas, com a taxa gravada em cada missão. `previsto` ainda pode mudar e não entra no total. */
+export async function ganho({ de, ate, limite, cursor, historico = "nao" }) {
   const valores = { de, ate, limite, cursor, agora: agora() };
   const [[missoes], [antes], [previsto], porMes, porEmpresa] = await Promise.all([
     consulta(`SELECT coalesce(sum(${taxaSql("p.valor_centavos")}), 0)::bigint AS taxa, coalesce(sum(p.valor_centavos), 0)::bigint AS base, count(DISTINCT m.id)::int AS missoes FROM participacoes p JOIN missoes m ON m.id = p.missao_id WHERE ${FEITO}`, valores),
     consulta(`SELECT coalesce(sum(taxa_centavos), 0)::bigint AS taxa, count(*)::int AS quantas FROM repasses WHERE ${ADIANTADO}`, valores),
     consulta(`WITH em_missoes AS (${EM_MISSOES}) SELECT coalesce(sum(taxa + vazios * taxa_vaga), 0)::bigint AS taxa, count(*) FILTER (WHERE taxa + vazios * taxa_vaga > 0)::int AS missoes FROM em_missoes`, valores),
-    consulta(`SELECT mes, sum(missoes)::bigint AS missoes, sum(antes)::bigint AS antes, sum(quantas)::int AS quantas, sum(pedidos)::int AS pedidos FROM (
-        SELECT to_char(${LOCAL("p.horas_ok_em")}, 'YYYY-MM') AS mes, sum(${taxaSql("p.valor_centavos")}) AS missoes, 0 AS antes, count(DISTINCT m.id) AS quantas, 0 AS pedidos FROM participacoes p JOIN missoes m ON m.id = p.missao_id WHERE ${FEITO} GROUP BY 1
-        UNION ALL SELECT to_char(${LOCAL("pago_em")}, 'YYYY-MM'), 0, sum(taxa_centavos), 0, count(*) FROM repasses WHERE ${ADIANTADO} GROUP BY 1) t GROUP BY 1 ORDER BY 1`, valores),
+    meses(valores),
     consulta(`SELECT e.id, e.nome, count(DISTINCT m.id)::int AS missoes, sum(p.valor_centavos)::bigint AS base, sum(${taxaSql("p.valor_centavos")})::bigint AS taxa, count(*) OVER ()::int AS total
       FROM participacoes p JOIN missoes m ON m.id = p.missao_id JOIN empresas e ON e.id = m.empresa_id WHERE ${FEITO} GROUP BY e.id, e.nome ORDER BY taxa DESC, e.nome, e.id LIMIT :limite OFFSET :cursor`, valores),
   ]);
@@ -63,7 +67,7 @@ export async function ganho({ de, ate, limite, cursor }) {
     periodo: { de, ate }, total: reais(missoes.taxa + antes.taxa),
     missoes: { taxa: reais(missoes.taxa), base: reais(missoes.base), quantas: missoes.missoes }, antecipacoes: { taxa: reais(antes.taxa), quantas: antes.quantas },
     previsto: { taxa: reais(previsto.taxa), missoes: previsto.missoes },
-    porMes: porMes.map((m) => ({ mes: m.mes, missoes: reais(m.missoes), antecipacoes: reais(m.antes), quantas: m.quantas, pedidos: m.pedidos, total: reais(m.missoes + m.antes) })),
+    porMes, ...(historico === "sim" && { historico: await meses({ ...valores, de: "2020-01-01", ate: diaEm(agora()) }) }),
     empresas: emPartes(porEmpresa.map((e) => ({ id: e.id, nome: e.nome, missoes: e.missoes, base: reais(e.base), taxa: reais(e.taxa) })), porEmpresa[0]?.total ?? 0, { limite, cursor }),
   };
 }

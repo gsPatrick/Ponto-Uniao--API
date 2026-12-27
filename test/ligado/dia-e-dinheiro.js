@@ -34,6 +34,8 @@ export async function semearDiaEDinheiro({ equipe }) {
   await M.Suspensao.update({ justificativa: { text: "Fui ao médico." }, inicioEm: antes(20), fimEm: antes(-40) }, { where: { contaId: b.conta.id } });
   await M.Retencao.update({ motivo: "Horas em conferência" }, { where: { por: equipe.id } });
   await M.Alerta.update({ nota: "As datas não batem." }, { where: { contaId: a.conta.id } });
+  // A credencial da fila tem valores que não abrem: desligada, a tela da Efí começa do zero, como em um sistema novo
+  await M.CredencialGateway.update({ situacao: "desligada", valoresCifrados: null, desligadaEm: agora(), motivo: "Exemplo." }, { where: { situacao: "rascunho" } });
   // Cadastros com arquivos: foto em pé, deitada e enorme
   const nova = await M.Conta.findOne({ where: { email: "nova@exemplo.com" } }), c = await M.Cadastro.findByPk(nova.id);
   await c.update({ dados: { ...c.dados, nome: "Nina Prado", nascimento: "1998-04-12", mae: "Célia Prado", celular: "11987654321", rua: "Rua das Flores", numero: "10", bairro: "Centro", cidade: "São Paulo", uf: "SP", cep: "01001000", funcoes: ["caixa", "limpeza"] } });

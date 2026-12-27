@@ -43,14 +43,14 @@ const CAMPOS = `r.*, a.nome, a.pix_tipo, (SELECT count(*)::int FROM ganhos g WHE
   CASE WHEN r.situacao = 'falhou' THEN coalesce((SELECT max(u.em) FROM auditoria u WHERE u.acao = 'pix.falhou' AND u.alvo = r.id::text), r.atualizado_em) END AS falhou_em, ${CAMPOS_ALERTA}`;
 /** O prazo de cada um: o da antecipação, ou o fim do dia do repasse. */
 const PRAZO = "coalesce(r.previsto_em, (r.dia + 1)::timestamp AT TIME ZONE 'America/Sao_Paulo')";
-const ordem = ({ situacao, fila, ordem: por }) => (por === "prazo" ? `${PRAZO}, a.nome, r.id` : fila || ["enviando", "falhou"].includes(situacao) ? "r.criado_em, r.id" : "r.dia DESC, a.nome, r.id");
+const ordem = ({ situacao, fila, ordem: por }) => (por === "recentes" ? "coalesce(r.pago_em, r.criado_em) DESC, a.nome, r.id" : por === "prazo" ? `${PRAZO}, a.nome, r.id` : fila || ["enviando", "falhou"].includes(situacao) ? "r.criado_em, r.id" : "r.dia DESC, a.nome, r.id");
 export async function listar(q) {
   const f = await filtrar(q);
   const [linhas, [soma]] = await Promise.all([
     consulta(`SELECT ${CAMPOS} ${f.de} ORDER BY ${ordem(q)} LIMIT :limite OFFSET :cursor`, { ...f.valores, limite: q.limite, cursor: q.cursor }),
-    consulta(`SELECT count(*)::int AS total, coalesce(sum(r.centavos), 0)::bigint AS centavos, coalesce(sum(r.taxa_centavos), 0)::bigint AS taxas, count(DISTINCT r.conta_id)::int AS pessoas ${f.de}`, f.valores),
+    consulta(`SELECT count(*)::int AS total, coalesce(sum(r.centavos), 0)::bigint AS centavos, coalesce(sum(r.taxa_centavos), 0)::bigint AS taxas, count(DISTINCT r.conta_id)::int AS pessoas, count(*) FILTER (WHERE r.tipo = 'antecipado')::int AS antecipados ${f.de}`, f.valores),
   ]);
-  return { ...emPartes(await comPessoas(linhas.map(dinheiroDe)), soma.total, q), soma: reais(soma.centavos), taxas: reais(soma.taxas), pessoas: soma.pessoas };
+  return { ...emPartes(await comPessoas(linhas.map(dinheiroDe)), soma.total, q), soma: reais(soma.centavos), taxas: reais(soma.taxas), pessoas: soma.pessoas, antecipados: soma.antecipados };
 }
 /** Tem dinheiro confirmado e nenhuma chave: fica fora do Pix da semana até cadastrar uma. */
 const SEM_CHAVE = "FROM ganhos g JOIN autonomos a ON a.conta_id = g.conta_id WHERE g.repasse_id IS NULL AND a.pix_cifrado IS NULL AND g.centavos > 0";

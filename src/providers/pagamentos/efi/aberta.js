@@ -12,6 +12,8 @@ import { criarEfi } from "./index.js";
 let opcoes, abertas = new Map();
 /** Só nos testes: aponta para a Efí falsa. */
 export function usarEfiFalsa(novas) { if (!env.teste) throw new Error("só nos testes"); for (const e of abertas.values()) e.fechar(); abertas = new Map(); opcoes = novas; }
+/** A Efí falsa que está em uso, para o teste de conexão feito pela rota também cair nela. Fora dos testes, nada. */
+export const opcoesDeTeste = () => opcoes;
 
 /** Só para falar com o gateway. O que sai daqui nunca vai para resposta, log nem auditoria. */
 export async function abrirCredencial(id, { transaction, lock } = {}) {

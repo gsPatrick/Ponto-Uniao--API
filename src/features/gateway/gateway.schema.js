@@ -18,8 +18,9 @@ export function chaveDaConta(v) {
 }
 const reserva = z.number("Digite o valor da reserva.").min(0, "A reserva não pode ser negativa.").max(1_000_000, "O máximo é R$ 1.000.000.");
 const comId = z.object({ id });
+/** `parcial`: a tela grava por etapas. O rascunho fica com o que veio, e só vai para o teste completo. */
 export const gravar = { body: z.strictObject({
-  senha: senhaAtual, base: id.optional(), ambiente: z.enum(["teste", "producao"], "Escolha teste ou produção.").optional(), clientId: semEspaco("Client ID").optional(), clientSecret: semEspaco("Client Secret").optional(),
+  senha: senhaAtual, base: id.optional(), parcial: z.boolean().optional(), ambiente: z.enum(["teste", "producao"], "Escolha teste ou produção.").optional(), clientId: semEspaco("Client ID").optional(), clientSecret: semEspaco("Client Secret").optional(),
   certificado: z.base64("Envie o arquivo .p12 que a Efí gerou.").min(1).max(27_000, "O certificado é grande demais.").optional(), senhaCertificado: z.string().max(200, "A senha do certificado é longa demais.").optional(),
   chavePix: z.string("Digite a chave Pix.").max(100, "Confira a chave Pix.").transform(chaveDaConta).refine(Boolean, "Confira a chave Pix.").optional(), reserva: reserva.optional(),
   chaveComissao: z.string("Digite a chave Pix da comissão.").max(100, "Confira a chave Pix da comissão.").transform(chaveDaConta).refine(Boolean, "Confira a chave Pix da comissão.").optional(),
