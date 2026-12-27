@@ -19,7 +19,8 @@ const DO_TIPO = { autonomo: "autonomo", gestor: "empresa", equipe: "equipe" };
 const NINGUEM = "00000000-0000-0000-0000-000000000000";
 const QUARTO = 900, TENTATIVAS = 10, NO_CONHECIDO = 8;
 const pedidos = (tipo) => (tipo ? [TIPOS[tipo]] : Object.values(TIPOS));
-const contasDe = (email, tipo) => Conta.findAll({ where: { email, excluidaEm: null, tipo: pedidos(tipo) }, order: ["tipo"] });
+/** Quem saiu da equipe não entra mais, e a resposta é a de quem nunca teve conta. As outras áreas entram desativadas, para ver o motivo. */
+const contasDe = async (email, tipo) => (await Conta.findAll({ where: { email, excluidaEm: null, tipo: pedidos(tipo) }, order: ["tipo"] })).filter((c) => c.tipo !== "equipe" || c.situacao === "ativa");
 
 /** Para onde a pessoa vai depois de entrar. */
 export async function resumoDaConta(conta) {

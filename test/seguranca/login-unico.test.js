@@ -139,7 +139,8 @@ test("sessão de uma área não serve na outra, nem se a conta mudar de papel", 
 });
 test("equipe desativada não usa o painel", async () => {
   const c = await equipe(); const { n } = await dentro(); await c.update({ situacao: "desativada" }); assert.equal((await n.get(PAINEL)).status, 403);
-  adiantar(MIN); const { n: m } = await dentro(); assert.equal((await m.get(PAINEL)).status, 403);
+  // Nem entra de novo: com a senha certa, a resposta é a de quem não existe.
+  adiantar(MIN); const r = await entrar(navegador()), x = await entrar(navegador(), NADA); assert.deepEqual([r.status, r.corpo], [401, x.corpo]);
   await c.update({ excluidaEm: new Date() }); assert.equal((await n.get("/v1/acesso/eu")).status, 401); assert.equal((await entrar(navegador())).status, 401);
 });
 test("sair e encerrar as outras derrubam a sessão da equipe", async () => {

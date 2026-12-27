@@ -73,3 +73,4 @@
 | `171-dados-de-uso` | `usos`: quantas vezes cada tela abriu, por dia e aparelho, sem conta, sessão ou IP. Desfazer apaga as contagens |
 | `172-aviso-da-fatura` | `fatura-nao-confirmada` no conteúdo `avisos`: o texto de quando a equipe não acha o pagamento informado. O que a equipe já trocou continua valendo. Desfazer não tira o texto |
 | `173-credencial-por-etapas` | `certificado_de` e `certificado_ate` podem faltar em `credenciais_gateway` enquanto é rascunho; para valer, o banco exige. Desfazer é recusado se houver rascunho sem certificado |
+| `174-email-de-acesso` | `acesso-equipe` no conteúdo `emails`: o que a pessoa lê quando um dono dá acesso ao painel. O que a equipe já trocou continua valendo. Desfazer não tira o texto |

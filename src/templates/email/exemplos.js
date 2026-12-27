@@ -48,6 +48,7 @@ export const EXEMPLOS_EMAIL = [
   e("Conta", "conta-inativada", "Quando a exclusão espera a equipe concluir uma análise", {}, "sem data"),
   e("Conta", "conta-exclusao-segue", "Quando a análise termina e a exclusão continua"),
   e("Conta", "conta-excluida", "Quando os dados são apagados"),
+  e("Equipe", "acesso-equipe", "Quando um dono dá acesso ao painel", { area: "equipe" }),
   e("Equipe", "aviso-do-dono", "Quando alguém mexe nas credenciais do gateway ou o certificado vai vencer", { area: "equipe", titulo: "O certificado da Efí vence em 30 dias", texto: "Envie um novo certificado no painel antes de 24 de janeiro." }),
   e("Conta", "empresa-encerrada", "Quando a empresa termina de encerrar", loja),
 ];

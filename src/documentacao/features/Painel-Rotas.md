@@ -8,7 +8,7 @@ Tudo fica em `/api/v1/equipe`. Os porquês estão em [Painel da equipe](Painel-d
 - Listas aceitam `limite` (até 100) e `cursor`, e respondem `{ itens, proximo, total }`. Mande `proximo` em `cursor`; `null` é o fim.
 - Dinheiro vai em reais. Data e hora em ISO; `date` é o dia. `start` é a hora em número: 9,5 é 9h30.
 - Quem grava aceita `Idempotency-Key`: a mesma chave devolve a mesma resposta. Fora disso: mostrar a chave Pix, publicar regra e desistir de encerrar.
-- `/gateway` e `/donos` são só do dono, até para ler: o resto da equipe recebe 403 `so-o-dono`. Não aceitam `Idempotency-Key`, porque o corpo leva senha.
+- `/gateway`, `/donos` e `/acessos` são só do dono, até para ler: o resto da equipe recebe 403 `so-o-dono`. Não aceitam `Idempotency-Key`, porque o corpo leva senha.
 - Tudo o que muda algo fica em `GET /auditoria`, com quem, quando e de qual IP.
 
 Erro: `{ "error": "sem-fundo", "message": "Texto pronto para a tela.", "campo": "valor" }`. `campo` só aparece quando há um campo a corrigir.
@@ -733,6 +733,12 @@ Os modelos de e-mail: `{ itens: [{ modelo, nome, grupo, exemplos: [{ numero, qua
 
 ### PUT /donos/:id
 `{ "dono": true, "senha": "..." }`. Responde a lista. Todos os donos recebem um e-mail. 404 `nao-existe` · 422 `senha-incorreta`, `ultimo-dono`, `conta-desativada`.
+
+### POST /acessos
+`{ "email": "...", "senha": "..." }`, com a senha de quem dá o acesso. 201 com a lista de `GET /donos`. A conta nasce sem senha conhecida: a pessoa recebe o e-mail `acesso-equipe` e cria a dela em Esqueci a senha. Todos os donos são avisados. 422 `ja-tem-acesso`, `senha-incorreta` · 429 depois de 20 na hora.
+
+### PUT /acessos/:id
+`{ "ativo": false, "senha": "..." }`. Desativar encerra as sessões na hora, e a entrada responde como a de quem não tem conta. 404 `nao-existe` · 422 `voce-mesmo`, `e-dono`, `senha-incorreta`.
 
 ## Gateway de pagamento
 
