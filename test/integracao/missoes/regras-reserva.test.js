@@ -101,7 +101,7 @@ test("sem confirmar: perde o lugar, reabre, suspende 24 h exatas e não conta co
   const antes = await saldoDe(c.unidade.id); await Promise.all([tirarSemConfirmacao(), tirarSemConfirmacao()]); await derrubarReservas();
   assert.equal((await parte(m, c.a)).situacao, "perdeu"); assert.equal((await parte(outra, c.a)).situacao, "reservada", "só a falta derruba as outras"); assert.equal(await saldoDe(c.unidade.id), antes, "o lugar continua pago e aberto");
   const [s, ...resto] = await Suspensao.findAll(); assert.equal(resto.length, 0); assert.equal(s.motivo, "sem-confirmar"); assert.equal(s.fimEm - s.inicioEm, 24 * H);
-  const pause = (await c.a.n.get("/v1/autonomo/base")).corpo.pause; assert.deepEqual([pause.kind, pause.mission, pause.endsAt], ["sem-confirmar", m.id, s.fimEm.toISOString()]);
+  const pause = (await c.a.n.get("/v1/autonomo/base")).corpo.pause; assert.deepEqual([pause.kind, pause.mission, pause.endsAt, pause.hours], ["sem-confirmar", m.id, s.fimEm.toISOString(), 24]);
   const r = await reservar(c, nova); assert.equal(r.corpo.error, "suspensa"); assert.equal(r.corpo.message, `Suas reservas estão suspensas até ${quando(s.fimEm)}.`); assert.equal(r.corpo.fim, s.fimEm.toISOString());
   const j = await c.a.n.put("/v1/autonomo/suspensao/justificativa", { reason: "saude" }); assert.equal(j.corpo.error, "so-falta");
   const avisos = await Evento.findAll({ where: { contaId: c.a.conta.id } }); assert.deepEqual(avisos.map((e) => e.titulo), ["Suas reservas estão suspensas"]); assert.match(avisos[0].texto, /o lugar foi liberado\. Não conta como falta\. Você volta a reservar em /);

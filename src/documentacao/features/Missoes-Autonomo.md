@@ -67,7 +67,7 @@ A resposta é sempre a missão atualizada. **[OFF]** aceita `X-Feito-Em`, a hora
 
 Duas causas, em `kind`: `falta` (24 h, 72 h e 7 dias, contadas da hora do registro) e `sem-confirmar` (24 h desde o fim do prazo, sem contar falta). `endsAt` é o minuto em que termina; `until`, o dia. Com a falta, as reservas que ainda não começaram caem na tarefa `reservas-suspensas`. Só a falta aceita justificativa (`so-falta`).
 
-`GET /` → `{ pause: { mission, on, until, endsAt, kind, rules, appeal, denied }, mission }` ou os dois `null`. `denied` só vem quando a equipe não aceitou a última justificativa: `{ reason, text, on, motivo, em }`. A pessoa pode justificar de novo, e então `denied` some. `PUT /justificativa` com `reason` (`saude`, `transporte`, `familia`, `loja`, `erro`, `outro`) e `text`; `DELETE` retira. No dia `until` a pessoa já pode reservar.
+`GET /` → `{ pause: { mission, on, until, endsAt, hours, kind, rules, appeal, denied }, mission }` ou os dois `null`. `denied` só vem quando a equipe não aceitou a última justificativa: `{ reason, text, on, motivo, em }`. A pessoa pode justificar de novo, e então `denied` some. `PUT /justificativa` com `reason` (`saude`, `transporte`, `familia`, `loja`, `erro`, `outro`) e `text`; `DELETE` retira. No dia `until` a pessoa já pode reservar.
 
 ## Erros comuns
 
