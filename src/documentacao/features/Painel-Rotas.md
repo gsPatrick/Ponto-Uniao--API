@@ -275,10 +275,16 @@ Sem corpo. 422 `ja-respondida`.
 ## Faturas e bloqueio
 
 ### GET /dinheiro/faturas
-`?situacao=`: `vencida` (padrão), `aberta` (com as vencidas), `emDia` (sem elas), `paga`, `todas`; `?empresa=`; `?busca=`: a empresa, o CNPJ ou o número da nota. Item: `{ id, empresa: { id, nome, situacao, cnpj }, bloqueio: { bloqueada, origem, motivo }, competencia, name, total, falta, desde, vencimento, left, state, pagaEm, metodo, notaFiscal }`. **`left` são os dias até vencer; o que falta pagar, em reais, é `falta`.** `origem`: `divida` ou `equipe`. `soma`, `faltam` e `empresas` são do filtro inteiro.
+`?situacao=`: `vencida` (padrão), `aberta` (com as vencidas), `emDia` (sem elas), `paga`, `todas`; `?empresa=`; `?busca=`: a empresa, o CNPJ ou o número da nota. Item: `{ id, empresa: { id, nome, situacao, cnpj }, bloqueio: { bloqueada, origem, motivo }, competencia, name, total, falta, desde, vencimento, left, state, pagaEm, metodo, notaFiscal, informadaEm, informadaPor }`. `informadaEm`: a empresa disse que pagou e espera a conferência. **`left` são os dias até vencer; o que falta pagar, em reais, é `falta`.** `origem`: `divida` ou `equipe`. `soma`, `faltam` e `empresas` são do filtro inteiro.
 
 ### GET /dinheiro/faturas.csv
 Os mesmos filtros, em planilha.
+
+### POST /dinheiro/faturas/:id/confirmar
+`{ "nota": "" }` → `{ id, state, pagaEm }`. O dinheiro chegou na conta do Ponto União: a fatura vira paga, a empresa é avisada e, se o bloqueio era por dívida, volta. Vale mesmo sem a empresa avisar. Repetir não muda nada. 409 `com-o-banco`: há um código do banco em aberto.
+
+### POST /dinheiro/faturas/:id/recusar
+`{ "motivo": "Não achamos este Pix no extrato." }`. A empresa disse que pagou e não chegou: ela lê o motivo e pode pagar ou avisar de novo. 409 `nao-informada`, `ja-paga`.
 
 ### PUT /dinheiro/faturas/:id/nota-fiscal
 `{ "numero": "123" }` → `{ id, notaFiscal }`.

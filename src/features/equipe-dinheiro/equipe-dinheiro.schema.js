@@ -37,6 +37,7 @@ export const recargasCsv = { query: z.object(filtrosRecarga) };
 const centavosCertos = valor.refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, "Use no máximo dois números depois da vírgula.");
 /** Sem `recebido`, chegou o valor pedido. */
 export const confirmarRecarga = { ...porId, body: z.strictObject({ recebido: centavosCertos.optional(), nota: texto(200).default("") }) };
+export const confirmarFatura = { ...porId, body: z.strictObject({ nota: texto(200).default("") }) };
 export const recusarRecarga = { ...porId, body: z.strictObject({ motivo }) };
 /** `motivo` a empresa lê; `nota` é só da equipe. A chave de repetição é obrigatória: aqui um toque a mais é dinheiro a mais. */
 const chaveObrigatoria = { headers: z.object({ "idempotency-key": z.string({ error: "Falta a Idempotency-Key." }).min(8, "Chave de repetição curta demais.").max(100) }) };

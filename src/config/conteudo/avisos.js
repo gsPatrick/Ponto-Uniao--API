@@ -122,6 +122,7 @@ const EMPRESA = {
   "fatura-hoje": ["Fatura vence hoje", "fatura", "Fatura vence hoje", "{mes}. Toque para ver e pagar.", { chaves: ["mes"], pede: ["mes"], ...DINHEIRO }],
   "fatura-venceu": ["Fatura vencida", "fatura", "Fatura vencida", "{mes}. Pague para não parar de publicar.", { chaves: ["mes"], pede: ["mes"], ...DINHEIRO }],
   "fatura-paga": ["Pagamento da fatura recebido", "evento", "Pagamento recebido", "Fatura de {mes}.", { chaves: ["mes"], pede: ["mes"], ...DINHEIRO }],
+  "fatura-nao-confirmada": ["Pagamento da fatura não confirmado", "fatura", "O pagamento da fatura não foi confirmado", "Fatura de {mes}. {motivo}", { chaves: ["mes", "motivo"], pede: ["mes", "motivo"], ...DINHEIRO }],
   "bloqueio-divida": ["Bloqueio por fatura vencida", "fatura", "Publicar está bloqueado", "Há fatura vencida. Pague para voltar a publicar.", DINHEIRO],
   "bloqueio-equipe": ["Bloqueio feito pela equipe", "evento", "Publicar está bloqueado", "{explicacao}", { chaves: ["explicacao"], pede: ["explicacao"], ...DINHEIRO }],
   "conta-liberada": ["Bloqueio retirado", "evento", "Conta liberada", "{explicacao}", { chaves: ["explicacao"], pede: ["explicacao"], ...DINHEIRO }],

@@ -78,7 +78,7 @@ Todas podem rodar duas vezes. Bloqueada, a empresa só não publica: continua pa
 `POST /unidades/:unidade/saldo` e `POST /movimentos/:id/corrigir` pedem `Idempotency-Key`. A empresa lê `motivo`; `nota` é só da equipe. Corrigir o que a loja já gastou responde 409 `sem-fundo` com `falta`; com `mesmoAssim: true`, segue e a loja fica devendo.
 O aviso de empresa bloqueada usa o texto de `textoBloqueio`.
 
-`GET /faturas?situacao=&empresa=` · `PUT /faturas/:id/nota-fiscal` · `POST /empresas/:id/bloqueio` (`{ "bloquear": false, "motivo" }` dá 7 dias antes de bloquear de novo; a resposta traz `origem`) · `GET /problemas`.
+`GET /faturas?situacao=&empresa=` · `POST /faturas/:id/confirmar` · `POST /faturas/:id/recusar` (`motivo`) · `PUT /faturas/:id/nota-fiscal` · `POST /empresas/:id/bloqueio` (`{ "bloquear": false, "motivo" }` dá 7 dias antes de bloquear de novo; a resposta traz `origem`) · `GET /problemas`.
 
 Erros: `ja-paga`, `ja-contestada`, `pagamento-informado`, `cobranca-encerrada` (409) · `nao-paga`, `credito-alto`, `ja-respondida`, `so-boleto` (422) · `fora-do-ar` (502) · `sem-permissao` (403).
 

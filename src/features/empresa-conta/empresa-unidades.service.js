@@ -65,8 +65,9 @@ export const removerUnidade = (req, id) => comEmpresa(req, "unidade.remover", as
   if (saldo) throw naoPermitido("com-saldo", `Esta unidade ainda tem ${reaisDe(saldo)} de saldo. Use o saldo ou fale com o suporte antes de remover.`);
   // Um Pix de recarga pago depois cairia em uma unidade que não existe mais.
   if (await Cobranca.count({ where: { unidadeId: id, situacao: "aberta", [Op.or]: [{ venceEm: { [Op.gt]: agora() } }, { informadaEm: { [Op.ne]: null } }] }, transaction })) throw naoPermitido("recarga-aberta", "Há uma recarga em aberto nesta unidade. Cancele a recarga ou espere a nossa conferência.");
+  // Sem unidade, o gestor veria todas. Quem cuida só desta muda de unidade ou sai antes; convite pendente também conta.
+  const cuidam = await Gestor.findAll({ where: { empresaId: empresa.id, unidadeId: id, removidoEm: null }, order: [["criadoEm", "ASC"]], transaction });
+  if (cuidam.length) throw naoPermitido("com-gestor", `${cuidam.length === 1 ? `${cuidam[0].nome} cuida` : `${cuidam.length} gestores cuidam`} só desta unidade. Em Gestores, escolha outra unidade ou tire o acesso antes de remover.`);
   await u.update({ removidaEm: agora() }, { transaction });
-  // Como na tela: quem cuidava só desta passa a cuidar de todas, em vez de ficar sem nenhuma.
-  await Gestor.update({ unidadeId: null }, { where: { empresaId: empresa.id, unidadeId: id, removidoEm: null }, transaction });
   return { alvo: id, detalhe: { nome: u.nome } };
 });

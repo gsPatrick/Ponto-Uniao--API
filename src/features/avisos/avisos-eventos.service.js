@@ -23,7 +23,9 @@ function filtro(conta, gestor, soFixos = false) {
     desde: daqui({ dias: -SINO_DIAS }), soCelular: nunca(SO_CELULAR[area]), daMissao: nunca(DA_MISSAO[area]),
   };
 }
-const ver = (area) => (e) => ({ id: e.id, to: area === "empresa" ? "empresa" : "voce", kind: e.tipo, title: e.titulo, text: e.texto, ...(FIXOS_NO_SINO.includes(e.modelo) && { must: true }), ...(e.missao_id && { mission: e.missao_id }), at: momentoEm(e.em, e.fuso ?? FUSO) });
+/** `href`: a tela que o toque abre, quando o aviso não é de uma missão. */
+const telaDe = (area, e) => (!e.missao_id && TIPOS[area][e.tipo]?.caminho ? { href: `/${area}${TIPOS[area][e.tipo].caminho}` } : {});
+const ver = (area) => (e) => ({ id: e.id, to: area === "empresa" ? "empresa" : "voce", kind: e.tipo, title: e.titulo, text: e.texto, ...(FIXOS_NO_SINO.includes(e.modelo) && { must: true }), ...(e.missao_id && { mission: e.missao_id }), ...telaDe(area, e), at: momentoEm(e.em, e.fuso ?? FUSO) });
 
 /** Uma página, do mais novo ao mais antigo. `antes`: { em, id } do último da página anterior. */
 export async function eventosDe(conta, gestor, { limite = NA_BASE, antes, soFixos } = {}) {

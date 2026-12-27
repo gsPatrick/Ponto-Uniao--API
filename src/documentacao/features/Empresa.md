@@ -22,7 +22,7 @@ Quem cuida de uma unidade só recebe a dela e os gestores que a alcançam. `raza
 - Nome único na empresa, sem diferenciar maiúsculas.
 - O CEP define o fuso. CEP que não existe é recusado; consulta fora do ar não impede de salvar.
 - Não remove a última, nem com missão aberta, saldo ou recarga esperando pagamento.
-- Quem cuidava só da unidade removida passa a cuidar de todas.
+- Unidade com gestor que cuida só dela, ou com convite para ela, não sai (`com-gestor`): antes, a pessoa muda de unidade ou perde o acesso.
 
 ## Gestores
 
@@ -42,7 +42,7 @@ Quem cuida de uma unidade só recebe a dela e os gestores que a alcançam. `raza
 { "nome": "Rui Tavares", "email": "rui@loja.com", "papel": "gerente", "unidade": "" }
 ```
 
-Erros: `nome-repetido`, `email-repetido`, `ja-entrou` (409) · `ultima-unidade`, `missao-aberta`, `com-saldo`, `recarga-aberta`, `unico-responsavel`, `ainda-nao-entrou`, `email-da-pessoa`, `convite-usado`, `senha-incorreta` (422) · `sem-permissao` (403).
+Erros: `nome-repetido`, `email-repetido`, `ja-entrou` (409) · `ultima-unidade`, `missao-aberta`, `com-saldo`, `recarga-aberta`, `com-gestor`, `unico-responsavel`, `ainda-nao-entrou`, `email-da-pessoa`, `convite-usado`, `senha-incorreta` (422) · `sem-permissao` (403).
 
 ## O que cada papel recebe da cobrança
 Vale na base, em `GET /v1/empresa`, na resposta de `PATCH /cobranca` e na cópia dos dados. Campo que a pessoa não pode ver não vem.

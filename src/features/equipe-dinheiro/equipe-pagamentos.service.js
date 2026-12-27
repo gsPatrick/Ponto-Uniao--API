@@ -1,6 +1,6 @@
 /** Pix com falha, faturas de todas as empresas, bloqueio e o que o banco disse que não bate. */
 import { Op, literal } from "sequelize";
-import { Auditoria, Conta, Empresa, Fatura, Ganho, Repasse, sequelize } from "../../models/index.js";
+import { Auditoria, Cobranca, Conta, Empresa, Fatura, Ganho, Repasse, sequelize } from "../../models/index.js";
 import { provedorDe } from "../../providers/pagamentos/index.js";
 import { conflito, foraDoAr, naoExiste, naoPermitido } from "../../utils/app-error.js";
 import { contem } from "../../utils/busca.js";
@@ -66,6 +66,8 @@ export async function reenviar(equipe, id, ip) {
   const { items, ...p } = pixTela(await repasse.reload(), []);
   return { ...p, alerta: await alertaDoPix(id) };
 }
+/** Quem disse que já pagou e espera a equipe conferir. */
+const avisaramQuePagaram = async (ids) => new Map((await Cobranca.findAll({ where: { faturaId: ids, situacao: "aberta", informadaEm: { [Op.ne]: null } }, attributes: ["faturaId", "informadaEm", "informadaPor"], order: [["informadaEm", "ASC"]] })).map((c) => [c.faturaId, { informadaEm: c.informadaEm, informadaPor: c.informadaPor }]));
 /** Sem empresa, todas. A página e a planilha leem daqui. `left` são os dias até vencer; o que falta pagar, em reais, é `falta`. `soma`, `faltam` e `empresas` são do filtro inteiro. */
 export async function faturas({ situacao, empresa, busca = "", limite, cursor }) {
   const hoje = diaEm(agora()), nome = porEmpresa(busca, "e.id");
@@ -73,7 +75,8 @@ export async function faturas({ situacao, empresa, busca = "", limite, cursor })
   const where = { ...(empresa && { empresaId: empresa }), ...achadas, ...{ aberta: { situacao: "aberta" }, emDia: { situacao: "aberta", vencimento: { [Op.gte]: hoje } }, vencida: { situacao: "aberta", vencimento: { [Op.lt]: hoje } }, paga: { situacao: "paga" }, todas: {} }[situacao] };
   const [{ rows, count }, [conta]] = await Promise.all([Fatura.findAndCountAll({ where, include: { model: Empresa, as: "empresa", attributes: ["id", "nome", "situacao", "cnpj", "motivo", "bloqueioOrigem"] }, order: [["vencimento", situacao === "paga" ? "DESC" : "ASC"], ["id", "ASC"]], limit: limite, offset: cursor }),
     Fatura.findAll({ where, raw: true, attributes: [[literal("coalesce(sum(total_centavos), 0)::bigint"), "soma"], [literal("coalesce(sum(total_centavos) FILTER (WHERE situacao = 'aberta'), 0)::bigint"), "faltam"], [literal("count(DISTINCT empresa_id)::int"), "empresas"]] })]);
-  return { ...emPartes(rows.map((f) => ({ id: f.id, empresa: { id: f.empresa.id, nome: f.empresa.nome, situacao: f.empresa.situacao, cnpj: f.empresa.cnpj }, bloqueio: bloqueioDe(f.empresa), competencia: f.competencia, name: nomeDoMes(f.competencia), total: reais(f.totalCentavos), falta: reais(f.situacao === "paga" ? 0 : f.totalCentavos), desde: f.fechadaEm, vencimento: f.vencimento, left: diasEntre(hoje, f.vencimento), state: situacaoDe(f, hoje), pagaEm: f.pagaEm, metodo: f.metodo, notaFiscal: f.notaFiscal })), count, { limite, cursor }), soma: reais(conta.soma), faltam: reais(conta.faltam), empresas: conta.empresas };
+  const avisou = await avisaramQuePagaram(rows.map((f) => f.id));
+  return { ...emPartes(rows.map((f) => ({ id: f.id, ...(avisou.get(f.id) ?? { informadaEm: null, informadaPor: "" }), empresa: { id: f.empresa.id, nome: f.empresa.nome, situacao: f.empresa.situacao, cnpj: f.empresa.cnpj }, bloqueio: bloqueioDe(f.empresa), competencia: f.competencia, name: nomeDoMes(f.competencia), total: reais(f.totalCentavos), falta: reais(f.situacao === "paga" ? 0 : f.totalCentavos), desde: f.fechadaEm, vencimento: f.vencimento, left: diasEntre(hoje, f.vencimento), state: situacaoDe(f, hoje), pagaEm: f.pagaEm, metodo: f.metodo, notaFiscal: f.notaFiscal })), count, { limite, cursor }), soma: reais(conta.soma), faltam: reais(conta.faltam), empresas: conta.empresas };
 }
 /** `origem`: `divida`, que sai sozinha quando a empresa paga, ou `equipe`, que só a equipe tira. */
 const bloqueioDe = (e) => { const sim = e.situacao === "bloqueada"; return { bloqueada: sim, origem: sim ? e.bloqueioOrigem ?? "equipe" : null, motivo: sim ? e.motivo : "" }; };

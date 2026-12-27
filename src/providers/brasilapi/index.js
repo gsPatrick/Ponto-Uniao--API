@@ -4,7 +4,7 @@ const BASE = "https://brasilapi.com.br/api";
 const guardados = memoria({ prazoMs: 864e5 });
 const MINUSCULAS = new Set(["da", "de", "do", "das", "dos", "e", "em"]);
 const MAIUSCULAS = new Set(["sa", "s/a", "me", "epp", "ii", "iii"]);
-const bonito = (s) => (s || "").trim().toLowerCase().split(/\s+/).map((p, i) => (MAIUSCULAS.has(p) ? p.toUpperCase() : i && MINUSCULAS.has(p) ? p : p.charAt(0).toUpperCase() + p.slice(1))).join(" ");
+const bonito = (s) => (s || "").trim().toLowerCase().split(/\s+/).map((p, i) => (MAIUSCULAS.has(p.replace(/[,.;]$/, "")) ? p.toUpperCase() : i && MINUSCULAS.has(p) ? p : p.charAt(0).toUpperCase() + p.slice(1))).join(" ");
 
 /** Dados públicos da Receita; null se o CNPJ não existe; erro se está fora do ar. Sócios e telefones não passam daqui. */
 export async function consultarCnpj(cnpj) {

@@ -5,7 +5,7 @@ import { regra } from "../../config/regras.js";
 import { Arquivo, Cobranca, Empresa, Fatura, Unidade, sequelize } from "../../models/index.js";
 import { gatewayAtual } from "../../providers/pagamentos/efi/aberta.js";
 import { COM_BANCO, provedorDe } from "../../providers/pagamentos/index.js";
-import { conflito, foraDoAr, naoExiste, naoPermitido } from "../../utils/app-error.js";
+import { AppError, conflito, foraDoAr, naoExiste, naoPermitido } from "../../utils/app-error.js";
 import { reais } from "../../utils/horas.js";
 import { emReais } from "../../utils/moeda.js";
 import { log } from "../../utils/log.js";
@@ -16,10 +16,12 @@ import { regrasAgora } from "../regras/regras.service.js";
 import { faseDe, papelDaRecarga } from "../saldo/recarga-fase.js";
 import { regraDaRecarga } from "../saldo/recarga-regra.js";
 
+/** Sem código: a empresa paga na chave do Ponto União, avisa, e a equipe confere. `pix` nulo: ela combina com a equipe. */
+const semBanco = (c) => provedorDe(c).esperaEquipe;
 export const cobrancaTela = (c) => ({
   id: c.id, metodo: c.metodo, codigo: c.codigo, qr: c.metodo === "pix" ? c.codigo : null, valor: reais(c.centavos), venceEm: c.venceEm, situacao: c.situacao,
   criadaEm: c.criadoEm, por: c.pedidaPorNome, informadaEm: c.informadaEm ?? null, informadaPor: c.informadaPor ?? "",
-  ...(c.faturaId && { bill: c.faturaId }), ...(c.unidadeId && { unit: c.unidadeId }), ...(c.pagaEm && { pagaEm: c.pagaEm }),
+  ...(c.faturaId && { bill: c.faturaId, daEquipe: semBanco(c), pix: semBanco(c) ? c.receber ?? null : null }), ...(c.unidadeId && { unit: c.unidadeId }), ...(c.pagaEm && { pagaEm: c.pagaEm }),
 });
 const fimDoDia = (dia) => new Date(instante(somarDias(dia, 1), 0) - 1000);
 function prazo(metodo, vencimento, valores) {
@@ -35,12 +37,13 @@ async function pedirCodigo(cobranca, descricao) {
     const { codigo } = await provedorDe(cobranca).criarCobranca({ id: cobranca.idExterno, metodo: cobranca.metodo, centavos: cobranca.centavos, venceEm: cobranca.venceEm, descricao });
     return cobrancaTela(await cobranca.update({ codigo }));
   } catch (e) {
+    if (e instanceof AppError) throw e; // "só por Pix" não é banco fora do ar
     log.error({ cobranca: cobranca.id, motivo: e.message }, "banco não gerou o código");
     throw foraDoAr("O banco está fora do ar. Tente de novo em instantes.");
   }
 }
-/** Alguém disse que já pagou, e ainda está no tempo de espera que valia quando a cobrança foi gerada. */
-const informadaHaPouco = () => sequelize.literal(`informada_em > ${sequelize.escape(agora())}::timestamptz - ${regraSql("PAGAMENTO_INFORMADO_DIAS", "regra_versao")} * interval '1 day'`);
+/** Alguém disse que já pagou, e ainda está no tempo de espera que valia quando a cobrança foi gerada. Quando quem confere é a equipe, espera a resposta dela. */
+const informadaHaPouco = () => sequelize.literal(`(coalesce(provedor, ${sequelize.escape(provedorDe().nome)}) = 'manual' AND informada_em IS NOT NULL OR informada_em > ${sequelize.escape(agora())}::timestamptz - ${regraSql("PAGAMENTO_INFORMADO_DIAS", "regra_versao")} * interval '1 day')`);
 /** Abrir a folha de pagar várias vezes devolve o mesmo código enquanto ele vale. */
 export async function cobrarFatura(gestor, faturaId, metodo) {
   const [cobranca, fatura] = await sequelize.transaction(async (transaction) => {
@@ -49,10 +52,10 @@ export async function cobrarFatura(gestor, faturaId, metodo) {
     if (!f) throw naoExiste("Não encontramos esta fatura.");
     if (f.situacao === "paga") throw conflito("ja-paga", "Esta fatura já foi paga.");
     const paga = await Cobranca.findOne({ where: { faturaId, situacao: "aberta", [Op.and]: informadaHaPouco() }, transaction });
-    if (paga) throw conflito("pagamento-informado", `${paga.informadaPor} informou que já pagou esta fatura. Espere o banco confirmar.`);
-    const { versao, valores } = await regrasAgora(transaction);
+    if (paga) throw conflito("pagamento-informado", `${paga.informadaPor} informou que já pagou esta fatura. Espere ${semBanco(paga) ? "a nossa equipe" : "o banco"} confirmar.`);
+    const { versao, valores } = await regrasAgora(transaction), { receber } = await regraDaRecarga(transaction);
     const viva = await Cobranca.findOne({ where: { faturaId, metodo, situacao: "aberta", centavos: f.totalCentavos, venceEm: { [Op.gt]: agora() } }, transaction });
-    return [viva ?? await nova({ faturaId, metodo, centavos: f.totalCentavos, venceEm: prazo(metodo, f.vencimento, valores), regraVersao: versao }, gestor, transaction), f];
+    return [viva ?? await nova({ faturaId, metodo, receber, centavos: f.totalCentavos, venceEm: prazo(metodo, f.vencimento, valores), regraVersao: versao }, gestor, transaction), f];
   });
   return pedirCodigo(cobranca, fatura.competencia.replace("-", " "));
 }
@@ -86,8 +89,8 @@ export const informar = (gestor, id, sim) => sequelize.transaction(async (transa
   await Empresa.findByPk(gestor.empresaId, { lock: transaction.LOCK.NO_KEY_UPDATE, transaction });
   const c = await achar(gestor, id, { transaction });
   if (c.situacao === "paga") throw conflito("ja-paga", "Este pagamento já foi confirmado.");
-  if (c.metodo !== "boleto") throw naoPermitido("so-boleto", "O Pix é confirmado na hora. Não precisa avisar.");
-  if (c.situacao !== "aberta") throw conflito("cobranca-encerrada", "Este boleto não vale mais. Gere outro.");
+  if (c.metodo !== "boleto" && !semBanco(c)) throw naoPermitido("so-boleto", "O Pix é confirmado na hora. Não precisa avisar.");
+  if (c.situacao !== "aberta") throw conflito("cobranca-encerrada", c.metodo === "boleto" ? "Este boleto não vale mais. Gere outro." : "Este pedido não vale mais. Abra a fatura de novo.");
   if (!sim) return cobrancaTela(await c.update({ informadaEm: null, informadaPor: "" }, { transaction }));
   return cobrancaTela(c.informadaEm ? c : await c.update({ informadaEm: agora(), informadaPor: gestor.nome }, { transaction }));
 });

@@ -31,8 +31,16 @@ export async function papel(gestor, id, recibo) {
 export async function faturasCsv(gestor, { id, ...q }) {
   const faturas = await Fatura.findAll({ where: { ...visiveis(gestor), ...(id ? { id } : filtroFaturas(q)) }, order: RECENTES });
   const [itens, nomes] = await Promise.all([itensDe(faturas.map((f) => f.id)), nomesUnidades(gestor.empresaId)]);
-  return planilha(["Fatura", "Situação", "Data", "Unidade", "Função", "Pessoas", "Horas", "Valor"], faturas.flatMap((f) => itens.get(f.id).map((i) =>
-    [nomeDoMes(f.competencia), f.situacao === "paga" ? "Paga" : "Em aberto", i.date, f.pagador?.unidades[i.unit] ?? nomes.get(i.unit), nomeNaFatura(f, i.role), i.people, new Valor(i.hours * 100), new Valor(paraCentavos(i.pay))])));
+  // A taxa tem uma linha própria, com o nome do dia em que a fatura fechou: assim a soma é o total da fatura.
+  const versoes = [...new Set(faturas.map((f) => f.conteudoVersao))], taxas = new Map();
+  for (const v of versoes) taxas.set(v, await nomeDaTaxaDe(v));
+  return planilha(["Fatura", "Situação", "Data", "Unidade", "Função", "Pessoas", "Horas", "Valor"], faturas.flatMap((f) => {
+    const inicio = [nomeDoMes(f.competencia), f.situacao === "paga" ? "Paga" : "Em aberto"];
+    return [
+      ...itens.get(f.id).map((i) => [...inicio, i.date, f.pagador?.unidades[i.unit] ?? nomes.get(i.unit), nomeNaFatura(f, i.role), i.people, new Valor(i.hours * 100), new Valor(paraCentavos(i.pay))]),
+      ...(f.taxaCentavos > 0 ? [[...inicio, "", "", taxas.get(f.conteudoVersao), "", "", new Valor(f.taxaCentavos)]] : []),
+    ];
+  }));
 }
 /** Uma linha por pessoa que já trabalhou, como `costSheet`. */
 export async function gastosCsv(gestor, { mes, unidade }) {

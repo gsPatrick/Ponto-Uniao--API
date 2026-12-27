@@ -1,5 +1,6 @@
 import { enviarPlanilha } from "../../utils/planilha.js";
 import { assumir as assumirPix, soltarChave } from "../pagamentos/saida-equipe.service.js";
+import { confirmarFatura as faturaChegou, recusarFatura as faturaNaoChegou } from "../pagamentos/fatura-manual.service.js";
 import { marcarPixDevolvido, marcarPixFeito } from "../pagamentos/pix-manual.service.js";
 import { listarSaldosBaixos } from "../saldo/saldo-baixo.service.js";
 import { listarSaldos } from "../saldo/saldo-geral.service.js";
@@ -39,6 +40,8 @@ export const assumir = acao(assumirPix);
 export const devolvido = acao((conta, id, corpo, ip) => marcarPixDevolvido(conta, id, corpo.motivo, ip, corpo.valor));
 export const reenviar = async (req, res) => res.json(await p.reenviar(req.conta, req.valido.params.id, req.ip));
 export const faturas = lista(p.faturas);
+export const confirmarFatura = acao(faturaChegou);
+export const recusarFatura = acao(faturaNaoChegou);
 export const notaFiscal = acao((conta, id, corpo, ip) => p.notaFiscal(conta, id, corpo.numero, ip));
 export const bloqueio = acao(p.bloqueio);
 export const problemas = lista(p.problemas);

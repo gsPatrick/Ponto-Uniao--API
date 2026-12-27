@@ -1,6 +1,6 @@
 /**
  * A API do teste ligado: porta própria, banco próprio que nasce vazio, contas prontas. Quem chama é Ponto-Uniao--FRONT/test/ligado.mjs.
- * CEP, CNPJ e e-mail são de mentira, como nos outros testes. Uma porta a mais, só deste computador, serve ao teste:
+ * CEP, CNPJ e e-mail são de mentira, como nos outros testes; com --seguir, CEP e CNPJ são os de verdade. Uma porta a mais, só deste computador, serve ao teste:
  *   GET /codigo?email=   o último código mandado para aquele e-mail
  *   GET /link?email=     o último endereço de convite mandado para aquele e-mail
  *   POST /semear?em=     apaga tudo e refaz as contas, como se fosse aquela hora
@@ -18,7 +18,9 @@ execFileSync(process.execPath, ["scripts/migrate.js"], { cwd: RAIZ, stdio: ["ign
 
 // O aviso no aparelho sai de verdade, e só para o navegador que se registrou aqui. Com --seguir, uma pessoa está usando: o CEP também é o de verdade.
 const real = globalThis.fetch, PUSH = /^https:\/\/(fcm\.googleapis\.com|[\w.-]+\.push\.apple\.com|[\w.-]+\.push\.services\.mozilla\.com|[\w.-]+\.notify\.windows\.com)\//;
-const CEP = /^https:\/\/(viacep\.com\.br\/ws|cep\.awesomeapi\.com\.br\/json|brasilapi\.com\.br\/api\/cep)\//, sai = (u) => PUSH.test(u) || (process.env.CEP_DE_VERDADE === "sim" && CEP.test(u));
+const CEP = /^https:\/\/(viacep\.com\.br\/ws|cep\.awesomeapi\.com\.br\/json|brasilapi\.com\.br\/api\/cep)\//;
+// O CNPJ também, menos os dos exemplos: estes seguem com a resposta fixa.
+const CNPJ = /^https:\/\/brasilapi\.com\.br\/api\/cnpj\/v1\/(?!11222333|11444777|12345678|12ABC345)/i, sai = (u) => PUSH.test(u) || (process.env.CEP_DE_VERDADE === "sim" && (CEP.test(u) || CNPJ.test(u)));
 const { codigoPara, limpar } = await import("../apoio/index.js"), { app } = await import("../../app.js"), { semearContas } = await import("./contas.js");
 const { enviados } = await import("../../src/providers/email/index.js");
 const { iniciarFila, pararFila } = await import("../../src/queues/index.js"), { pararEventos } = await import("../../src/features/eventos/eventos.service.js"), { acertar, adiantar } = await import("../../src/utils/relogio.js");

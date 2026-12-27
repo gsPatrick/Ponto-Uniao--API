@@ -70,7 +70,11 @@ test("remover unidade: nunca a última, nem com missão aberta, saldo ou recarga
   await saldo(5000, "a"); assert.equal((await del()).corpo.error, "com-saldo"); await saldo(-5000, "b");
   const c = await Cobranca.create({ empresaId: empresa.id, unidadeId: vila.id, metodo: "pix", centavos: 5000, venceEm: daqui({ dias: 1 }) }); assert.equal((await del()).corpo.error, "recarga-aberta"); await c.update({ situacao: "cancelada" });
   assert.equal((await outra.n.delete(`/v1/empresa/unidades/${vila.id}`)).status, 404);
-  assert.equal((await del()).status, 204); assert.equal((await del()).status, 404); await daVila.reload(); assert.equal(daVila.unidadeId, null, "quem cuidava só dela passa a cuidar de todas");
+  // 26/12/2026: remover a unidade fazia quem cuidava só dela ver todas as outras.
+  const presa = await del(); assert.deepEqual([presa.status, presa.corpo.error], [422, "com-gestor"]); assert.match(presa.corpo.message, /cuida só desta unidade/); await daVila.reload(); assert.equal(daVila.unidadeId, vila.id);
+  const convite = (await n.post("/v1/empresa/gestores", { nome: "Bruna Dias", email: "bruna@exemplo.com", papel: "gerente", unidade: vila.id })).corpo; assert.match((await del()).corpo.message, /^2 gestores cuidam/);
+  assert.equal((await n.delete(`/v1/empresa/gestores/${convite.id}`)).status, 204); assert.equal((await n.patch(`/v1/empresa/gestores/${daVila.id}`, { unidade: centro.id })).status, 200);
+  assert.equal((await del()).status, 204); assert.equal((await del()).status, 404); await daVila.reload(); assert.equal(daVila.unidadeId, centro.id);
   assert.equal((await n.delete(`/v1/empresa/unidades/${centro.id}`)).corpo.message, "A empresa precisa de pelo menos uma unidade."); assert.equal((await n.post("/v1/empresa/unidades", { nome: "Vila", endereco: RUA })).status, 201, "o nome fica livre");
   const [a, b] = await Unidade.findAll({ where: { empresaId: empresa.id, removidaEm: null } }); const rs = await Promise.all([a, b].map((u) => n.delete(`/v1/empresa/unidades/${u.id}`))); assert.deepEqual(rs.map((r) => r.status).sort(), [204, 422], "duas remoções juntas deixam uma");
 });

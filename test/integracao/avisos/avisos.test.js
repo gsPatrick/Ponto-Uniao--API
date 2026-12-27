@@ -286,3 +286,12 @@ test("ao vivo: papel trocado vale na conferência, e encerrar a API fecha as tel
   await g.gestor.update({ papel: "financeiro" }); await conferirTelas(); await criar({ empresa: empresa.id, unidade: u.id, permissao: "horas" }); await criar({ empresa: empresa.id, unidade: u.id, permissao: "dinheiro" }); await ate(() => um.eventos.length === 2); await new Promise((r) => setTimeout(r, 80)); assert.equal(um.eventos.length, 2);
   await pararEventos(); await ate(() => um.acabou()); assert.equal((await ouvir((await tela(g.conta)).n)).status, 503); assert(Unidade && Conta);
 });
+
+test("sino: aviso que diz \"toque para ver\" leva à tela certa; o de missão continua abrindo a missão", async () => {
+  const a = await novoAutonomo(), loja = await novaEmpresa(), da = (tipo) => ({ empresa: loja.empresa.id, tipo });
+  await criar({ conta: a.conta.id, tipo: "antecipacao" }); await criar({ conta: a.conta.id, tipo: "evento" });
+  for (const t of ["fatura", "limite", "recarga"]) await criar(da(t));
+  const telas = async (n, area) => Object.fromEntries((await n.get(`/v1/${area}/base`)).corpo.events.map((e) => [e.kind, e.href]));
+  assert.deepEqual(await telas(a.n, "autonomo"), { antecipacao: "/autonomo/ganhos", evento: undefined });
+  assert.deepEqual(await telas(loja.n, "empresa"), { fatura: "/empresa/faturas?aba=fatura", limite: "/empresa/faturas?aba=gastos", recarga: "/empresa/faturas?aba=saldo" });
+});

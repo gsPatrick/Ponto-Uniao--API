@@ -21,7 +21,7 @@ test("a loja só pode receber estes dados: nada de verificação, de outra miss�
   const PODE = ["missao", "pessoa", "pessoas", "saidas", "minutos", "unidade", "motivo", "explicacao", "valor", "limite", "mes", "data"]; // data: o prazo de um documento pedido
   for (const [id, a] of lista.filter(([, x]) => ["empresa", "todos"].includes(x.area))) assert.deepEqual(a.chaves.filter((k) => !PODE.includes(k)), [], id);
   assert.deepEqual(AVISOS["lugar-livre"].chaves, ["missao"], "nem quem saiu, nem por quê");
-  for (const [id, a] of lista.filter(([, x]) => x.chaves.includes("motivo") && x.area === "empresa")) assert.match(id, /^(falta-|horarios-revisados|negada-revisada|recarga-recusada-motivo)/, id);
+  for (const [id, a] of lista.filter(([, x]) => x.chaves.includes("motivo") && x.area === "empresa")) assert.match(id, /^(falta-|horarios-revisados|negada-revisada|recarga-recusada-motivo|fatura-nao-confirmada)/, id);
 });
 test("dinheiro, segurança e dados pessoais não desligam, nem com o contrário gravado", () => {
   for (const id of ["pix", "antecipacao", "pix-voltou", "horas-confirmadas", "outro-horario", "valor-em-analise", "contestacao-aceita", "recarga-confirmada", "saldo-corrigido", "chave-pix", "chave-pix-equipe", "conta-desativada", "conta-em-verificacao", "empresa-em-verificacao", "lgpd-respondeu", "lgpd-encerrado", "conta-exclusao-segue"]) {
