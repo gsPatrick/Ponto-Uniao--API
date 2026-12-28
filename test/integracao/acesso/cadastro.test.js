@@ -105,6 +105,7 @@ test("empresa: do cadastro ao convite aceito", async () => {
   const aceite = { nome: "Rui Tavares", senha: SENHA, aceite: VERSAO_LEGAL };
   const rs = await Promise.all([rui.post(`/v1/convites/${token}/aceitar`, aceite), navegador().post(`/v1/convites/${token}/aceitar`, aceite)]);
   assert.deepEqual(rs.map((x) => x.status).sort(), [201, 409]);
+  assert.equal((await Conta.findOne({ where: { email: "rui@exemplo.com" } })).preferencias.guia, "dados", "o convidado também vê o guia");
   assert.deepEqual((await rui.get(`/v1/convites/${token}`)).corpo, { situacao: "usado" });
 });
 test("convite vence em sete dias", async () => {

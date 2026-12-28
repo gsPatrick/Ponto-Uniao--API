@@ -44,7 +44,7 @@ export async function aceitarConvite(token, { nome, senha, aceite }, cliente) {
     if (antes?.emailConfirmadoEm && !removido) throw conflito("email-ocupado", "Este e-mail já tem acesso a uma empresa. Peça o convite em outro e-mail.");
     if (removido) await antes.update({ excluidaEm: agora() }, { transaction });
     else await antes?.destroy({ transaction });
-    const nova = await Conta.create({ tipo: "gestor", email: g.email, senhaHash, emailConfirmadoEm: agora() }, { transaction });
+    const nova = await Conta.create({ tipo: "gestor", email: g.email, senhaHash, emailConfirmadoEm: agora(), preferencias: { guia: "dados" } }, { transaction });
     await Aceite.create({ contaId: nova.id, versao: aceite, documentos: DOCUMENTOS_LEGAIS.gestor, ip: cliente.ip }, { transaction });
     await g.update({ contaId: nova.id, nome, aceitoEm: agora() }, { transaction });
     return nova;

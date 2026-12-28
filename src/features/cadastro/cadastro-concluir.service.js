@@ -22,7 +22,7 @@ async function criarAutonomo(conta, d, transaction) {
     contaId: conta.id, nome: d.nome, apelido: d.nome, transporte: d.transporte || "", experiencias: d.experiencias || [], bio: "",
     cep: digitos(d.cep || ""), endereco: linhaDe(d), enderecoPartes: partesDe(d), contatoNome: d.contatoNome || "", contatoTelefone: d.contatoTelefone || "", pixTipo, pixCifrado: cifrarTexto(pix[pixTipo]),
   }, { transaction });
-  await conta.update({ celular: digitos(d.celular), preferencias: { ...conta.preferencias, funcoes: d.funcoes || [], distancia: d.distancia || "5", dias: d.dias || [] } }, { transaction });
+  await conta.update({ celular: digitos(d.celular), preferencias: { ...conta.preferencias, guia: "dados", funcoes: d.funcoes || [], distancia: d.distancia || "5", dias: d.dias || [] } }, { transaction });
   return [];
 }
 async function criarEmpresa(conta, d, cnpj, transaction) {
@@ -34,7 +34,7 @@ async function criarEmpresa(conta, d, cnpj, transaction) {
   }, { transaction });
   await Unidade.create({ empresaId: empresa.id, nome: d.unidade, cep: digitos(d.cep || ""), endereco: linhaDe(d), chegada: d.chegada || "", fuso: fusoDoEstado(d.uf) }, { transaction });
   await Gestor.create({ empresaId: empresa.id, contaId: conta.id, nome: d.respNome, email: conta.email, papel: "dono", vinculo: d.vinculo === "procurador" ? "procurador" : "socio", aceitoEm: agora() }, { transaction });
-  await conta.update({ celular: digitos(d.respCelular), cpfCifrado: cifrarTexto(digitos(d.respCpf)) }, { transaction });
+  await conta.update({ celular: digitos(d.respCelular), cpfCifrado: cifrarTexto(digitos(d.respCpf)), preferencias: { ...conta.preferencias, guia: "dados" } }, { transaction });
   const convites = [];
   for (const g of d.gestores || []) {
     const id = randomUUID(), { token, campos } = novoConvite(id, 0, valores);

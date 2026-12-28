@@ -16,6 +16,11 @@ async function empresaAprovada(email, cnpj) {
   await concluirCadastro(conta);
   return cnpj;
 }
+// 27/12/2026: quem era aprovado caía na tela sem saber o que faltava. A conta nasce com o guia ligado.
+test("a conta da empresa aprovada nasce com o guia do primeiro acesso, sem perder as outras escolhas", async () => {
+  await empresaAprovada("guia@exemplo.com", "11222333000181");
+  assert.equal((await Conta.findOne({ where: { email: "guia@exemplo.com" } })).preferencias.guia, "dados");
+});
 const comoPaga = async (cnpj) => { const e = await Empresa.findOne({ where: { cnpj } }); return [e.modo, e.pagamento]; };
 
 // 25/12/2026: a empresa aprovada nascia em fatura e boleto, com a fatura desligada, e não tinha como publicar pelo saldo.

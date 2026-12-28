@@ -11,13 +11,16 @@ const comuns = {
   tema: z.enum(["encontro", "tarde", "auto"]), menu: z.enum(["aberto", "recolhido", "escondido"]), barra: z.enum(["fixo", "icones", "some"]),
   texto: z.enum(["normal", "grande", "maior"]), contraste: z.enum(["normal", "alto"]), movimento: z.enum(["normal", "menos"]),
 };
+/** O primeiro acesso: "dados" pergunta e mostra a tela, "telas" só mostra, vazio é conta de antes do guia. */
+const guia = z.enum(["", "dados", "telas", "feito"]);
 const doAutonomo = {
+  guia,
   distancia: z.enum(["1", "2", "5", "10", "todas"]), minimo: z.enum(["0", "70", "100", "150"]), liberadas: sim,
   funcoes: z.array(z.string().max(60)).max(60), dias: z.array(z.enum(["0", "1", "2", "3", "4", "5", "6"])).max(7), periodos: z.array(z.enum(["manha", "tarde", "noite"])).max(3),
   meta: z.number().min(0).max(100000), reserva: z.string().regex(/^\d{1,2}$/), ocultar: sim, comprovante: sim,
   localizacao: z.enum(["uso", "nunca"]), fotoLojas: sim, perto: sim, lembrete: sim, pagamentos: sim, comunidade: sim, antes: z.enum(["1", "3", "12"]),
 };
-const daEmpresa = { vagas: sim, chegadas: sim, horas: sim, faturas: sim };
+const daEmpresa = { guia, vagas: sim, chegadas: sim, horas: sim, faturas: sim };
 /** `nome`: aparece no menu e no Registro. Os quatro avisos são os grupos do sino do painel. */
 const daEquipe = { nome: texto(60).min(1, "Escreva o seu nome."), ocultar: sim, dinheiro: sim, cadastros: sim, atendimento: sim, operacao: sim };
 /** Valem só neste aparelho: ficam na sessão. */
