@@ -13,6 +13,8 @@
     "env:criar": "node scripts/criar-env.js",
     "migrate": "node scripts/migrate.js",
     "migrate:undo": "node scripts/migrate.js down",
+    "demo:semear": "node scripts/demonstracao/semear.js",
+    "demo:apagar": "node scripts/demonstracao/apagar.js",
     "equipe:criar": "node scripts/criar-equipe.js",
     "equipe:dono": "node scripts/definir-dono.js",
     "emails": "node scripts/previa-emails.js",
