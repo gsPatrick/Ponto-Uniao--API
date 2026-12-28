@@ -732,7 +732,11 @@ Os modelos de e-mail: `{ itens: [{ modelo, nome, grupo, exemplos: [{ numero, qua
 ## Arquivos
 
 ### GET /armazenamento
-`{ onde: "cloudflare" | "servidor", quantos, bytes, guardados }`. `guardados`: documentos de quem já saiu, com dia para apagar. Nunca traz conta, bucket nem chave.
+```json
+{ "onde": "cloudflare", "quantos": 1240, "bytes": 1310000000, "maior": 9800000, "guardados": 3, "trocados": 12, "apagando": 0,
+  "tipos": [{ "id": "documentos", "quantos": 640, "bytes": 800000000 }], "meses": [{ "mes": "2026-12", "quantos": 210, "bytes": 240000000 }] }
+```
+`onde`: `cloudflare` ou `servidor`. `guardados`: documentos de quem já saiu, com dia para apagar. `trocados`: versões antigas, que ainda ocupam espaço. `apagando`: já saíram do banco e esperam a limpeza. `tipos`, do maior para o menor: `documentos`, `contratos`, `fotos`, `anexos`, `comprovantes`, `comunidade`, `seguro`. `meses`: os últimos 6, com o que entrou e ainda está guardado. Nunca traz conta, bucket nem chave.
 
 ### POST /armazenamento/teste
 Guarda, abre e apaga um arquivo de teste. `{ ok, texto }`: a frase já é a da tela. Fica na auditoria como `armazenamento.testar`.

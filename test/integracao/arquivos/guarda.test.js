@@ -65,6 +65,16 @@ test("armazenamento: só a equipe vê, sem dado da conta, e o teste funciona e f
   const v = (await n.get("/v1/equipe/armazenamento")).corpo; assert.deepEqual([v.onde, v.quantos, v.guardados], ["servidor", 1, 0]); assert.ok(v.bytes > 0);
   const t = (await n.post("/v1/equipe/armazenamento/teste")).corpo; assert.equal(t.ok, true, t.texto); assert.equal(await M.Auditoria.count({ where: { acao: "armazenamento.testar" } }), 1); assert.equal(await M.Arquivo.count(), 1);
 });
+// 27/12/2026: o documento antigo, já trocado por outro, ainda ocupa espaço e não entrava na soma.
+test("espaço: soma o trocado, separa por tipo e por mês, e o mês é o de Brasília", async () => {
+  const a = await novoAutonomo(), { n } = await novaEquipe(), mb = 1e6, novo = (papel, tamanho, situacao = "pronto") => M.Arquivo.create({ contaId: a.conta.id, papel, mime: "image/jpeg", tamanho, situacao });
+  await novo("doc:endereco", 3 * mb); await novo("doc:endereco", 2 * mb, "trocado"); await novo("doc:contrato-social", 4 * mb); await novo("anexo:1", mb); await novo("recarga:1", mb / 2); await novo("comunidade:1", mb / 4); await novo("foto", 10); await novo("selfie", 99 * mb, "esperando");
+  const v = (await n.get("/v1/equipe/armazenamento")).corpo; assert.deepEqual([v.quantos, v.bytes, v.maior, v.trocados], [7, 10.75 * mb + 10, 4 * mb, 1]);
+  assert.deepEqual(v.tipos.map((t) => [t.id, t.quantos, t.bytes]), [["documentos", 2, 5 * mb], ["contratos", 1, 4 * mb], ["anexos", 1, mb], ["comprovantes", 1, mb / 2], ["comunidade", 1, mb / 4], ["fotos", 1, 10]]);
+  assert.equal(v.meses.length, 6); assert.deepEqual([v.meses.at(-1).quantos, v.meses.at(-1).bytes, v.meses[0].bytes], [7, v.bytes, 0]);
+  const [ano, mes] = v.meses.at(-1).mes.split("-").map(Number), virada = new Date(Date.UTC(ano, mes - 1, 1, 2, 30)); // 23h30 do último dia do mês anterior, em Brasília
+  await M.sequelize.query("UPDATE arquivos SET criado_em = :virada WHERE papel = 'anexo:1'", { replacements: { virada } }); const w = (await n.get("/v1/equipe/armazenamento")).corpo.meses; assert.deepEqual([w.at(-2).bytes, w.at(-1).quantos], [mb, 6]);
+});
 test("foto e anexo não são documento; o que prova quem é a pessoa é", () => {
   assert.deepEqual(["foto", "anexo:1", "logo:1", "comunidade:1"].filter(ehDocumento), []); assert.ok(["frente", "verso", "selfie", "carteira", "doc:x"].every(ehDocumento));
 });
