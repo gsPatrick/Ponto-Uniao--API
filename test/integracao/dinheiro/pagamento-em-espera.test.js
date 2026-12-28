@@ -7,7 +7,7 @@ import { zerarSimulado } from "../../../src/providers/pagamentos/index.js";
 import { guardarSenha } from "../../../src/utils/cripto.js";
 import { adiantar, agora } from "../../../src/utils/relogio.js";
 import { diaEm, mesDe } from "../../../src/utils/tempo.js";
-import { SENHA, descer, limpar, modelos as M, novaEmpresa, novaEquipe, novaMissao, novoAutonomo, novoGestor, somarDias, subir } from "../../apoio/index.js";
+import { comprovar, SENHA, descer, limpar, modelos as M, novaEmpresa, novaEquipe, novaMissao, novoAutonomo, novoGestor, somarDias, subir } from "../../apoio/index.js";
 
 const DIA = 864e5, RECARGAS = "/v1/empresa/saldo/recargas";
 before(subir); after(descer); beforeEach(async () => { await limpar(); zerarSimulado(); });
@@ -59,7 +59,7 @@ test("recargas: todas as situações na resposta do saldo e na base, só do alca
 });
 test("unidade com recarga já paga, mesmo depois do prazo, não é removida", async () => {
   const loja = await novaEmpresa({ unidades: ["Centro", "Vila"], modo: "saldo" }), [, vila] = loja.unidades;
-  const c = (await loja.n.post(RECARGAS, { unit: vila.id, value: 200 })).corpo; await loja.n.put(`${RECARGAS}/${c.id}/informada`);
+  const c = (await loja.n.post(RECARGAS, { unit: vila.id, value: 200 })).corpo; await comprovar(c.id); await loja.n.put(`${RECARGAS}/${c.id}/informada`);
   adiantar(5 * DIA); assert.equal((await loja.n.delete(`/v1/empresa/unidades/${vila.id}`)).corpo.error, "recarga-aberta");
 });
 test("encerramento diz quanto volta e quanto falta pagar", async () => {
@@ -69,7 +69,7 @@ test("encerramento diz quanto volta e quanto falta pagar", async () => {
 test("encerrar espera a recarga já paga; as outras são canceladas, e o dinheiro atrasado não some", async () => {
   const loja = await novaEmpresa({ modo: "saldo" }), [u] = loja.unidades; await loja.conta.update({ senhaHash: await guardarSenha(SENHA) });
   const por = async (value) => (await loja.n.post(RECARGAS, { unit: u.id, value })).corpo, [paga, esquecida] = [await por(200), await por(300)];
-  await loja.n.put(`${RECARGAS}/${paga.id}/informada`);
+  await comprovar(paga.id); await loja.n.put(`${RECARGAS}/${paga.id}/informada`);
   const r = await loja.n.post("/v1/empresa/encerramento", { senha: SENHA, confirmacao: "ENCERRAR" }); assert.equal(r.corpo.situacao, "pedido", JSON.stringify(r.corpo)); assert.deepEqual(r.corpo.pendencias.map((p) => p.id), ["recarga"]);
   const situacao = async (c) => (await M.Cobranca.findByPk(c.id)).situacao; assert.deepEqual([await situacao(paga), await situacao(esquecida)], ["aberta", "cancelada"]);
   await pagar(paga.id); const v = (await loja.n.get("/v1/empresa/encerramento")).corpo; assert.deepEqual([v.pendencias.map((p) => p.id), v.devolver], [["saldo"], 200]);

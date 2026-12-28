@@ -127,12 +127,13 @@ Unidades com saldo abaixo da regra `SALDO_BAIXO` (`minimo`), do menor saldo ao m
 ### GET /dinheiro/recargas
 `?fase=`: `aguardando`, `conferencia`, `confirmada`, `diferente`, `recusada`, `vencida` ou `cancelada`. Ou `encerradas`: tudo o que não espera mais ninguém. Em `conferencia`, a que avisou antes vem primeiro; em `aguardando`, a que vence antes; as outras, da mais nova. `?busca=`: a empresa, por nome, razão social ou CNPJ, com ou sem pontos, sem diferença de acento ou maiúscula; todas as palavras precisam aparecer. No CNPJ, a partir de 3 números. Junto com `limite` e `cursor`; `total` é o do filtro.
 ```json
-{ "itens": [{ "id": "...", "fase": "conferencia", "empresa": { "id": "...", "nome": "Mercado", "cnpj": "...", "situacao": "ativa" }, "unidade": { "id": "...", "nome": "Centro" }, "valor": 200, "recebido": null, "motivo": "", "por": "Sônia", "criadaEm": "...", "venceEm": "...", "informadaEm": "...", "informadaPor": "Sônia", "conferidaEm": null, "codigoPix": "", "comprovante": { "tipo": "application/pdf" }, "modo": "manual" }], "proximo": null, "total": 1, "soma": { "pedido": 200, "chegou": 0, "pagas": 0 }, "empresas": 1, "fases": { "aguardando": 2, "conferencia": 1, "confirmada": 0, "diferente": 0, "recusada": 0, "vencida": 0, "cancelada": 0 } }
+{ "itens": [{ "id": "...", "fase": "conferencia", "empresa": { "id": "...", "nome": "Mercado", "cnpj": "...", "situacao": "ativa" }, "unidade": { "id": "...", "nome": "Centro" }, "valor": 200, "recebido": null, "motivo": "", "por": "Sônia", "criadaEm": "...", "venceEm": "...", "informadaEm": "...", "informadaPor": "Sônia", "pagaEm": null, "conferidaEm": null, "codigoPix": "", "comprovante": { "tipo": "application/pdf" }, "modo": "manual" }], "proximo": null, "total": 1, "soma": { "pedido": 200, "chegou": 0, "pagas": 0 }, "empresas": 1, "fases": { "aguardando": 2, "conferencia": 1, "confirmada": 0, "diferente": 0, "recusada": 0, "vencida": 0, "cancelada": 0 } }
 ```
+`modo`: `manual` espera a equipe; `automatico` a Efí confirma sozinha, e `pagaEm` diz quando.
 `soma` e `empresas` são do filtro inteiro. `fases` conta cada situação dentro da busca, seja qual for a `fase` pedida.
 
 ### GET /dinheiro/recargas.csv
-Os mesmos filtros, em planilha. Vale para todas: até 5.000 linhas, texto que começaria uma fórmula sai como texto, e baixar fica na auditoria.
+Os mesmos filtros, em planilha, com "Como entrou" (manual ou automática) e "Comprovante". Vale para todas: até 5.000 linhas, texto que começaria uma fórmula sai como texto, e baixar fica na auditoria.
 
 ### GET /dinheiro/recargas/:id/comprovante
 O arquivo. Abrir fica registrado.

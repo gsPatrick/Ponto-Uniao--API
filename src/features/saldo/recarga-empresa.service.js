@@ -5,6 +5,7 @@ import { agora } from "../../utils/relogio.js";
 import { abrir, prepararEnvio } from "../arquivos/arquivos.service.js";
 import { destinoNaTela, recargaTela } from "../pagamentos/cobrar.service.js";
 import { faseDe, papelDaRecarga } from "./recarga-fase.js";
+import { pedeComprovante } from "./recarga-regra.js";
 
 const achar = async (gestor, id, opcoes) => {
   const c = await Cobranca.findOne({ where: { id, empresaId: gestor.empresaId, faturaId: null, ...(gestor.unidadeId && { unidadeId: gestor.unidadeId }) }, ...opcoes });
@@ -20,10 +21,11 @@ const comTrava = (gestor, id, fn) => sequelize.transaction(async (transaction) =
 });
 export const verRecarga = async (gestor, id) => recargaTela((await destinoNaTela([await achar(gestor, id)]))[0]);
 /** Também depois de vencer ou de ser recusada: a pessoa pode ter pago tarde, ou achado o comprovante certo. */
-export const informarRecarga = (gestor, id, sim) => comTrava(gestor, id, (c, transaction) => {
+export const informarRecarga = (gestor, id, sim) => comTrava(gestor, id, async (c, transaction) => {
   if (!sim) return faseDe(c) === "conferencia" ? c.update({ informadaEm: null, informadaPor: "" }, { transaction }) : c;
   if (c.modo === "automatico") throw naoPermitido("pix-na-hora", "Este Pix é confirmado na hora. Não precisa avisar.");
   if (faseDe(c) === "conferencia") return c;
+  if (pedeComprovante(c) && !(await Arquivo.count({ where: { papel: papelDaRecarga(c.id), situacao: "pronto" }, transaction }))) throw naoPermitido("falta-comprovante", "Anexe o comprovante do Pix antes de avisar que pagou.", { campo: "comprovante" });
   return c.update({ situacao: "aberta", motivo: "", informadaEm: agora(), informadaPor: gestor.nome }, { transaction });
 });
 export const cancelarRecarga = (gestor, id) => sequelize.transaction(async (transaction) => {

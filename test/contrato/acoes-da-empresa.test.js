@@ -7,7 +7,7 @@ import { guardarSenha } from "../../src/utils/cripto.js";
 import { agora } from "../../src/utils/relogio.js";
 import { diaEm, somarDias } from "../../src/utils/tempo.js";
 import { doFront } from "../apoio/front.js";
-import { descer, limpar, modelos as M, novaEmpresa, novaMissao, novoAutonomo, novoGestor, SENHA, subir } from "../apoio/index.js";
+import { comprovar, descer, limpar, modelos as M, novaEmpresa, novaMissao, novoAutonomo, novoGestor, SENHA, subir } from "../apoio/index.js";
 
 const { default: ACOES, fields: CAMPOS } = await doFront("services/live/acoes/empresa.js");
 before(subir); after(descer); beforeEach(limpar);
@@ -65,7 +65,7 @@ test("unidades, gestores, cobrança, dados e modelos: o que a tela salva é o qu
 test("recarga: pedir, avisar, voltar atrás e cancelar; encerrar a empresa e desistir", async () => {
   const e = await novaEmpresa({ modo: "saldo" }), [u] = e.unidades; await e.conta.update({ senhaHash: await guardarSenha(SENHA) }); await lancar({ unidadeId: u.id, por: "", tipo: "recarga", centavos: 100, texto: "Pix", chave: "r1" });
   const r = await fazer(e.n, "chargeTopUp", u.id, 500), ver = async () => (await base(e.n)).company.recargas.find((x) => x.id === r.id); assert.deepEqual([r.valor, r.unit, r.situacao], [500, u.id, "aberta"]);
-  await fazer(e.n, "informTopUp", r.id, true); assert((await ver()).informadaEm); await fazer(e.n, "informTopUp", r.id, false); assert.equal((await ver()).informadaEm, null); await fazer(e.n, "cancelTopUp", r.id); assert.equal((await ver())?.situacao ?? "cancelada", "cancelada");
+  await comprovar(r.id); await fazer(e.n, "informTopUp", r.id, true); assert((await ver()).informadaEm); await fazer(e.n, "informTopUp", r.id, false); assert.equal((await ver()).informadaEm, null); await fazer(e.n, "cancelTopUp", r.id); assert.equal((await ver())?.situacao ?? "cancelada", "cancelada");
   const falta = await chamar(e.n)(...["POST", "/empresa/encerramento", { senha: SENHA, confirmacao: "ENCERRAR" }]); assert.equal(typeof falta.situacao, "string"); assert(Array.isArray(falta.pendencias)); assert((await base(e.n)).settings.encerramentoPedidoEm);
   await fazer(e.n, "giveUpClose"); assert(!(await base(e.n)).settings.encerramentoPedidoEm);
 });

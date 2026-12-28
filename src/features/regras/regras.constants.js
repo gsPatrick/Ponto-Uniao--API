@@ -94,6 +94,7 @@ export const CATALOGO = {
   FATURA_LIBERADA_DIAS: r("dinheiro", "Folga depois de liberar", "Quando a equipe libera uma empresa com fatura vencida, por quantos dias ela publica antes de um novo bloqueio.", "dias", "fatura", EMPRESA, true),
   RECARGAS_PRONTAS: r("dinheiro", "Valores prontos de recarga", "Os valores que a tela sugere na recarga. A empresa também pode escrever outro.", "R$", "agora", EMPRESA, true),
   RECARGA_NA_TELA_DIAS: r("dinheiro", "Recarga antiga na tela", "Por quantos dias uma recarga resolvida ou vencida continua na lista da empresa.", "dias", "agora", EMPRESA, true),
+  RECARGA_COMPROVANTE: r("dinheiro", "Comprovante obrigatório na recarga", "Sim: a empresa só avisa que pagou depois de anexar o comprovante do Pix. Não: anexar é opcional. A recarga que cai sozinha pela Efí nunca pede.", "sim ou não", "recarga", EMPRESA),
   LIMITE_AVISO_PCT: r("dinheiro", "Aviso do limite do mês", "Com quantos por cento do limite de gastos do mês a empresa recebe o aviso.", "%", "agora", EMPRESA, true),
   MADRUGADA_DE_H: r("publicar", "Noite começa", "A partir desta hora a tela sugere o adicional da noite.", "h", "agora", EMPRESA, true),
   MADRUGADA_ATE_H: r("publicar", "Noite termina", "Missão que começa antes desta hora também recebe a sugestão da noite.", "h", "agora", EMPRESA, true),

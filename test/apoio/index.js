@@ -175,4 +175,9 @@ export async function novaMissao({ empresa, unidade, emHoras = 24, horas = 4, va
   for (const [conta, situacao, campos] of pessoas) await M.Participacao.create({ missaoId: m.id, contaId: conta.id, situacao, ...campos });
   return m;
 }
+/** O comprovante que a empresa anexa antes de dizer que pagou a recarga. */
+export async function comprovar(id) {
+  const { pedidaPor } = await M.Cobranca.findByPk(id), { contaId } = await M.Gestor.findByPk(pedidaPor);
+  return M.Arquivo.create({ contaId, papel: `recarga:${id}`, mime: "application/pdf", tamanho: 1, situacao: "pronto" });
+}
 export { M as modelos, somarDias };

@@ -7,19 +7,19 @@ import { adicionarSaldo } from "../../src/features/saldo/saldo-equipe.service.js
 import { zerarSimulado } from "../../src/providers/pagamentos/index.js";
 import { guardarSenha } from "../../src/utils/cripto.js";
 import { adiantar, agora } from "../../src/utils/relogio.js";
-import { SENHA, descer, limpar, modelos as M, novaEmpresa, novaEquipe, novaMissao, novoAutonomo, subir } from "../apoio/index.js";
+import { comprovar, SENHA, descer, limpar, modelos as M, novaEmpresa, novaEquipe, novaMissao, novoAutonomo, subir } from "../apoio/index.js";
 
 before(subir); after(descer); beforeEach(async () => { await limpar(); zerarSimulado(); });
 const DIA = 864e5, R = "/v1/empresa/saldo/recargas";
 
 // 25/12/2026: a recarga informada vencia sozinha três dias depois do prazo, como um boleto esquecido. Causa: a conferência só olhava a data.
 test("a recarga que a empresa disse ter pago não vence enquanto a equipe não confere", async () => {
-  const loja = await novaEmpresa(), { id } = (await loja.n.post(R, { unit: loja.unidades[0].id, value: 200 })).corpo; await loja.n.put(`${R}/${id}/informada`);
+  const loja = await novaEmpresa(), { id } = (await loja.n.post(R, { unit: loja.unidades[0].id, value: 200 })).corpo; await comprovar(id); await loja.n.put(`${R}/${id}/informada`);
   adiantar(30 * DIA); await conferirPendentes(); assert.equal((await M.Cobranca.findByPk(id)).situacao, "aberta"); assert.equal((await loja.n.get(`${R}/${id}`)).corpo.fase, "conferencia");
 });
 // 25/12/2026: pedir para encerrar cancelava a recarga já paga, e a empresa sumia com dinheiro dela no caminho. Causa: o cancelamento pegava todas as abertas.
 test("encerrar a empresa espera a recarga já paga, por mais tempo que ela demore", async () => {
-  const loja = await novaEmpresa(); await loja.conta.update({ senhaHash: await guardarSenha(SENHA) }); const { id } = (await loja.n.post(R, { unit: loja.unidades[0].id, value: 200 })).corpo; await loja.n.put(`${R}/${id}/informada`); adiantar(8 * DIA);
+  const loja = await novaEmpresa(); await loja.conta.update({ senhaHash: await guardarSenha(SENHA) }); const { id } = (await loja.n.post(R, { unit: loja.unidades[0].id, value: 200 })).corpo; await comprovar(id); await loja.n.put(`${R}/${id}/informada`); adiantar(8 * DIA);
   const r = await loja.n.post("/v1/empresa/encerramento", { senha: SENHA, confirmacao: "ENCERRAR" }); assert.equal(r.corpo.situacao, "pedido", JSON.stringify(r.corpo)); assert.deepEqual(r.corpo.pendencias.map((p) => p.id), ["recarga"]); assert.equal((await M.Cobranca.findByPk(id)).situacao, "aberta");
 });
 // 25/12/2026: a fatura cobrava 10% também de missão publicada antes de a taxa existir. Causa: a conta usava a taxa de hoje, e não a da missão.

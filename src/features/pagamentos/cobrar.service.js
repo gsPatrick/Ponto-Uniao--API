@@ -14,7 +14,7 @@ import { agora, daqui } from "../../utils/relogio.js";
 import { diaEm, instante, somarDias } from "../../utils/tempo.js";
 import { regrasAgora } from "../regras/regras.service.js";
 import { faseDe, papelDaRecarga } from "../saldo/recarga-fase.js";
-import { regraDaRecarga } from "../saldo/recarga-regra.js";
+import { pedeComprovante, regraDaRecarga } from "../saldo/recarga-regra.js";
 
 /** Sem código: a empresa paga na chave do Ponto União, avisa, e a equipe confere. `pix` nulo: ela combina com a equipe. */
 const semBanco = (c) => provedorDe(c).esperaEquipe;
@@ -108,7 +108,7 @@ export function recargaTela(c) {
   const fase = faseDe(c);
   return {
     ...cobrancaTela(c), fase, motivo: c.motivo ?? "", recebido: c.recebidoCentavos ? reais(c.recebidoCentavos) : null, conferidaEm: c.conferidaEm ?? null,
-    minimo: c.minimoCentavos ? reais(c.minimoCentavos) : null, pix: ["aguardando", "conferencia", "vencida", "recusada"].includes(fase) ? c.receber ?? null : null,
+    automatica: c.modo === "automatico", pedeComprovante: pedeComprovante(c), minimo: c.minimoCentavos ? reais(c.minimoCentavos) : null, pix: ["aguardando", "conferencia", "vencida", "recusada"].includes(fase) ? c.receber ?? null : null,
   };
 }
 /** A que depende de um banco e ainda está sem código não aparece: não há o que pagar. */

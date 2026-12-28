@@ -30,10 +30,12 @@ A empresa desativada lê tudo e paga o que deve (`cobranca` e `informada`). Cont
 | `POST /saldo/recargas` | `{ "unit": "id", "value": 200 }`, sem centavos. Mínimo, máximo e validade vêm das regras |
 | `GET`, `DELETE /saldo/recargas/:id` | Ver uma recarga; cancelar a que ninguém informou como paga |
 | `PUT`, `DELETE /saldo/recargas/:id/informada` | "Já paguei", também depois do prazo ou de uma recusa; e desfazer |
-| `POST`, `GET /saldo/recargas/:id/comprovante` | Enviar e abrir o comprovante, opcional |
+| `POST`, `GET /saldo/recargas/:id/comprovante` | Enviar e abrir o comprovante. Na recarga manual vem antes do "Já paguei", pela regra `RECARGA_COMPROVANTE` |
 | `GET /estornos?origem=&unidade=&motivo=` · `GET /estornos.csv` | O que voltou (`saldo`) ou não foi cobrado (`fatura`), por motivo |
 
 **A recarga é manual.** O saldo só sobe quando a equipe confirma, e entra o valor que chegou. `recargas`, em `GET /saldo` e na base, traz as abertas e as dos últimos 30 dias, com `fase`: `aguardando`, `conferencia`, `confirmada`, `diferente`, `recusada` (com `motivo`), `vencida` ou `cancelada`. Em `conferencia` ela não vence.
+
+**Comprovante.** Com `RECARGA_COMPROVANTE` ligada (o padrão), `PUT /informada` sem arquivo responde 422 `falta-comprovante`. Vale a versão da regra de quando a recarga foi pedida. Cada recarga traz `automatica` (a Efí confirma sozinha, sem comprovante) e `pedeComprovante`.
 
 **Regra gravada.** Cada recarga guarda `regra_versao`, o mínimo, a validade e os dados para pagar (`pix`) do momento do pedido. Sem dados cadastrados, `pix` é nulo e a empresa combina o pagamento com o Ponto União.
 

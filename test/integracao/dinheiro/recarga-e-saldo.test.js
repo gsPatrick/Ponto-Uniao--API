@@ -14,7 +14,7 @@ import { devolverSobras } from "../../../src/features/tarefas/fim-da-missao.serv
 import { zerarSimulado } from "../../../src/providers/pagamentos/index.js";
 import { adiantar } from "../../../src/utils/relogio.js";
 import { comTaxa, taxaDe } from "../../../src/utils/taxa.js";
-import { descer, limpar, modelos as M, novaEmpresa, novaEquipe, novaMissao, novoAutonomo, novoGestor, SENHA, subir, trocarRegras } from "../../apoio/index.js";
+import { comprovar, descer, limpar, modelos as M, novaEmpresa, novaEquipe, novaMissao, novoAutonomo, novoGestor, SENHA, subir, trocarRegras } from "../../apoio/index.js";
 
 before(subir); after(descer); beforeEach(async () => { await limpar(); zerarSimulado(); });
 const DIA = 864e5, R = "/v1/empresa/saldo/recargas";
@@ -25,7 +25,7 @@ const fase = async (loja, id) => (await loja.n.get(`${R}/${id}`)).corpo.fase;
 test("recarga: pede, diz que pagou, a equipe confirma, e confirmar duas vezes ou junto não dobra", async () => {
   const loja = await novaEmpresa(), u = loja.unidades[0], eq = await novaEquipe(), r = await pedir(loja);
   assert.deepEqual([r.fase, r.valor, r.recebido, r.motivo, r.comprovante, r.minimo], ["aguardando", 200, null, "", false, 50]); assert.equal("pix" in r, true);
-  assert.equal((await loja.n.put(`${R}/${r.id}/informada`)).corpo.fase, "conferencia"); assert.equal(await saldoDe(u.id), 0, "dizer que pagou não põe saldo");
+  await comprovar(r.id); assert.equal((await loja.n.put(`${R}/${r.id}/informada`)).corpo.fase, "conferencia"); assert.equal(await saldoDe(u.id), 0, "dizer que pagou não põe saldo");
   assert.equal((await loja.n.delete(`${R}/${r.id}`)).corpo.error, "em-conferencia");
   const fila = await listarRecargas({ fase: "conferencia" }); assert.deepEqual([fila.total, fila.itens[0].id, fila.itens[0].empresa.nome], [1, r.id, loja.empresa.nome]);
   await Promise.all([1, 2, 3].map(() => confirmarRecarga(eq.conta, r.id, {}, "::1"))); assert.equal((await confirmarRecarga(eq.conta, r.id, {}, "::1")).fase, "confirmada");
@@ -36,7 +36,7 @@ test("recarga: pede, diz que pagou, a equipe confirma, e confirmar duas vezes ou
 });
 test("recarga recusada diz o motivo, pode ser informada de novo, e outro valor entra como chegou", async () => {
   const loja = await novaEmpresa(), u = loja.unidades[0], eq = await novaEquipe(), r = await pedir(loja, 500);
-  await loja.n.put(`${R}/${r.id}/informada`); await recusarRecarga(eq.conta, r.id, { motivo: "O Pix não apareceu na conta." }, "::1"); await recusarRecarga(eq.conta, r.id, { motivo: "outro" }, "::1");
+  await comprovar(r.id); await loja.n.put(`${R}/${r.id}/informada`); await recusarRecarga(eq.conta, r.id, { motivo: "O Pix não apareceu na conta." }, "::1"); await recusarRecarga(eq.conta, r.id, { motivo: "outro" }, "::1");
   let v = (await loja.n.get(`${R}/${r.id}`)).corpo; assert.deepEqual([v.fase, v.motivo], ["recusada", "O Pix não apareceu na conta."]); assert.equal(await saldoDe(u.id), 0);
   v = (await loja.n.put(`${R}/${r.id}/informada`)).corpo; assert.deepEqual([v.fase, v.motivo], ["conferencia", ""]);
   await confirmarRecarga(eq.conta, r.id, { recebido: 480.5, nota: "veio menos" }, "::1"); v = (await loja.n.get(`${R}/${r.id}`)).corpo;
@@ -44,10 +44,10 @@ test("recarga recusada diz o motivo, pode ser informada de novo, e outro valor e
 });
 test("recarga vence sozinha, menos a que já foi paga; cancelar é só da que ninguém pagou", async () => {
   const loja = await novaEmpresa(), eq = await novaEquipe(), [a, b, c] = [await pedir(loja, 200), await pedir(loja, 300), await pedir(loja, 400)];
-  await loja.n.put(`${R}/${b.id}/informada`); assert.equal((await loja.n.delete(`${R}/${c.id}`)).corpo.fase, "cancelada"); assert.equal((await loja.n.put(`${R}/${c.id}/informada`)).corpo.error, "recarga-cancelada"); await assert.rejects(recusarRecarga(eq.conta, c.id, { motivo: "x" }), { code: "recarga-cancelada" });
+  await comprovar(b.id); await loja.n.put(`${R}/${b.id}/informada`); assert.equal((await loja.n.delete(`${R}/${c.id}`)).corpo.fase, "cancelada"); assert.equal((await loja.n.put(`${R}/${c.id}/informada`)).corpo.error, "recarga-cancelada"); await assert.rejects(recusarRecarga(eq.conta, c.id, { motivo: "x" }), { code: "recarga-cancelada" });
   adiantar(10 * DIA); await conferirPendentes(); assert.deepEqual([await fase(loja, a.id), await fase(loja, b.id)], ["vencida", "conferencia"]);
   for (const f of ["vencida", "conferencia", "cancelada"]) assert.equal((await listarRecargas({ fase: f })).total, 1, f);
-  assert.equal((await loja.n.put(`${R}/${a.id}/informada`)).corpo.fase, "conferencia", "pagou tarde"); await confirmarRecarga(eq.conta, a.id); assert.equal(await saldoDe(loja.unidades[0].id), 20000);
+  await comprovar(a.id); assert.equal((await loja.n.put(`${R}/${a.id}/informada`)).corpo.fase, "conferencia", "pagou tarde"); await confirmarRecarga(eq.conta, a.id); assert.equal(await saldoDe(loja.unidades[0].id), 20000);
 });
 test("comprovante: só da própria empresa, troca o anterior, e a equipe abre com registro", async () => {
   const loja = await novaEmpresa({ unidades: ["Centro", "Vila"] }), outra = await novaEmpresa(), eq = await novaEquipe(), r = await pedir(loja), url = `${R}/${r.id}/comprovante`;
@@ -107,4 +107,14 @@ test("saldo ou fatura: a missão nascida com fatura ainda é cobrada depois que 
   for (const m of ms) { await M.Participacao.create({ missaoId: m.id, contaId: a.conta.id, situacao: "presente", regraVersao: m.regraVersao }); await comMissao(m.id, (z, t) => fechar(z, acharPessoa(z, a.conta.id), 240, { por: loja.conta.id, acao: "horas" }, t)); }
   adiantar(40 * DIA); await fecharFaturas(); const [f, ...mais] = await M.Fatura.findAll({ include: "itens" }); assert.equal(mais.length, 0); assert.deepEqual(f.itens.map((i) => i.missaoId), [ms[0].id]);
   assert.equal(f.totalCentavos, comTaxa(f.itens[0].centavos, 10));
+});
+// 28/12/2026: a empresa avisava que pagou sem mandar o comprovante, e a equipe não tinha o que olhar.
+test("sem comprovante não dá para avisar que pagou; a regra desligada vale só para pedido novo", async () => {
+  const loja = await novaEmpresa(), r = await pedir(loja), url = `${R}/${r.id}/informada`; assert.deepEqual([r.pedeComprovante, r.automatica], [true, false]);
+  const nao = await loja.n.put(url); assert.deepEqual([nao.status, nao.corpo.error], [422, "falta-comprovante"]); assert.equal(await fase(loja, r.id), "aguardando");
+  await M.Arquivo.create({ contaId: loja.conta.id, papel: `recarga:${r.id}`, mime: "", situacao: "esperando" }); assert.equal((await loja.n.put(url)).status, 422, "envio que não terminou não conta");
+  await trocarRegras({ RECARGA_COMPROVANTE: false }); assert.equal((await loja.n.put(url)).status, 422, "o pedido antigo segue a regra dele");
+  const livre = await pedir(loja, 300); assert.equal(livre.pedeComprovante, false); assert.equal((await loja.n.put(`${R}/${livre.id}/informada`)).corpo.fase, "conferencia");
+  await comprovar(r.id); assert.equal((await loja.n.put(url)).corpo.fase, "conferencia"); await trocarRegras({ RECARGA_COMPROVANTE: true });
+  const { itens } = await listarRecargas({ fase: "conferencia" }); assert.deepEqual(Object.fromEntries(itens.map((x) => [x.id, [x.modo, !!x.comprovante]])), { [r.id]: ["manual", true], [livre.id]: ["manual", false] });
 });

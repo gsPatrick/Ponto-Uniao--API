@@ -23,7 +23,7 @@ const saldo = async () => (await partesDoSaldo(u.id)); const recebida = () => M.
 const avisosDeRecarga = () => M.Evento.count({ where: { empresaId: l.empresa.id } });
 
 test("a recarga nasce na conta do gateway, com o código, sem mandar para a chave do manual", async () => {
-  const r = await pedir(); assert(r.status < 300, JSON.stringify(r.corpo)); assert.match(r.corpo.codigo, /^00020101FALSO/); assert.equal(r.corpo.pix, null); assert.equal(r.corpo.fase, "aguardando");
+  const r = await pedir(); assert(r.status < 300, JSON.stringify(r.corpo)); assert.match(r.corpo.codigo, /^00020101FALSO/); assert.equal(r.corpo.pix, null); assert.equal(r.corpo.fase, "aguardando"); assert.deepEqual([r.corpo.automatica, r.corpo.pedeComprovante], [true, false]);
   const c = await M.Cobranca.findByPk(r.corpo.id); assert.deepEqual([c.modo, c.provedor, c.credencialId, c.situacao], ["automatico", "efi", credencial.id, "aberta"]); assert.equal(f.cobs.get(txidDe(c.idExterno)).valor.original, "500.00");
   assert.equal((await pedida()).id, c.id, "voltar à folha é o mesmo pedido"); assert.equal(f.cobs.size, 1); assert.deepEqual(await saldo(), { manual: 0, automatico: 0 });
   assert.equal((await l.n.put(`/v1/empresa/saldo/recargas/${c.id}/informada`, {})).status >= 400, true);

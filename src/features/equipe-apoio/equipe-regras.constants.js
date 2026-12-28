@@ -25,7 +25,7 @@ export const LIMITES = {
   // Menos de 6 meses de registro de acesso é contra a lei (Marco Civil da Internet, artigo 15): o piso não sai daqui.
   FATURA_PIX_H: { min: 1, max: 168, passo: 1 }, BOLETO_DIAS: { min: 1, max: 30, passo: 1 }, PAGAMENTO_INFORMADO_DIAS: { min: 1, max: 30, passo: 1 },
   FATURA_AVISA_DIAS: { min: 0, max: 15, passo: 1 }, FATURA_LIBERADA_DIAS: { min: 1, max: 60, passo: 1 },
-  RECARGAS_PRONTAS: { lista: true, crescente: true, itens: 6, min: 1, max: 10000000, passo: 1 }, RECARGA_NA_TELA_DIAS: { min: 1, max: 365, passo: 1 }, NOTA_NO_INICIO_DIAS: { min: 0, max: 60, passo: 1 },
+  RECARGAS_PRONTAS: { lista: true, crescente: true, itens: 6, min: 1, max: 10000000, passo: 1 }, RECARGA_NA_TELA_DIAS: { min: 1, max: 365, passo: 1 }, RECARGA_COMPROVANTE: { opcoes: [true, false] }, NOTA_NO_INICIO_DIAS: { min: 0, max: 60, passo: 1 },
   LIMITE_AVISO_PCT: { min: 1, max: 100, passo: 1 }, MADRUGADA_DE_H: { min: 12, max: 23, passo: 1 }, MADRUGADA_ATE_H: { min: 0, max: 11, passo: 1 },
   ADICIONAL_NOITE_PCT: { min: 0, max: 200, passo: 1 }, ADICIONAL_DOMINGO_PCT: { min: 0, max: 200, passo: 1 }, ADICIONAL_FACULTATIVO_PCT: { min: 0, max: 200, passo: 1 },
   ADICIONAL_FERIADO_PCT: { min: 0, max: 200, passo: 1 }, VAGA_VAZIA_H: { min: 1, max: 168, passo: 1 },
