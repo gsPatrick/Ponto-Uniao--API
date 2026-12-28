@@ -127,7 +127,7 @@ Unidades com saldo abaixo da regra `SALDO_BAIXO` (`minimo`), do menor saldo ao m
 ### GET /dinheiro/recargas
 `?fase=`: `aguardando`, `conferencia`, `confirmada`, `diferente`, `recusada`, `vencida` ou `cancelada`. Ou `encerradas`: tudo o que não espera mais ninguém. Em `conferencia`, a que avisou antes vem primeiro; em `aguardando`, a que vence antes; as outras, da mais nova. `?busca=`: a empresa, por nome, razão social ou CNPJ, com ou sem pontos, sem diferença de acento ou maiúscula; todas as palavras precisam aparecer. No CNPJ, a partir de 3 números. Junto com `limite` e `cursor`; `total` é o do filtro.
 ```json
-{ "itens": [{ "id": "...", "fase": "conferencia", "empresa": { "id": "...", "nome": "Mercado", "cnpj": "..." }, "unidade": { "id": "...", "nome": "Centro" }, "valor": 200, "recebido": null, "motivo": "", "por": "Sônia", "criadaEm": "...", "venceEm": "...", "informadaEm": "...", "informadaPor": "Sônia", "conferidaEm": null, "comprovante": { "tipo": "application/pdf" }, "modo": "manual" }], "proximo": null, "total": 1, "soma": { "pedido": 200, "chegou": 0, "pagas": 0 }, "empresas": 1, "fases": { "aguardando": 2, "conferencia": 1, "confirmada": 0, "diferente": 0, "recusada": 0, "vencida": 0, "cancelada": 0 } }
+{ "itens": [{ "id": "...", "fase": "conferencia", "empresa": { "id": "...", "nome": "Mercado", "cnpj": "..." }, "unidade": { "id": "...", "nome": "Centro" }, "valor": 200, "recebido": null, "motivo": "", "por": "Sônia", "criadaEm": "...", "venceEm": "...", "informadaEm": "...", "informadaPor": "Sônia", "conferidaEm": null, "codigoPix": "", "comprovante": { "tipo": "application/pdf" }, "modo": "manual" }], "proximo": null, "total": 1, "soma": { "pedido": 200, "chegou": 0, "pagas": 0 }, "empresas": 1, "fases": { "aguardando": 2, "conferencia": 1, "confirmada": 0, "diferente": 0, "recusada": 0, "vencida": 0, "cancelada": 0 } }
 ```
 `soma` e `empresas` são do filtro inteiro. `fases` conta cada situação dentro da busca, seja qual for a `fase` pedida.
 
@@ -140,10 +140,12 @@ O arquivo. Abrir fica registrado.
 ### POST /dinheiro/recargas/:id/confirmar
 Sem `recebido`, chegou o valor pedido. O saldo recebe o que chegou.
 ```json
-{ "recebido": 180, "nota": "Chegou com valor menor" }
-{ "id": "...", "fase": "diferente", "valor": 200, "recebido": 180, "motivo": "", "conferidaEm": "..." }
+{ "recebido": 180, "codigoPix": "E1234567820261224123012345678901", "nota": "Chegou com valor menor" }
+{ "id": "...", "fase": "diferente", "valor": 200, "recebido": 180, "motivo": "", "codigoPix": "E1234567820261224123012345678901", "conferidaEm": "..." }
 ```
-409 `ja-conferida` (com outro valor), `nao-chegou` (no automático, a Efí ainda não recebeu). Vale também para a recusada, a vencida e a cancelada: se o dinheiro apareceu, ele é da empresa.
+`codigoPix`: o código do Pix no extrato (E e mais 31 letras ou números). Sem ele, a recarga entra e fica marcada sem código. 400 se não for um código, ou se a data dele estiver no futuro. Corrigir a recarga inteira em Saldos libera o código.
+
+409 `pix-repetido` (o Pix já entrou em outra recarga, que vem em `recarga`), `ja-conferida` (com outro valor ou outro código), `nao-chegou` (no automático, a Efí ainda não recebeu). Vale também para a recusada, a vencida e a cancelada: se o dinheiro apareceu, ele é da empresa.
 
 ### POST /dinheiro/recargas/:id/recusar
 `{ "motivo": "Não achamos o Pix no extrato." }`, 10 letras ou mais; a empresa lê. Responde a recarga. 409 `ja-conferida`, `recarga-cancelada`.

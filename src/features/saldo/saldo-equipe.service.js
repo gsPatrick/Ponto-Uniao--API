@@ -1,6 +1,6 @@
 /** O saldo que a equipe põe direto na conta da empresa, sem pedido dela, e a correção. O livro nunca muda: corrigir é outro lançamento. */
 import { Op } from "sequelize";
-import { Auditoria, Empresa, Movimento, Unidade, sequelize } from "../../models/index.js";
+import { Auditoria, Cobranca, Empresa, Movimento, Unidade, sequelize } from "../../models/index.js";
 import { conflito, naoExiste, naoPermitido } from "../../utils/app-error.js";
 import { paraCentavos, reais } from "../../utils/horas.js";
 import { emReais } from "../../utils/moeda.js";
@@ -57,6 +57,8 @@ export async function corrigirSaldo(equipe, movimentoId, { valor, motivo, nota =
     await lancar({ unidadeId: alvo.unidadeId, tipo: "ajuste", centavos: -centavos, por: QUEM, texto: "Correção de saldo", detalhe: motivo, chave, podeFaltar: true, modo: alvo.modo }, transaction);
     const m = await Movimento.findOne({ where: { chave }, transaction });
     await Auditoria.create({ contaId: equipe.id, acao: "saldo.corrigir", alvo: m.id, detalhe: { empresa: empresa.id, unidade: alvo.unidadeId, de: alvo.id, centavos, motivo, nota, ...(sobra < 0 && { devendo: -sobra }) }, ip, em: agora() }, { transaction });
+    // Tudo tirado: a recarga foi confirmada por engano, e o Pix dela pode ser o de outra. O código volta a valer.
+    if (tirado + centavos === alvo.centavos && alvo.chave?.startsWith("recarga:")) await Cobranca.update({ codigoPix: null }, { where: { id: alvo.chave.slice(8) }, transaction });
     await avisarEmpresa(empresa, alvo.unidadeId, "saldo-corrigido", `saldo-equipe:${m.id}`, transaction);
     return resposta(m, transaction);
   });

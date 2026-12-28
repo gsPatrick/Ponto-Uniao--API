@@ -19,8 +19,8 @@ const FASE = { aguardando: "Esperando pagamento", conferencia: "Para conferir", 
 export async function recargasCsv(equipe, q, ip) {
   const { itens, total } = await listarRecargas({ ...q, ...TUDO });
   await registrar(equipe, "recarga", q, itens.length, total, ip);
-  return planilha(["Empresa", "CNPJ", "Unidade", "Valor pedido", "Valor recebido", "Situação", "Pedida em", "Pedida por", "Avisou que pagou em", "Conferida em", "Motivo"],
-    itens.map((r) => [r.empresa.nome, r.empresa.cnpj, r.unidade.nome, valor(r.valor), r.recebido === null ? "" : valor(r.recebido), FASE[r.fase], dia(r.criadaEm), r.por, dia(r.informadaEm), dia(r.conferidaEm), r.motivo]));
+  return planilha(["Empresa", "CNPJ", "Unidade", "Valor pedido", "Valor recebido", "Situação", "Pedida em", "Pedida por", "Avisou que pagou em", "Conferida em", "Código do Pix", "Motivo"],
+    itens.map((r) => [r.empresa.nome, r.empresa.cnpj, r.unidade.nome, valor(r.valor), r.recebido === null ? "" : valor(r.recebido), FASE[r.fase], dia(r.criadaEm), r.por, dia(r.informadaEm), dia(r.conferidaEm), r.codigoPix, r.motivo]));
 }
 export async function saldosCsv(equipe, q, ip) {
   const { linhas, soma } = await linhasDeSaldo({ ...q, ...TUDO });

@@ -5,6 +5,7 @@ import { FILAS_DE_PIX } from "../pagamentos/pix-filas.js";
 import { FASES } from "../saldo/recarga-fase.js";
 import { NA_SITUACAO, ORDENS } from "../saldo/saldo-filtros.js";
 import { partes } from "../../utils/paginar.js";
+import { limparCodigoDoPix, quandoFoiOPix } from "../../utils/codigo-do-pix.js";
 import { agora } from "../../utils/relogio.js";
 import { diaEm } from "../../utils/tempo.js";
 
@@ -36,7 +37,9 @@ export const recargas = { query: z.object({ ...filtrosRecarga, ...partes(50) }) 
 export const recargasCsv = { query: z.object(filtrosRecarga) };
 const centavosCertos = valor.refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, "Use no máximo dois números depois da vírgula.");
 /** Sem `recebido`, chegou o valor pedido. */
-export const confirmarRecarga = { ...porId, body: z.strictObject({ recebido: centavosCertos.optional(), nota: texto(200).default("") }) };
+/** Uma hora de folga: o relógio do banco pode estar adiantado. */
+const codigoPix = z.string().max(80).transform(limparCodigoDoPix).refine((v) => { const d = quandoFoiOPix(v); return d && d <= new Date(agora().getTime() + 36e5); }, "Este código não confere. Ele começa com E e tem 32 letras e números.");
+export const confirmarRecarga = { ...porId, body: z.strictObject({ recebido: centavosCertos.optional(), codigoPix: codigoPix.optional(), nota: texto(200).default("") }) };
 export const confirmarFatura = { ...porId, body: z.strictObject({ nota: texto(200).default("") }) };
 export const recusarRecarga = { ...porId, body: z.strictObject({ motivo }) };
 /** `motivo` a empresa lê; `nota` é só da equipe. A chave de repetição é obrigatória: aqui um toque a mais é dinheiro a mais. */
