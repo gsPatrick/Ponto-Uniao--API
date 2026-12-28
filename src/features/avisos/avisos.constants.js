@@ -41,7 +41,7 @@ const DO_CODIGO = {
 };
 export const TIPOS = Object.fromEntries(Object.entries(DO_CODIGO).map(([area, tipos]) => [area, Object.fromEntries(Object.entries(tipos).map(([tipo, t]) => [tipo, { ...t, botao: BOTOES[area][tipo] }]))]));
 export const AREA = { autonomo: "autonomo", gestor: "empresa", equipe: "equipe" };
-export const APLICATIVO = { autonomo: "Ponto União", empresa: "Ponto Empresa", equipe: "Ponto União" };
+export const APLICATIVO = { autonomo: "Ponto União", empresa: "Ponto Empresa", equipe: "Ponto Admin" };
 /** Iguais a services/settings.js do front: valem para o que a pessoa nunca mexeu. */
 export const PADROES = {
   perto: true, lembrete: true, pagamentos: true, comunidade: true, comprovante: true, antes: "3",
