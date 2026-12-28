@@ -82,3 +82,6 @@ As 21 regras `PRAZO_..._H` dizem em quantas horas corridas a equipe quer resolve
 4. No front, `lib/rules.js` e `lib/ruleList.js`.
 
 Versão antiga não tem a regra nova: ela recebe o valor inicial. Por isso o valor inicial não muda depois de publicado; troque pelo painel.
+
+## RECEBER: para onde a empresa paga
+`{ tipo, chave, titular, banco, instrucao }`. `tipo`: `cnpj`, `cpf`, `celular`, `email`, `aleatoria` ou vazio (chave de antes de 28/12/2026). Chave que não combina com o tipo: `chave-invalida`, e nada é salvo.

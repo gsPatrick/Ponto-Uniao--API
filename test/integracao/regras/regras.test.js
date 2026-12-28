@@ -20,7 +20,7 @@ test("versão 1 tem todos os valores iniciais, e o painel recebe cada regra expl
   assert.equal(r.status, 200, JSON.stringify(r.corpo)); assert.equal(r.corpo.versao, 1);
   assert.deepEqual(r.corpo.regras.map((x) => x.regra).toSorted(), Object.keys(REGRAS_PADRAO).toSorted());
   for (const x of r.corpo.regras) { assert.deepEqual(x.valor, REGRAS_PADRAO[x.regra]); assert.ok(x.nome && x.explica && x.unidade && x.quando && (x.opcoes || (x.min !== undefined && x.max !== undefined)), x.regra); }
-  assert.equal(r.corpo.funcoes.length, 15); assert.deepEqual(r.corpo.receber, { chave: "", titular: "", banco: "", instrucao: "" });
+  assert.equal(r.corpo.funcoes.length, 15); assert.deepEqual(r.corpo.receber, { tipo: "", chave: "", titular: "", banco: "", instrucao: "" });
   assert.deepEqual([REGRAS_PADRAO.TAXA_ANTECIPACAO_PCT, REGRAS_PADRAO.REPASSE_DIA_SEMANA, REGRAS_PADRAO.SEGUIDAS_ESCOPO, REGRAS_PADRAO.RECARGA_DIAS], [2, 5, "unidade", 3]);
 });
 test("cada troca fica no histórico: regra, antes, depois, quem, quando, motivo e versão; salvar várias é uma versão só", async () => {
@@ -55,7 +55,7 @@ test("dados para receber: senha de novo, chave escondida no histórico e inteira
   const e = await equipeComSenha(), RECEBER = { chave: "financeiro@pontouniao.com", titular: "Ponto União Ltda" };
   assert.equal((await publicar(e, 1, { RECEBER })).corpo.error, "pede-senha"); assert.equal((await publicar(e, 1, { RECEBER }, { senha: "errada" })).corpo.error, "senha-incorreta"); assert.equal(await RegraVersao.count(), 1);
   const r = await publicar(e, 1, { RECEBER }, { senha: SENHA }); assert.equal(r.status, 201, JSON.stringify(r.corpo)); assert.ok(!JSON.stringify(r.corpo).includes("financeiro@"));
-  const tudo = (await e.n.get(R)).corpo; assert.deepEqual(tudo.receber, { ...RECEBER, banco: "", instrucao: "" });
+  const tudo = (await e.n.get(R)).corpo; assert.deepEqual(tudo.receber, { ...RECEBER, tipo: "", banco: "", instrucao: "" });
   const h = (await e.n.get(`${R}/historico?regra=RECEBER`)).corpo; assert.deepEqual(h.itens[0].mudancas.map((m) => [m.item, m.antes, m.depois]), [["chave", "", "fi•••@pontouniao.com"], ["titular", "", "Ponto União Ltda"]].toSorted((a, b) => h.itens[0].mudancas.findIndex((m) => m.item === a[0]) - h.itens[0].mudancas.findIndex((m) => m.item === b[0])));
   assert.ok(!JSON.stringify((await e.n.get(`${R}/versoes/2`)).corpo).includes("financeiro@")); assert.equal((await regrasAgora()).valores.RECEBER.chave, RECEBER.chave);
   assert.ok(!JSON.stringify(await M.Auditoria.findAll({ where: { acao: "regras.publicar" }, raw: true })).includes("financeiro@"));

@@ -8,6 +8,7 @@ import { pedeCursoSql } from "../../utils/regra-sql.js";
 import { diferencas, ORDEM } from "../../utils/regras-diferencas.js";
 import { agora } from "../../utils/relogio.js";
 import { exigirSenha } from "../conta/seguranca.service.js";
+import { recebeCerto } from "../../utils/pix.js";
 import { faltaParaAtivar, travarGateway } from "../gateway/falta-para-ativar.service.js";
 import { atualizar } from "../conteudo/conteudo-atual.service.js";
 import { conteudoAgora } from "../conteudo/conteudos-ler.service.js";
@@ -42,6 +43,7 @@ async function conferir(antes, novos, transaction) {
   await aindaNaoLiberado(antes, novos, transaction);
   const erro = erroEntreRegras(novos);
   if (erro) throw invalido("dado-invalido", erro.texto, { campo: erro.campo });
+  if (!recebeCerto(novos.RECEBER)) throw invalido("chave-invalida", "Esta chave Pix não combina com o tipo escolhido. Confira e salve de novo.", { campo: "RECEBER" });
   // Missão antiga aponta para a função pelo id: dá para desligar, e não para tirar.
   const some = antes.FUNCOES.find((f) => !novos.FUNCOES.some((x) => x.id === f.id));
   if (some) throw invalido("dado-invalido", "Não dá para tirar uma função que já existe. Desligue: ela some das missões novas.", { campo: "FUNCOES" });

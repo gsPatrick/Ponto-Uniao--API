@@ -170,6 +170,6 @@ export const CATALOGO = {
 };
 for (const [regra, c] of Object.entries(CATALOGO)) c.porFuncao = POR_FUNCAO.includes(regra);
 export const NOME_DE = { FUNCOES: "Funções e valor da hora", RECEBER: "Dados para receber" };
-export const NOME_DO_CAMPO = { chave: "Chave Pix", titular: "Titular", banco: "Banco", instrucao: "Instrução" };
+export const NOME_DO_CAMPO = { tipo: "Tipo da chave", chave: "Chave Pix", titular: "Titular", banco: "Banco", instrucao: "Instrução" };
 // A tela manda até 300 letras, e põe "Voltou ao que era antes. " na frente quando é volta.
 export const MOTIVO_MIN = 3, MOTIVO_MAX = 400;

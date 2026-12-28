@@ -113,7 +113,7 @@ export const REGRAS_PADRAO = Object.freeze({
 /** Todas as que valem agora, por nome. */
 export const regra = { ...REGRAS_PADRAO };
 /** Para onde a empresa manda o dinheiro da recarga. Vazio não bloqueia nada: ela combina o pagamento por fora. */
-export const RECEBER_PADRAO = Object.freeze({ chave: "", titular: "", banco: "", instrucao: "" });
+export const RECEBER_PADRAO = Object.freeze({ tipo: "", chave: "", titular: "", banco: "", instrucao: "" });
 export function aplicarRegras(valores) {
   Object.assign(regra, REGRAS_PADRAO, valores);
   ({

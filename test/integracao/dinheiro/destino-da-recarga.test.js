@@ -21,3 +21,10 @@ test("recarga de empresa encerrada: a lista diz, o saldo não muda, e fica um av
   assert.equal((await eq.n.get("/v1/equipe/dinheiro/recargas")).corpo.itens[0].empresa.situacao, "encerrada"); assert.equal((await eq.n.post(`/v1/equipe/dinheiro/recargas/${id}/confirmar`, {})).status, 200);
   assert.equal(await M.Movimento.count(), 0); const p = (await eq.n.get("/v1/equipe/dinheiro/problemas")).corpo.itens; assert.deepEqual([p.length, p[0].tipo, p[0].detalhe.centavos], [1, "recarga-de-encerrada", 20000]);
 });
+// 28/12/2026: a chave Pix entrava sem tipo, e um número errado passava. A empresa pagaria para outra pessoa.
+test("a chave precisa combinar com o tipo, e a empresa vê o tipo no pedido", async () => {
+  const eq = await novaEquipe(); await eq.conta.update({ senhaHash: await guardarSenha(SENHA) }); const trocar = (RECEBER) => publicarRegras(eq.conta, { valores: { RECEBER }, motivo: "x", senha: SENHA });
+  for (const [tipo, chave] of [["cnpj", "11.222.333/0001-80"], ["cpf", "111.111.111-11"], ["celular", "(51) 3333-4444"], ["email", "sem-arroba"], ["aleatoria", "123"]]) await assert.rejects(trocar({ ...A, tipo, chave }), { code: "chave-invalida" }, tipo);
+  await trocar({ ...A, tipo: "cnpj", chave: "11.222.333/0001-81" }); await assert.rejects(trocar({ chave: "outra@exemplo.com" }), { code: "chave-invalida" }, "só a chave, com o tipo antigo");
+  const loja = await novaEmpresa(), { pix } = (await loja.n.post(R, { unit: loja.unidades[0].id, value: 200 })).corpo; assert.deepEqual([pix.tipo, pix.chave], ["cnpj", "11.222.333/0001-81"]);
+});
