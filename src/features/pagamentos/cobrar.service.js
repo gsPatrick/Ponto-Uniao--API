@@ -119,7 +119,7 @@ export async function recargas(gestor) {
     { situacao: "aberta", informadaEm: { [Op.ne]: null } }, { venceEm: { [Op.gt]: daqui({ dias: -regra.RECARGA_NA_TELA_DIAS }) }, [Op.and]: SEM_CODIGO_PRONTO() },
   ] }, order: [["criadoEm", "DESC"]], limit: 50 });
   await destinoNaTela(lista);
-  const comArquivo = new Set((await Arquivo.findAll({ where: { papel: lista.map((c) => papelDaRecarga(c.id)), situacao: "pronto" }, attributes: ["papel"] })).map((a) => a.papel));
+  const comArquivo = new Set(!lista.length ? [] : (await Arquivo.findAll({ where: { papel: lista.map((c) => papelDaRecarga(c.id)), situacao: "pronto" }, attributes: ["papel"] })).map((a) => a.papel));
   const vistos = new Set();
   const repetida = (c) => { const chave = `${c.unidadeId}:${c.centavos}:${c.pedidaPor}`; return vistos.has(chave) || !vistos.add(chave); };
   return lista.map((c) => ({ c, t: { ...recargaTela(c), comprovante: comArquivo.has(papelDaRecarga(c.id)) } })).filter(({ c, t }) => !["aguardando", "vencida"].includes(t.fase) || !repetida(c)).map(({ t }) => t);

@@ -1,5 +1,5 @@
 /** O bloco da Comunidade no Início. Mesmo formato de communitySummary, em services/community.js do front. */
-import { regrasAgora } from "../regras/regras.service.js";
+import { regrasParaMostrar } from "../regras/regras.service.js";
 import { consultar } from "./consultar.js";
 import { pontosDe, pontosNovos } from "./pontos.service.js";
 import { meuPerfil, situacaoDe } from "./situacao.service.js";
@@ -11,7 +11,7 @@ const vazio = (extra) => ({ ligada: true, pode: "ler", dentro: false, pontos: 0,
 const respostas = async (eu, visto) => (await consultar(`SELECT count(*)::int AS n ${DE} JOIN comunidade_itens pai ON pai.id = i.pai_id
   WHERE pai.conta_id = :eu AND pai.situacao = 'publicada' AND i.conta_id <> :eu AND i.situacao = 'publicada' AND i.publicado_em > :visto AND ${APARECE}`, { eu, visto }))[0].n;
 export async function resumo(conta) {
-  const [{ valores }, s, p] = await Promise.all([regrasAgora(), situacaoDe(conta), meuPerfil(conta.id)]);
+  const [{ valores }, s, p] = await Promise.all([regrasParaMostrar(), situacaoDe(conta), meuPerfil(conta.id)]);
   if (!valores.COMUNIDADE_LIGADA || s.pode === "nada") return vazio({ ligada: false });
   const dentro = !!p && p.situacao !== "fora", recentes = await publicacoesDosOutros(conta.id, RECENTES);
   const pode = p?.situacao === "parado" ? "ler" : s.pode;

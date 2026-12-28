@@ -2,6 +2,8 @@
 const EMAILS = "test/regressao/emails.test.js";
 const LOGIN = "test/seguranca/login-unico.test.js";
 export const PROVAS = [
+  { teste: "test/regressao/vagas-ao-vivo.test.js", nome: "a vaga ocupada chega a quem só olha, com o número pronto e sem dizer quem", arquivo: "src/features/eventos/eventos.service.js", de: "if (\"vaga\" in m) contarVaga(m.missao, m.vaga);", para: "" },
+  { teste: "test/regressao/vagas-ao-vivo.test.js", nome: "missão nova: todas as telas são chamadas, aos poucos, e duas publicações juntas não dobram a conta", arquivo: "src/features/eventos/eventos.service.js", de: "if (m.novas) chamarParaNovas();", para: "if (m.novas) for (const t of autonomos()) mandar(t, 'mudou', {});" },
   { teste: "test/regressao/missao-disputada.test.js", nome: "missão lotada responde na hora, mesmo com a missão travada por outra pessoa", arquivo: "src/features/missoes/reserva.service.js", de: "if (await jaLotou(id, conta.id)) throw LOTADA();", para: "" },
   { teste: "test/regressao/filas.test.js", nome: "com a fila ligada, o pedido só grava o e-mail: quem manda é a fila", arquivo: "src/queues/acordar.js", de: "if (env.teste && !fila.ligada)", para: "if (env.teste)" },
   { teste: "test/regressao/filas.test.js", nome: "o código que alguém espera passa na frente dos avisos que chegaram antes", arquivo: "src/features/emails/emails-fila.service.js", de: "ORDER BY prioridade, proxima_em", para: "ORDER BY proxima_em" },

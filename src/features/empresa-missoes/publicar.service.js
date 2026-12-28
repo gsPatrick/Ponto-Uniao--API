@@ -67,7 +67,7 @@ export async function publicarMissoes(gestor, empresa, dados, ip) {
     })), { transaction });
     if (comSaldo) await lancar({ unidadeId: unidade.id, tipo: "missao", centavos: -pronta.total, por: gestor.nome, texto: `${missoes.length} ${missoes.length === 1 ? "missão publicada" : "missões publicadas"}`, chave: `publicar:${lote}`, modo: parte.modo }, transaction);
     await Auditoria.create({ contaId: gestor.contaId, acao: "missao.publicar", alvo: lote, detalhe: { regra: regra.versao, tipoDoValor: pronta.valor.tipo, valorHora: pronta.valorHoraCentavos, missoes: missoes.length, centavos: pronta.total, taxa: pronta.taxa, pagaAntes: comSaldo }, ip }, { transaction });
-    await mudou({ empresa: empresa.id, unidade: unidade.id, lote }, transaction);
+    await mudou({ empresa: empresa.id, unidade: unidade.id, lote, novas: true }, transaction);
     return { ids: missoes.map((m) => m.id), batch: lote };
   });
 }

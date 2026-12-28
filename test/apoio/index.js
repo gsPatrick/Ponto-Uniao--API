@@ -106,7 +106,13 @@ export function navegador(cabecalhos = {}) {
     const json = /json/.test(res.headers.get("content-type") || "");
     return { status: res.status, corpo: json ? JSON.parse(dados) : dados, cabecalhos: res.headers };
   };
-  return { cookies, get: (c, h) => pedir("GET", c, undefined, h), post: (c, b, h) => pedir("POST", c, b, h), put: (c, b, h) => pedir("PUT", c, b, h), patch: (c, b, h) => pedir("PATCH", c, b, h), delete: (c, b, h) => pedir("DELETE", c, b, h) };
+  /** A tela ao vivo: { eventos: [[nome, dados]], fechar }. */
+  const ouvir = async (caminho) => {
+    const parar = new AbortController(), eventos = [], res = await fetch(`http://127.0.0.1:${servidor.address().port}/api${caminho}`, { headers: { cookie: [...cookies].map(([k, v]) => `${k}=${v}`).join("; "), ...cabecalhos }, signal: parar.signal });
+    let resto = ""; (async () => { try { for await (const p of res.body) { resto += Buffer.from(p); const partes = resto.split("\n\n"); resto = partes.pop(); for (const x of partes) { const e = /event: (.+)/.exec(x)?.[1]; if (e) eventos.push([e, JSON.parse(/data: (.+)/.exec(x)[1])]); } } } catch { /* fechado */ } })();
+    return { eventos, fechar: () => parar.abort() };
+  };
+  return { cookies, ouvir, get: (c, h) => pedir("GET", c, undefined, h), post: (c, b, h) => pedir("POST", c, b, h), put: (c, b, h) => pedir("PUT", c, b, h), patch: (c, b, h) => pedir("PATCH", c, b, h), delete: (c, b, h) => pedir("DELETE", c, b, h) };
 }
 export const codigoPara = (email) => enviados.filter((e) => e.para === email && /código/.test(e.texto)).at(-1)?.texto.match(/\b\d{6}\b/)[0];
 export const SENHA = "senha-de-teste-1";

@@ -14,7 +14,7 @@ import { pontosEscritos, pontosNovos } from "../comunidade/pontos.service.js";
 import { conteudoAtual } from "../conteudo/conteudo-atual.service.js";
 import { missaoEscrita, quando } from "../participacao/missao-textos.service.js";
 import { funcao } from "../../config/funcoes.js";
-import { regrasAgora, regrasDe } from "../regras/regras.service.js";
+import { regrasDe, regrasParaMostrar } from "../regras/regras.service.js";
 import { buscarVagas } from "../missoes/vagas-busca.service.js";
 import { SINO_DIAS } from "./avisos.constants.js";
 import { querNoSino } from "./avisos-regras.service.js";
@@ -67,13 +67,13 @@ async function perto(contaId, prefs, textos) {
   if (pessoa?.latitude == null || await contaEmVerificacao(contaId)) return [];
   const cursos = prefs.liberadas ? (await CursoFeito.findAll({ where: { contaId }, raw: true })).map((c) => c.curso) : [];
   const { linhas: [vaga] } = await buscarVagas({ contaId, posicao: pessoa, cursos }, { ...prefs, distancia: prefs.distancia ?? "todas", estado: "abertas", ordem: "perto" }, { limite: 1, contar: false });
-  if (vaga?.km == null || vaga.km > (await regrasAgora()).valores.PERTO_KM) return [];
+  if (vaga?.km == null || vaga.km > (await regrasParaMostrar()).valores.PERTO_KM) return [];
   const v = await Missao.findByPk(vaga.id);
   return [{ id: `vaga-${v.id}`, kind: "perto", title: tituloCom("perto", { missao: missaoEscrita(v) }, textos), text: `${funcao(v.funcao).nome}, ${quando(v)}. ${emReais(centavosDe(v.duracaoMin, v.valorHoraCentavos))}`, mission: v.id }];
 }
 /** Os pontos que chegaram desde a última visita à Comunidade, em uma linha. O id muda com a conta: ponto novo acende o sino de novo. */
 async function pontos(contaId, textos) {
-  const { n, visto, onde } = (await regrasAgora()).valores.COMUNIDADE_LIGADA ? await pontosNovos(contaId) : { n: 0 };
+  const { n, visto, onde } = (await regrasParaMostrar()).valores.COMUNIDADE_LIGADA ? await pontosNovos(contaId) : { n: 0 };
   if (!n) return [];
   const { titulo: title, texto: text } = montarCom("comunidade-pontos", { onde, pontos: pontosEscritos(n) }, textos);
   return [{ id: `pontos-${visto}-${n}`, kind: "pontos", title, text }];

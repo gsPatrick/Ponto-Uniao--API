@@ -25,12 +25,15 @@ export const COM_GENTE = [
   { model: Participacao, as: "participacoes", separate: true, order: [["criadoEm", "ASC"]], include: { model: Autonomo, as: "autonomo", attributes: ["contaId", "nome", "apelido"] } },
 ];
 /** Trava a linha da missão: duas pessoas na última vaga, ou loja e pessoa ao mesmo tempo, entram em fila. */
+/** [ocupados, lugares], ou null se a loja cancelou. */
+const lugares = (m) => (m.canceladaEm ? null : [dentro(m).length, m.vagas]);
 export const comMissao = (id, fn) => sequelize.transaction(async (transaction) => {
   const trava = await Missao.findByPk(id, { lock: true, transaction });
   if (!trava) throw naoExiste("Não encontramos esta missão.");
   const missao = await Missao.findByPk(id, { include: COM_GENTE, transaction });
-  const resposta = await fn(missao, transaction);
-  await mudou({ missao: id, empresa: missao.empresaId, unidade: missao.unidadeId, contas: missao.participacoes.filter((p) => !FORA.includes(p.situacao)).map((p) => p.contaId) }, transaction);
+  const antes = lugares(missao), resposta = await fn(missao, transaction), depois = lugares(missao);
+  // `vaga`: só quando muda o que os outros veem na lista. Vai a quem está olhando, sem dizer de quem é o lugar.
+  await mudou({ ...(String(antes) !== String(depois) && { vaga: depois }), missao: id, empresa: missao.empresaId, unidade: missao.unidadeId, contas: missao.participacoes.filter((p) => !FORA.includes(p.situacao)).map((p) => p.contaId) }, transaction);
   return resposta;
 });
 export const dentro = (missao) => missao.participacoes.filter((p) => !FORA.includes(p.situacao));

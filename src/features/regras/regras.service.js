@@ -8,7 +8,7 @@
 export { daFuncao, origemDaFuncao, POR_FUNCAO, regrasDe } from "../../config/regras-versoes.js";
 export { carregarRegras } from "../../models/RegraVersao.js";
 export { historicoDeRegras, verVersao } from "./regras-historico.service.js";
-export { regrasAgora } from "./regras-ler.service.js";
+export { regrasAgora, regrasParaMostrar } from "./regras-ler.service.js";
 export { publicarRegras, previaDeRegras } from "./regras-publicar.service.js";
 
 /** A função daquela versão: { id, nome, centavos, curso?, conquista?, ativa? }. */

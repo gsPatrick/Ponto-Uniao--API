@@ -1,9 +1,10 @@
 /** Mudança ao vivo (Server-Sent Events). Um LISTEN por cópia da API serve todas as telas abertas nela. */
+import { randomInt } from "node:crypto";
 import { escutar } from "../../providers/banco-direto/index.js";
 import { AppError, proibido } from "../../utils/app-error.js";
 import { log } from "../../utils/log.js";
 import { CANAL } from "../avisos/avisar.service.js";
-import { ATRASO_MAX_BYTES, BATIMENTO_MS, CONFERIR_MS, NO_TOTAL, POR_CONTA } from "./eventos.constants.js";
+import { ATRASO_MAX_BYTES, BATIMENTO_MS, CONFERIR_MS, NO_TOTAL, NOVAS_POR_SEGUNDO, POR_CONTA, VAGAS_MS, VOLTA_MS } from "./eventos.constants.js";
 import { gestoresDe, oQueVai, podeSaber, sessoesQueValem } from "./eventos-alcance.service.js";
 
 const telas = new Set();
@@ -20,9 +21,35 @@ function escrever(tela, texto) {
 }
 const mandar = (tela, evento, dados = {}) => escrever(tela, `id: ${Date.now()}-${++serie}\nevent: ${evento}\ndata: ${JSON.stringify(dados)}\n\n`);
 
+const autonomos = () => prontas().filter((t) => t.conta.tipo === "autonomo");
+let vagas = new Map(), relogioVagas = null, faltam = [], relogioNovas = null, outraVolta = false;
+/**
+ * Quem está olhando a lista vê a vaga acabar ou abrir em até um segundo, com o número já no recado: ninguém precisa buscar nada.
+ * Vai para todos os autônomos com a tela aberta. O id é sorteado e não diz nada a quem não recebeu a missão, como quem a loja bloqueou: a tela ignora o que não conhece.
+ */
+function contarVaga(id, vaga) {
+  vagas.set(id, vaga);
+  relogioVagas ??= setTimeout(() => {
+    const dados = { missoes: Object.fromEntries(vagas) }; vagas = new Map(); relogioVagas = null;
+    for (const t of autonomos()) mandar(t, "vagas", dados);
+  }, VAGAS_MS).unref();
+}
+/** Missão nova: cada pessoa vê uma lista diferente, então cada tela lê a sua. Aos poucos: todas juntas derrubariam a API. Publicou outra no meio? Mais uma volta, e só uma. */
+function chamarParaNovas() {
+  if (relogioNovas) { outraVolta = true; return; }
+  faltam = autonomos();
+  const passo = () => {
+    for (let n = Math.ceil(NOVAS_POR_SEGUNDO / 5); n && faltam.length;) { const t = faltam.shift(); if (telas.has(t)) { mandar(t, "mudou", {}); n--; } }
+    if (!faltam.length && outraVolta) { outraVolta = false; faltam = autonomos(); }
+    if (!faltam.length) { clearInterval(relogioNovas); relogioNovas = null; }
+  };
+  relogioNovas = setInterval(passo, 200).unref(); passo();
+}
 function receber(bruto) {
   let m;
   try { m = JSON.parse(bruto); } catch { return; }
+  if ("vaga" in m) contarVaga(m.missao, m.vaga);
+  if (m.novas) chamarParaNovas();
   const dados = oQueVai(m);
   for (const t of prontas()) if (podeSaber(t, m)) mandar(t, "mudou", dados);
 }
@@ -63,14 +90,14 @@ export async function abrir(conta, sessao, res, { voltou }) {
   if (!telas.has(tela)) return; // a pessoa fechou enquanto o banco respondia
   // `no-transform` impede a compressão, que seguraria as mensagens.
   res.status(200).set({ "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "private, no-cache, no-transform", "X-Accel-Buffering": "no" });
-  res.write("retry: 5000\n\n");
+  res.write(`retry: ${randomInt(...VOLTA_MS)}\n\n`);
   tela.pronta = true;
   mandar(tela, voltou ? "tudo" : "ligado");
 }
 /** Ao encerrar a API: fecha as telas, os relógios e a conexão. */
 export async function pararEventos() {
   fechado = true;
-  relogios.forEach(clearInterval);
+  relogios.forEach(clearInterval); clearTimeout(relogioVagas); clearInterval(relogioNovas); relogioVagas = relogioNovas = null; vagas.clear();
   relogios = [];
   for (const t of prontas()) sair(t);
   const parar = await ouvindo?.catch(() => null);

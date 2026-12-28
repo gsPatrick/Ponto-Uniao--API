@@ -7,7 +7,7 @@ import { conferirCursos } from "../empresa-missoes/cursos-pedidos.service.js";
 import { acharUnidade } from "../empresa-missoes/montar.service.js";
 import { conferirForma } from "../empresa-missoes/forma-da-missao.service.js";
 import { baseDaMissao, faixaNaTela, valorDaHora, valorDeNovo } from "../empresa-missoes/valor-da-hora.service.js";
-import { daFuncao, funcaoNaRegra, regrasAgora, regrasDe } from "../regras/regras.service.js";
+import { daFuncao, funcaoNaRegra, regrasAgora, regrasDe, regrasParaMostrar } from "../regras/regras.service.js";
 import { reais } from "../../utils/horas.js";
 import { MODELOS_MAX } from "./empresa-modelos.constants.js";
 
@@ -29,7 +29,7 @@ async function ultimaPublicada(gestor, valores) {
   return { id: m.id, ...(escolhido && { rate: reais(antes) }), pay: valorDeNovo(valores, daFuncao(valores, m.funcao), m.funcao, { antes, escolhido }), roleId: m.funcao, unit: m.unidadeId, start: m.inicioMin / 60, hours: m.duracaoMin / 60, seats: m.vagas, perks: ofereceLigado(m.oferece), bonus: m.adicional, rating: 0, trainings: [], seal: "", ...m.exige };
 }
 export async function listarModelos(gestor) {
-  const { valores } = await regrasAgora();
+  const { valores } = await regrasParaMostrar();
   const itens = (await doMaisNovo(gestor)).map((m) => ver(m, gestor, valores));
   return { itens, proximo: null, total: itens.length, ultima: await ultimaPublicada(gestor, valores) };
 }

@@ -21,5 +21,7 @@ export const METAS = {
   "aviso-para-todos": { leve: { porSegundo: 5, avisos: 1, emails: 50 }, cheia: { porSegundo: 10, avisos: 1, emails: 1_000 }, p95: 500, p99: 1_500, erros: 0.001, codigo: 3_000, porMinuto: 1_000 },
   // Muito além do que uma cópia aguenta: recusar rápido (503) vale; ficar um minuto sem responder, não.
   avalanche: { leve: { porSegundo: 20, segundos: 5 }, cheia: { porSegundo: 300, segundos: 20 }, p95: 9_000, p99: 10_000 },
+  // Gente com o aplicativo aberto: cada tela tem o canal ao vivo e lê de novo quando ele chama. `vagaMs`: a vaga mudou e a última tela ficou sabendo.
+  "telas-abertas": { leve: { telas: 30, porSegundo: 5, segundos: 10 }, cheia: { telas: 1_000, porSegundo: 20, segundos: 40 }, p95: 500, p99: 1_500, erros: 0.001, vagaMs: 3_000 },
   resistencia: { leve: { porSegundo: 5, segundos: 10 }, cheia: { porSegundo: 40, segundos: 1_800 }, p95: 300, p99: 800, erros: 0.001, piora: 1.5, memoria: 1.5 },
 };

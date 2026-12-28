@@ -25,6 +25,15 @@ Regra do Patrick, 28/12/2026: **nada é disparado dentro do pedido.** O pedido g
 ## Memória curta (cache)
 Regras, textos, funções e configurações ficam na memória da API e são conferidos a cada 5 segundos; quem grava lê o banco na hora. CEP consultado fica guardado. **Saldo, vaga, ganho e sessão nunca ficam em cache:** um valor velho ali é dinheiro errado ou conta aberta.
 
+Tela que só mostra uma regra usa `regrasParaMostrar` (memória). Quem decide, grava ou recusa usa `regrasAgora` (banco).
+
+## Ao vivo
+O canal é SSE (`/v1/eventos`), e não WebSocket: o recado só vai da API para a tela, e o que a pessoa faz já vai por pedido normal, com login e validação. Ele religa sozinho.
+- `vagas`: `{ missoes: { id: [ocupados, lugares] } }`, ou `null` se foi cancelada. Vai a todos os autônomos com a tela aberta, junto a cada segundo. A tela troca o número sem buscar nada.
+- Missão nova: cada tela lê a própria lista, chamadas a `NOVAS_POR_SEGUNDO` (5). Com 1.000 telas, a última sabe em uns 3 minutos.
+- `mudou`: algo desta pessoa ou desta loja mudou; a tela lê de novo.
+- Hospedagem: o servidor da frente não pode segurar a resposta (buffer) nem cortar conexão parada em menos de 30 segundos, e precisa de HTTP/2.
+
 ## O que continua na hora, de propósito
 O botão "testar notificação", o e-mail de teste do painel e o teste de conexão da Efí: a pessoa está esperando o resultado. A consulta de CNPJ e de CEP também, porque preenche a tela.
 
