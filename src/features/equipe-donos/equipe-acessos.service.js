@@ -20,7 +20,7 @@ export async function criarAcesso(equipe, { email, senha }, ip) {
   const senhaHash = await guardarSenha(segredo()); // ninguém sabe esta: só serve para a conta não abrir antes do código
   try {
     await sequelize.transaction(async (transaction) => {
-      const c = await Conta.create({ tipo: "equipe", email, senhaHash, emailConfirmadoEm: agora(), duasEtapas: true }, { transaction });
+      const c = await Conta.create({ tipo: "equipe", email, senhaHash, emailConfirmadoEm: agora(), duasEtapas: true, preferencias: { guia: "dados" } }, { transaction });
       await Auditoria.create({ contaId: equipe.id, acao: "equipe.acesso.criar", alvo: c.id, ip, em: agora() }, { transaction });
     });
   } catch (e) { if (e.name === "SequelizeUniqueConstraintError") throw jaTem(); throw e; } // dois donos ao mesmo tempo

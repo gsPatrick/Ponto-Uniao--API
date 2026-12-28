@@ -14,7 +14,7 @@ export async function salvarPreferencias(conta, sessao, mudancas) {
   return verPreferencias(conta, sessao);
 }
 export async function restaurarPreferencias(conta, sessao) {
-  const DADOS = ["meta", "reserva", "bloqueados", "vida", "nome", "guia"]; // são da pessoa, não opções: bloqueados são os dias da agenda
+  const DADOS = ["meta", "reserva", "bloqueados", "vida", "nome", "guia", "conferidos"]; // são da pessoa, não opções: bloqueados são os dias da agenda
   await conta.update({ preferencias: Object.fromEntries(DADOS.filter((k) => conta.preferencias[k] !== undefined).map((k) => [k, conta.preferencias[k]])) });
   await sessao.update({ preferencias: {} });
   return verPreferencias(conta, sessao);

@@ -11,5 +11,10 @@ test("conta antiga não vê o guia; quem vê grava onde parou, e restaurar não 
     assert.equal((await n.patch(P, { guia: "telas" })).corpo.guia, "telas"); assert.equal((await n.patch(P, { guia: "outro" })).status, 400);
     await n.patch(P, { guia: "feito", texto: "maior" }); const r = (await n.post(`${P}/restaurar`, {})).corpo; assert.deepEqual([r.guia, r.texto], ["feito", undefined]);
   }
-  assert.equal((await (await novaEquipe()).n.patch(P, { guia: "dados" })).status, 400);
+});
+test("a equipe também tem o guia, e guarda os primeiros passos que já conferiu", async () => {
+  const { n } = await novaEquipe();
+  assert.deepEqual((await n.patch(P, { guia: "telas", conferidos: ["taxas", "valores"] })).corpo.conferidos, ["taxas", "valores"]);
+  assert.equal((await n.patch(P, { conferidos: "taxas" })).status, 400);
+  const r = (await n.post(`${P}/restaurar`, {})).corpo; assert.deepEqual([r.guia, r.conferidos], ["telas", ["taxas", "valores"]]);
 });

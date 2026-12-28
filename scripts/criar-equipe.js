@@ -12,7 +12,7 @@ const perguntar = (texto) => new Promise((ok) => {
 try {
   const email = campoEmail.parse(process.argv[2]);
   const senha = senhaNova.parse(await perguntar("Senha (8 ou mais): "));
-  await Conta.create({ tipo: "equipe", email, senhaHash: await guardarSenha(senha), emailConfirmadoEm: new Date(), duasEtapas: true });
+  await Conta.create({ tipo: "equipe", email, senhaHash: await guardarSenha(senha), emailConfirmadoEm: new Date(), duasEtapas: true, preferencias: { guia: "dados" } });
   console.log("Conta da equipe criada. O código de entrada chega por e-mail.");
 } catch (e) {
   console.error("Não deu para criar:", e.issues?.[0]?.message || (e.name === "SequelizeUniqueConstraintError" ? "este e-mail já é da equipe." : e.message));

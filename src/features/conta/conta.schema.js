@@ -21,8 +21,8 @@ const doAutonomo = {
   localizacao: z.enum(["uso", "nunca"]), fotoLojas: sim, perto: sim, lembrete: sim, pagamentos: sim, comunidade: sim, antes: z.enum(["1", "3", "12"]),
 };
 const daEmpresa = { guia, vagas: sim, chegadas: sim, horas: sim, faturas: sim };
-/** `nome`: aparece no menu e no Registro. Os quatro avisos são os grupos do sino do painel. */
-const daEquipe = { nome: texto(60).min(1, "Escreva o seu nome."), ocultar: sim, dinheiro: sim, cadastros: sim, atendimento: sim, operacao: sim };
+/** `conferidos`: os Primeiros passos do painel que a pessoa já olhou. `nome`: aparece no menu e no Registro. Os quatro avisos são os grupos do sino do painel. */
+const daEquipe = { guia, conferidos: z.array(z.string().max(40)).max(40), nome: texto(60).min(1, "Escreva o seu nome."), ocultar: sim, dinheiro: sim, cadastros: sim, atendimento: sim, operacao: sim };
 /** Valem só neste aparelho: ficam na sessão. */
 export const DO_APARELHO = ["vibrar", "numero", "pushDepois"];
 const aparelho = { vibrar: sim, numero: sim, pushDepois: z.number().int().min(0) };
