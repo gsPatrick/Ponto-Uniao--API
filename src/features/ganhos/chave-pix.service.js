@@ -46,7 +46,7 @@ export async function gravarChave(conta, { tipo, chave }, { por = conta.id, acao
     await avisar({ conta: conta.id, modelo: aviso, chave: `${CHAVE_PIX}${id}` }, transaction);
     return antes;
   });
-  if (de !== null) await tentarEmail(conta.email, "chave-pix-mudou", { chave: para });
+  if (de !== null) await tentarEmail(conta.email, "chave-pix-mudou", { chave: para }, { conta: conta.id });
   return { mudou: de !== null, de: de ?? para, para };
 }
 export async function trocarChave(conta, dados, ip) {

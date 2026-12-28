@@ -44,7 +44,7 @@ export async function guardarNova(conta, { desafio, resposta }, { ip, userAgent 
     if (e.name === "SequelizeUniqueConstraintError") throw conflito("chave-repetida", "Este aparelho já está ligado.");
     throw e;
   }
-  await tentarEmail(conta.email, "rosto-ou-digital", { area: AREA[conta.tipo], aparelho: chave.nome });
+  await tentarEmail(conta.email, "rosto-ou-digital", { area: AREA[conta.tipo], aparelho: chave.nome }, { conta: conta.id });
   return paraTela(chave);
 }
 export async function remover(conta, sessao, id, senha, ip) {

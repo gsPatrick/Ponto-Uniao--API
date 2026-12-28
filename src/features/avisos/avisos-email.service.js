@@ -40,7 +40,7 @@ export async function montarDoAviso(area, { botao, ...aviso }) {
 export async function porEmail({ conta, avisos, juntar }) {
   const area = AREA[conta.tipo], prontos = [];
   const montar = async (quais, { id }, versao, modelo) => {
-    try { prontos.push({ quais, email: { id, para: conta.email, ...(await montarDaVersao(...(await modelo()), versao)) } }); } catch (e) { log.warn({ tipo: e.name, motivo: e.message }, "aviso por e-mail não foi montado"); prontos.push({ quais }); }
+    try { prontos.push({ quais, email: { id, para: conta.email, conta: conta.id, ...(await montarDaVersao(...(await modelo()), versao)) } }); } catch (e) { log.warn({ tipo: e.name, motivo: e.message }, "aviso por e-mail não foi montado"); prontos.push({ quais }); }
   };
   if (juntar) {
     const lista = avisos.map((a) => ({ titulo: a.evento.titulo, texto: semToque(a.evento.texto) }));

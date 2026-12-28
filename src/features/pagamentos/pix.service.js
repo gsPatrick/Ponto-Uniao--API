@@ -150,5 +150,5 @@ export async function comprovante(id) {
   const r = await Repasse.findByPk(id);
   const conta = await Conta.findByPk(r.contaId);
   if (conta.preferencias.comprovante === false || conta.excluidaEm) return;
-  await tentarEmail(conta.email, "pix-enviado", { valor: emReais(r.centavos), data: diaPorExtenso(r.dia), chave: r.chaveMascarada });
+  await tentarEmail(conta.email, "pix-enviado", { valor: emReais(r.centavos), data: diaPorExtenso(r.dia), chave: r.chaveMascarada }, { conta: conta.id });
 }

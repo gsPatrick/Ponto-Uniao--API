@@ -77,3 +77,4 @@
 | `175-guarda-dos-arquivos` | `guardar_ate` em `arquivos`: até quando fica o documento de quem excluiu a conta ou da empresa que encerrou. A política de privacidade passa a dizer o prazo pela regra. Desfazer é recusado se houver documento guardado com prazo |
 | `176-codigo-do-pix-na-recarga` | `codigo_pix` em `cobrancas`, único: o mesmo Pix nunca entra em duas recargas. Desfazer é recusado se houver recarga com código |
 | `177-filas-com-prioridade` | `prioridade` em `emails`: o código que alguém espera na tela sai antes dos outros. Índice de `entregas` por canal, para notificação e e-mail saírem em filas separadas. Desfazer volta à ordem de chegada |
+| `178-caixa-de-entrada` | `caixa_mensagens`: os e-mails de cada conta, cifrados, enquanto não há servidor de e-mail. Somem em 7 dias. Desfazer apaga as mensagens |

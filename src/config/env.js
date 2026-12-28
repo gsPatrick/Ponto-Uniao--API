@@ -22,7 +22,7 @@ const schema = z.object({
   // Domínio das chaves de acesso (Face ID, digital). Trocar depois invalida todas.
   CHAVES_DOMINIO: z.string().regex(/^[a-z0-9.-]+$/, "só o domínio, sem https://").default("localhost"),
   CHAVES_ORIGENS: z.string().default("").transform((v) => v.split(",").map((s) => s.trim()).filter(Boolean)),
-  EMAIL_MODO: z.enum(["registro", "smtp"]).default("registro"),
+  EMAIL_MODO: z.enum(["registro", "smtp", "caixa"]).default("registro"),
   EMAIL_RESPOSTA: z.email().or(z.literal("")).default(""),
   SMTP_HOST: z.string().trim().default(""), SMTP_USUARIO: z.string().default(""), SMTP_SENHA: z.string().default(""),
   SMTP_PORTA: z.preprocess((v) => v || 587, z.coerce.number().int().min(1).max(65535)),
@@ -48,7 +48,7 @@ const schema = z.object({
   LOG_NIVEL: z.enum(["fatal", "error", "warn", "info", "debug", "silent"]).default("info"),
 }).superRefine((v, ctx) => {
   // Em produção ninguém receberia o código de confirmação.
-  if (v.NODE_ENV === "production" && v.EMAIL_MODO === "registro") ctx.addIssue({ code: "custom", path: ["EMAIL_MODO"], message: "produção exige smtp" });
+  if (v.NODE_ENV === "production" && v.EMAIL_MODO === "registro") ctx.addIssue({ code: "custom", path: ["EMAIL_MODO"], message: "produção exige smtp, ou caixa enquanto não há servidor de e-mail" });
   if (v.EMAIL_MODO === "smtp") {
     const casa = ["localhost", "127.0.0.1"].includes(v.SMTP_HOST);
     for (const nome of ["SMTP_HOST", ...(casa ? [] : ["SMTP_USUARIO", "SMTP_SENHA"])]) if (!v[nome]) ctx.addIssue({ code: "custom", path: [nome], message: "obrigatório com EMAIL_MODO=smtp" });

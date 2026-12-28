@@ -43,7 +43,7 @@ async function contarTentativa(email, { ip, aparelho }) {
  * O login é um só, e o papel da conta decide a área. Até o código da equipe ser conferido, nada na resposta conta que ela existe:
  * a senha é conferida uma vez por área, tenha conta ou não, e a equipe responde como qualquer conta com duas etapas.
  */
-export async function entrar({ email, senha, tipo }, cliente) {
+async function comEstaSenha({ email, senha, tipo }, cliente) {
   await contarTentativa(email, cliente);
   const contas = await contasDe(email, tipo);
   const lidas = await Promise.all(pedidos(tipo).map(async (t) => {
@@ -55,6 +55,12 @@ export async function entrar({ email, senha, tipo }, cliente) {
     await anotarEquipe(contas.find((c) => c.tipo === "equipe"), "falhou", cliente.ip, { etapa: "senha" });
     throw new AppError(401, "senha-incorreta", "E-mail ou senha incorretos.");
   }
+  return { certas, daEquipe };
+}
+/** Para a caixa de entrada: as contas deste e-mail em que a senha vale. Conta as mesmas tentativas de quem entra. */
+export const contasDaSenha = async (dados, cliente) => (await comEstaSenha(dados, cliente)).certas;
+export async function entrar(dados, cliente) {
+  const { certas, daEquipe } = await comEstaSenha(dados, cliente);
   // A mesma pessoa pode ter as duas contas, com a mesma senha: a tela pergunta em qual entrar. A da equipe não entra na pergunta: ela contaria o papel antes do código.
   if (certas.length > 1 && !daEquipe) return { resposta: { escolher: certas.map((c) => DO_TIPO[c.tipo]) } };
   const conta = daEquipe ?? certas[0];
@@ -77,7 +83,7 @@ export async function abrir(conta, cliente) {
   const { token, sessao } = await abrirSessao(conta, cliente);
   await anotarEquipe(conta, "entrar", cliente.ip, { aparelho: nomeDoAparelho(sessao) });
   // Para a equipe, o aviso não desliga.
-  if (conta.tipo === "equipe" || conta.preferencias.novoAcesso !== false) await tentarEmail(conta.email, "novo-acesso", { area: AREA[conta.tipo], aparelho: nomeDoAparelho(sessao), quando: momentoPorExtenso(agora()) });
+  if (conta.tipo === "equipe" || conta.preferencias.novoAcesso !== false) await tentarEmail(conta.email, "novo-acesso", { area: AREA[conta.tipo], aparelho: nomeDoAparelho(sessao), quando: momentoPorExtenso(agora()) }, { conta: conta.id });
   return { token, tipoConta: conta.tipo, aparelho: marcaNova(conta.email), resposta: await resumoDaConta(conta) };
 }
 
@@ -132,5 +138,5 @@ export async function trocarSenha({ permissao, senha }, ip) {
   });
   const conta = await Conta.findByPk(contaId);
   await anotarEquipe(conta, "senha-trocada", ip);
-  await tentarEmail(conta.email, "senha-mudou");
+  await tentarEmail(conta.email, "senha-mudou", {}, { conta: conta.id });
 }

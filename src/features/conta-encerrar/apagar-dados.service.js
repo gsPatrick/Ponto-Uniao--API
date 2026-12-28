@@ -12,7 +12,7 @@ import { Arquivo, Autonomo, Documento, sequelize } from "../../models/index.js";
 export const NOME = "Conta excluída";
 const SEMPRE = [
   "DELETE FROM eventos WHERE conta_id = :id", "DELETE FROM entregas WHERE conta_id = :id", "DELETE FROM avisos_lidos WHERE conta_id = :id",
-  "DELETE FROM chaves_acesso WHERE conta_id = :id", "DELETE FROM desafios WHERE conta_id = :id", "DELETE FROM codigos WHERE conta_id = :id", "DELETE FROM idempotencias WHERE conta_id = :id",
+  "DELETE FROM chaves_acesso WHERE conta_id = :id", "DELETE FROM desafios WHERE conta_id = :id", "DELETE FROM caixa_mensagens WHERE conta_id = :id", "DELETE FROM codigos WHERE conta_id = :id", "DELETE FROM idempotencias WHERE conta_id = :id",
   "DELETE FROM notas_app WHERE conta_id = :id", "UPDATE aceites SET ip = '' WHERE conta_id = :id", "UPDATE auditoria SET ip = '' WHERE conta_id = :id",
 ];
 const SEM_TEXTO = (campo) => `${campo} = CASE WHEN ${campo} ? 'text' THEN jsonb_set(${campo}, '{text}', '""') ELSE ${campo} END`;

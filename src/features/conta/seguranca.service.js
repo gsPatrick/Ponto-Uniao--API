@@ -61,6 +61,6 @@ export async function confirmarContato(conta, code, ip) {
     throw e;
   }
   await Auditoria.create({ contaId: conta.id, acao: "contato.mudar", alvo: conta.id, detalhe: { campo: Object.keys(mudanca)[0] }, ip });
-  if (mudanca.email) await tentarEmail(antigo, "email-mudou");
+  if (mudanca.email) await tentarEmail(antigo, "email-mudou", {}, { conta: conta.id });
   return { email: conta.email, telefone: conta.celular };
 }

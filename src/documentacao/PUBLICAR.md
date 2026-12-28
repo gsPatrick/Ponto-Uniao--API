@@ -58,4 +58,15 @@ npm run equipe:criar -- email@dominio.com
 npm run equipe:dono -- email@dominio.com
 ```
 
-O código de entrada chega por e-mail, então o SMTP precisa estar funcionando. Para testar: `npm run email:teste -- email@dominio.com` e `npm run arquivos:teste`.
+O código de entrada chega por e-mail, então o SMTP precisa estar funcionando. Enquanto não houver um, use `EMAIL_MODO=caixa`: as mensagens ficam em `/caixa-de-entrada`, no site, e cada pessoa abre com a senha da própria conta. Ao trocar para `smtp`, a página se desliga sozinha. Para testar: `npm run email:teste -- email@dominio.com` e `npm run arquivos:teste`.
+
+## Demonstração
+Enche um banco **vazio** com lojas e pessoas inventadas, para mostrar o sistema funcionando. Rode com as mesmas variáveis da API, senão os documentos não abrem.
+```
+ADMIN_EMAIL=... ADMIN_SENHA=... DEMO_SENHA=... npm run demo:semear
+```
+Para apagar tudo e começar de verdade, só com a conta do dono:
+```
+CONFIRMO=apagar-tudo npm run demo:apagar
+```
+Não tem volta. Reinicie a API depois.

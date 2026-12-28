@@ -24,7 +24,7 @@ export async function enviarCodigo(conta, uso, { pedido, novoValor, para = conta
     contaId: conta.id, uso, codigoHash: misturar(conta.id, uso, code), tentativas: 0, venceEm: daqui({ minutos: CODIGO_MINUTOS }),
     usadoEm: null, novoValor: novoValor ?? null, permissaoHash: null, permissaoVenceEm: null, pedidoHash: pedido ? resumo(pedido) : null,
   }, { conflictFields: ["conta_id", "uso"] });
-  await mandarEmail(para, MODELO[uso], { codigo: code, minutos: CODIGO_MINUTOS }, { valeMin: CODIGO_MINUTOS });
+  await mandarEmail(para, MODELO[uso], { codigo: code, minutos: CODIGO_MINUTOS }, { valeMin: CODIGO_MINUTOS, conta: conta.id });
   return { reenviarEm: CODIGO_ESPERA_SEG };
 }
 

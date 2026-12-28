@@ -16,9 +16,9 @@ const semEndereco = (t) => String(t).replace(/[^\s<>]+@[^\s<>]+/g, "…").slice(
 async function entregarUm({ id, modelo, conteudoCifrado, tentativas, venceEm, conteudoVersao }) {
   if (venceEm <= agora()) return fechar(id, "vencido");
   try {
-    const { para, dados } = JSON.parse(decifrarTexto(conteudoCifrado));
+    const { para, dados, conta } = JSON.parse(decifrarTexto(conteudoCifrado));
     // Trocaram o texto enquanto ele esperava? Sai com o do dia em que nasceu, que é o que `conteudo_versao` guarda.
-    await enviarEmail({ id, para, ...(await montarDaVersao(modelo, dados, conteudoVersao)) });
+    await enviarEmail({ id, para, conta, area: dados.area, codigo: modelo.startsWith("codigo-") ? dados.codigo : "", venceEm, ...(await montarDaVersao(modelo, dados, conteudoVersao)) });
   } catch (e) {
     const erro = semEndereco(e.message), fim = semVolta(e) || tentativas > ESPERAS_SEG.length;
     log.warn({ email: id, modelo, tentativas, codigo: e.code, motivo: erro }, fim ? "e-mail não saiu" : "e-mail vai tentar de novo");

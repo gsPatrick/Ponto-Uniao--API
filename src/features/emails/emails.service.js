@@ -13,15 +13,16 @@ const POR_VEZ = 500;
 /** Muitos de uma vez, em poucas gravações: [{ para, modelo, dados }]. Chame depois da transação: o que não foi gravado não pode ser avisado. */
 export async function mandarEmails(lista, { valeMin = VALE_MIN } = {}) {
   if (!lista.length) return;
-  const linhas = lista.map(({ para, modelo, dados = {} }) => {
+  const linhas = lista.map(({ para, modelo, dados = {}, conta }) => {
     montarEmail(modelo, dados); // dado que falta aparece aqui, e não horas depois na fila
-    return { id: randomUUID(), modelo, conteudoCifrado: cifrarTexto(JSON.stringify({ para, dados })), prioridade: valeMin <= COM_PRESSA_MIN ? NA_FRENTE : COMUM, proximaEm: agora(), venceEm: daqui({ minutos: valeMin }) };
+    return { id: randomUUID(), modelo, conteudoCifrado: cifrarTexto(JSON.stringify({ para, dados, conta })), prioridade: valeMin <= COM_PRESSA_MIN ? NA_FRENTE : COMUM, proximaEm: agora(), venceEm: daqui({ minutos: valeMin }) };
   });
   for (let i = 0; i < linhas.length; i += POR_VEZ) await Email.bulkCreate(linhas.slice(i, i + POR_VEZ));
   await acordar("emails", { noTeste: () => entregarEmails(linhas.map((l) => l.id)) });
 }
 /** Lança só se não entrar na fila. */
-export const mandarEmail = (para, modelo, dados, opcoes) => mandarEmails([{ para, modelo, dados }], opcoes);
+/** `conta`: de quem é, quando se sabe. É o que separa duas contas com o mesmo e-mail na caixa de entrada. */
+export const mandarEmail = (para, modelo, dados, { conta, ...opcoes } = {}) => mandarEmails([{ para, modelo, dados, conta }], opcoes);
 /** Para o aviso que não pode desfazer o que já aconteceu. */
 const semParar = (modelo) => (e) => log.error({ modelo, motivo: e.message }, "e-mail não entrou na fila");
 export const tentarEmail = (...tudo) => mandarEmail(...tudo).catch(semParar(tudo[1]));

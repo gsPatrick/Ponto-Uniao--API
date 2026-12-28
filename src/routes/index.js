@@ -44,6 +44,7 @@ import conteudo from "../features/conteudo/conteudo.routes.js";
 import conteudos from "../features/conteudo/conteudos.routes.js";
 import app, { equipeUso } from "../features/app/app.routes.js";
 import base from "../features/base/base.routes.js";
+import caixa from "../features/caixa/caixa.routes.js";
 import equipePainel from "../features/equipe-painel/equipe-painel.routes.js";
 import equipeMissoes from "../features/equipe-missoes/equipe-missoes.routes.js";
 import equipeDinheiro from "../features/equipe-dinheiro/equipe-dinheiro.routes.js";
@@ -69,6 +70,7 @@ export default Router()
   .use("/v1/acesso/biometria", entradaRoutes)
   .use("/v1/arquivos", arquivos)
   .use("/v1/cadastro", cadastro)
+  .use("/v1/caixa", caixa)
   .use("/v1/cep", cepRoutes)
   .use("/v1/cnpj", cnpjRoutes)
   .use("/v1/conta", conta)

@@ -15,7 +15,7 @@ import { apagarVencidos } from "../registros-acesso/registros-acesso.service.js"
 import { EM_ALGUMA_VERSAO } from "../seguro/seguro-imagem.service.js";
 import { PAPEIS_ARQUIVO } from "../cadastro/cadastro.constants.js";
 
-const DIAS = { idempotencia: 7, email: 30, entrega: 30, aviso: SINO_DIAS + 30, interrompido: 1 };
+const DIAS = { idempotencia: 7, email: 30, caixa: 7, entrega: 30, aviso: SINO_DIAS + 30, interrompido: 1 };
 const LOTE = 500;
 const PASSOS = {
   codigos: ["DELETE FROM codigos WHERE vence_em < :limite AND coalesce(permissao_vence_em, vence_em) < :limite", 1],
@@ -25,6 +25,7 @@ const PASSOS = {
   idempotencias: ["DELETE FROM idempotencias WHERE em < :limite", DIAS.idempotencia],
   // Só o registro de que saiu: o conteúdo já foi embora no envio.
   emails: ["DELETE FROM emails WHERE situacao <> 'esperando' AND atualizado_em < :limite", DIAS.email],
+  caixa: ["DELETE FROM caixa_mensagens WHERE criado_em < :limite", DIAS.caixa],
   // O que resta é só "este registro mudou": quem guarda o dinheiro é a cobrança e o repasse.
   "avisos-do-gateway": ["DELETE FROM avisos_gateway WHERE situacao <> 'espera' AND atualizado_em < :limite", DIAS.email],
   // Sessão encerrada não volta: o aparelho dela nunca mais recebe.
