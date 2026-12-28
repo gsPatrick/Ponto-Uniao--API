@@ -49,8 +49,8 @@ test("texto guardado que não serve mais não segura o código: sai com o inicia
 });
 test("prévia mostra cada situação do e-mail com o rascunho, sem gravar nem mandar; as conferências são as de salvar", async () => {
   const { n } = await novaEquipe(), antes = await M.ConteudoVersao.count(), { itens } = ok(await n.get(E)); assert.deepEqual(itens.map((i) => i.modelo).toSorted(), Object.keys(TEXTOS_EMAIL).toSorted()); assert.ok(itens.every((i) => i.nome && i.grupo && i.exemplos.length));
-  const textos = { ...TEXTOS_EMAIL["cadastro-aprovado"], assunto: "Deu certo", autonomoBotao: "Quero ver" }, p = ok(await n.post(`${E}/cadastro-aprovado/previa`, { textos })); assert.deepEqual(p.itens.map((i) => [i.nome, i.assunto]), [["autônomo", "Deu certo"], ["sem nome", "Deu certo"], ["empresa", "Deu certo"]]);
-  assert.match(p.itens[0].html, /Quero ver/); assert.doesNotMatch(p.itens[2].html, /Quero ver/); assert.match(ok(await n.post(`${E}/moldura/previa`, { textos: { ...TEXTOS_EMAIL.moldura, termos: "As regras" } })).itens[0].html, />As regras</);
+  const textos = { ...TEXTOS_EMAIL["cadastro-aprovado"], assunto: "Deu certo", autonomoBotao: "Quero ver" }, p = ok(await n.post(`${E}/cadastro-aprovado/previa`, { textos })); assert.deepEqual(p.itens.map((i) => [i.nome, i.assunto]), [["autônomo", "Deu certo"], ["com camiseta", "Deu certo"], ["sem nome", "Deu certo"], ["empresa", "Deu certo"]]);
+  assert.match(p.itens[0].html, /Quero ver/); assert.doesNotMatch(p.itens[3].html, /Quero ver/); assert.match(ok(await n.post(`${E}/moldura/previa`, { textos: { ...TEXTOS_EMAIL.moldura, termos: "As regras" } })).itens[0].html, />As regras</);
   nega(await n.post(`${E}/cadastro-aprovado/previa`, { textos: { ...textos, titulo: "{valor}" } }), "cadastro-aprovado.titulo"); assert.equal((await n.post(`${E}/nada/previa`, {})).status, 400); assert.equal((await n.post(`${E}/_base/previa`, {})).status, 400);
   assert.equal(await M.ConteudoVersao.count(), antes); assert.equal(enviados.length, 0);
 });

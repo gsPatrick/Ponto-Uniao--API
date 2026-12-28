@@ -78,3 +78,5 @@
 | `176-codigo-do-pix-na-recarga` | `codigo_pix` em `cobrancas`, único: o mesmo Pix nunca entra em duas recargas. Desfazer é recusado se houver recarga com código |
 | `177-filas-com-prioridade` | `prioridade` em `emails`: o código que alguém espera na tela sai antes dos outros. Índice de `entregas` por canal, para notificação e e-mail saírem em filas separadas. Desfazer volta à ordem de chegada |
 | `178-caixa-de-entrada` | `caixa_mensagens`: os e-mails de cada conta, cifrados, enquanto não há servidor de e-mail. Somem em 7 dias. Desfazer apaga as mensagens |
+| `180-camiseta-recebida` | `camiseta_em` em `autonomos`: quando a equipe marcou que a pessoa recebeu. Quem já tinha recebido começa marcado. Desfazer apaga as marcas |
+| `181-avisos-da-camiseta` | Textos: avisos de pedir a camiseta e de lembrar perto da missão, e a linha dela no e-mail de cadastro aprovado. Desfazer não tira os textos |

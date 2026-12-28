@@ -17,6 +17,8 @@ export const ACOES_DA_EQUIPE = Object.freeze({
   "cadastro.recusar": "Recusou o cadastro",
   "cadastro.ver": "Abriu os dados do cadastro",
   "camiseta.concluida": "Concluiu um pedido de camiseta",
+  "camiseta.recebida": "Marcou que a pessoa recebeu a camiseta",
+  "camiseta.nao-recebida": "Desmarcou a camiseta recebida",
   "camiseta.etapa": "Mudou o pedido de camiseta",
   "camiseta.recusada": "Recusou um pedido de camiseta",
   "carteira.aceitar": "Aceitou a carteira de trabalho",

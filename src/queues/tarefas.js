@@ -20,6 +20,7 @@ import { tratarAvisos } from "../features/pagamentos/avisos-tratar.service.js";
 import { conferirPendentes } from "../features/pagamentos/conferir.service.js";
 import { continuarSaida } from "../features/pagamentos/saida.service.js";
 import { avisarFim, confirmarSozinho, devolverSobras } from "../features/tarefas/fim-da-missao.service.js";
+import { lembrarCamiseta } from "../features/camiseta/camiseta-avisos.service.js";
 import { avisarVagas, lembrar, pedirPresenca } from "../features/tarefas/lembretes.service.js";
 import { avisarLimites } from "../features/tarefas/limite-do-mes.service.js";
 import { limpar } from "../features/tarefas/limpeza.service.js";
@@ -45,6 +46,7 @@ export const TAREFAS = [
   { grupo: "missoes", nome: "reservas-suspensas", quando: aCada(MINUTO), fazer: derrubarReservas },
   { grupo: "missoes", nome: "sem-confirmacao", quando: aCada(MINUTO), fazer: tirarSemConfirmacao },
   { grupo: "missoes", nome: "pedir-presenca", quando: aCada(MINUTO), fazer: pedirPresenca },
+  { grupo: "missoes", nome: "lembrar-camiseta", quando: aCada(MINUTO), fazer: lembrarCamiseta },
   { grupo: "missoes", nome: "lembretes", quando: aCada(MINUTO), fazer: lembrar },
   { grupo: "missoes", nome: "vagas-em-aberto", quando: aCada(MINUTO), fazer: avisarVagas },
   { grupo: "missoes", nome: "fim-da-missao", quando: aCada(MINUTO), fazer: avisarFim },

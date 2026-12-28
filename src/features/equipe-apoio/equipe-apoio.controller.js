@@ -35,6 +35,7 @@ export const listarCarteiras = lista(carteiras.listar, ["carteiras"]);
 export const decidirCarteira = acao(carteiras.decidirCarteira);
 export const listarCamisetas = lista(camisetas.listarCamisetas, ["camisetas"]);
 export const mudarCamisetas = async (req, res) => res.json(await camisetas.mudarCamisetas(req.conta, req.valido.body, req.ip));
+export const marcarRecebida = acao(camisetas.marcarRecebida);
 export const mudarCamiseta = acao(camisetas.mudarCamiseta);
 export const listarDicas = lista(dicas.listarDicas, ["dicas"]);
 export const decidirDica = acao(dicas.decidirDica);

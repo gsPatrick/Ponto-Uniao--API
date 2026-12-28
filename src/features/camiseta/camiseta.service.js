@@ -9,7 +9,7 @@ const atual = (contaId, transaction) => Camiseta.findOne({ where: { contaId, est
 export const verCamiseta = (c) => c && { tamanho: c.tamanho, modo: c.modo, estado: c.estado, em: diaEm(c.criadoEm), ...(c.estado === "recusada" && { motivo: c.motivo }) };
 /** Pedido que já terminou, bem ou mal: não segura mais o lugar. */
 const TERMINOU = ["entregue", "recusada"];
-export const camisetaDe = async (contaId) => verCamiseta(await atual(contaId));
+export const camisetaDe = async (contaId, transaction) => verCamiseta(await atual(contaId, transaction));
 
 /** Uma ação por vez em cada conta: dois toques em "Pedir" não viram dois pedidos. */
 const comConta = (contaId, fn) => sequelize.transaction(async (transaction) => {

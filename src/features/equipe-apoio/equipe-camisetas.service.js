@@ -5,7 +5,8 @@ import { AppError, naoExiste, naoPermitido } from "../../utils/app-error.js";
 import { contem, palavras, semAcentoSql } from "../../utils/busca.js";
 import { fotosParaEquipe } from "../fotos/foto-endereco.service.js";
 import { emPartes } from "../../utils/paginar.js";
-import { avisar } from "../avisos/avisar.service.js";
+import { agora } from "../../utils/relogio.js";
+import { avisar, mudou } from "../avisos/avisar.service.js";
 import { verCamiseta } from "../camiseta/camiseta.service.js";
 
 export const pessoasDe = async (linhas) => new Map((await Autonomo.findAll({ where: { contaId: [...new Set(linhas.map((l) => l.contaId))] }, attributes: ["contaId", "nome", "endereco"] })).map((a) => [a.contaId, a]));
@@ -24,9 +25,22 @@ export const mudarCamiseta = (equipe, id, { estado, motivo = "" }, ip) => sequel
   const aberta = ETAPAS_CAMISETA.slice(0, -1).includes(de);
   if (!aberta || (estado !== "recusada" && ETAPAS_CAMISETA.indexOf(estado) !== ETAPAS_CAMISETA.indexOf(de) + 1)) throw naoPermitido("etapa", "Este pedido já mudou de etapa. Atualize a página e veja como ficou.");
   await c.update({ estado, motivo }, { transaction });
+  if (estado === "entregue") await Autonomo.update({ camisetaEm: agora() }, { where: { contaId: c.contaId, camisetaEm: null }, transaction });
   await Auditoria.create({ contaId: equipe.id, acao: "camiseta.etapa", alvo: c.contaId, detalhe: { de, para: estado, ...(motivo && { motivo }) }, ip }, { transaction });
   await avisar({ conta: c.contaId, modelo: `camiseta-${estado === "pronta" && c.modo === "entrega" ? "a-caminho" : estado}`, chave: `camiseta:${id}:${estado}` }, transaction);
   return { id, ...verCamiseta(c) };
+});
+/** Entregue em mãos, sem pedido, ou marcada por engano. É esta marca que libera o check-in. Repetir não muda nada. */
+export const marcarRecebida = (equipe, contaId, { recebeu }, ip) => sequelize.transaction(async (transaction) => {
+  const a = await Autonomo.findByPk(contaId, { lock: true, transaction });
+  if (!a) throw naoExiste("Não encontramos esta conta.");
+  if (!!a.camisetaEm !== recebeu) {
+    await a.update({ camisetaEm: recebeu ? agora() : null }, { transaction });
+    await Auditoria.create({ contaId: equipe.id, acao: recebeu ? "camiseta.recebida" : "camiseta.nao-recebida", alvo: contaId, detalhe: {}, ip }, { transaction });
+    if (recebeu) await avisar({ conta: contaId, modelo: "camiseta-entregue", chave: `camiseta-recebida:${contaId}:${a.camisetaEm.getTime()}` }, transaction);
+    await mudou({ conta: contaId }, transaction);
+  }
+  return { id: contaId, camisetaEm: a.camisetaEm };
 });
 /** Várias de uma vez, da mesma etapa. A que outra pessoa já mudou não impede as outras: volta em `falhas`, com o motivo. */
 export async function mudarCamisetas(equipe, { camisetas, estado }, ip) {

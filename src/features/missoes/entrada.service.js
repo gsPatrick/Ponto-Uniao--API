@@ -6,6 +6,7 @@ import { exigir, mudar } from "../participacao/participacao.service.js";
 import { SOZINHO, novoAcerto } from "./acerto.service.js";
 import { codigoCerto } from "./codigo.service.js";
 import { abreEntrada, agir, avisarLoja, daFila, fimDe, momento } from "./minha-parte.service.js";
+import { exigirCamiseta } from "./camiseta-na-entrada.service.js";
 import { ondeEstava } from "./onde-estava.service.js";
 
 /** A loja marcou falta antes de o registro feito sem internet chegar. A falta fica, mas a prova também, e a loja é avisada. */
@@ -26,6 +27,7 @@ export async function entrar(quem, id, { code, manual, posicao }) {
     const detalhe = { manual: !!manual, codigoCerto: !!certo, ...ondeEstava(conta, m, posicao) };
     if (p.situacao === "falta" && fila) return depoisDaFalta(quem, m, p, detalhe, transaction);
     exigir(p, ["confirmada"], p.situacao === "reservada" ? "Confirme sua presença antes do check-in." : "Agora não dá para fazer o check-in.");
+    exigirCamiseta(p, m, autonomo, "Você ainda não recebeu a camiseta, e ela é obrigatória para começar a missão. Veja o seu pedido em Camiseta ou fale com o suporte.");
     if (!naJanela(feito.em) && !fila) throw naoPermitido("ja-terminou", "Esta missão já terminou. Informe seus horários para receber.");
 
     if (certo && !feito.foraDoPrazo && naJanela(feito.em)) {

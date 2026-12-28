@@ -25,7 +25,7 @@ async function pessoa(id) {
   return {
     id, area: "autonomo", nome: a.nome, email: conta.email, celular: conta.celular, situacao: conta.situacao, motivo: conta.motivo, saidaPedidaEm: conta.exclusaoPedidaEm, criadoEm: conta.criadoEm,
     pix: a.pixCifrado ? { ...verChave(a), alerta } : null, podeTrocarChave: conta.situacao === "desativada", emVerificacao, suspensao: s ? { ate: s.fimEm, motivo: s.motivo } : null,
-    missoesFeitas: n.feitas, faltas: n.faltas, missoesMarcadas: n.marcadas, alertasAbertos: n.alertas, pedidosAbertos: n.pedidos, aReceber: reais(n.livres), naFila: reais(n.na_fila), ...mais,
+    camisetaEm: a.camisetaEm, missoesFeitas: n.feitas, faltas: n.faltas, missoesMarcadas: n.marcadas, alertasAbertos: n.alertas, pedidosAbertos: n.pedidos, aReceber: reais(n.livres), naFila: reais(n.na_fila), ...mais,
   };
 }
 async function empresa(id) {

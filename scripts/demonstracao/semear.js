@@ -46,7 +46,7 @@ export async function semear({ adminEmail, adminSenha, demoSenha }) {
 
   const pessoas = await Promise.all(PESSOAS.map(async ([login, nome, foto, rua, numero, bairro, latitude, longitude, funcoes, bio], i) => {
     const cpf = cpfDe(i), c = await conta("autonomo", login, { cpfCifrado: cifrarTexto(cpf), cpfIndice: indice(cpf), celular: `5199900${String(1000 + i)}`, preferencias: { guia: "telas", funcoes, distancia: "todas", dias: [], meta: 600 } });
-    await M.Autonomo.create({ contaId: c.id, nome, apelido: nome.split(" ")[0], bio, experiencias: escolher([["atendimento", "supermercado"], ["estoque"], ["restaurante", "vendas"]], i), transporte: escolher(["moto", "onibus", "carro"], i), cep: "", endereco: `${rua}, ${numero}, ${bairro}`, latitude, longitude, pixTipo: "cpf", pixCifrado: cifrarTexto(cpf) });
+    await M.Autonomo.create({ contaId: c.id, nome, apelido: nome.split(" ")[0], bio, experiencias: escolher([["atendimento", "supermercado"], ["estoque"], ["restaurante", "vendas"]], i), transporte: escolher(["moto", "onibus", "carro"], i), cep: "", endereco: `${rua}, ${numero}, ${bairro}`, latitude, longitude, pixTipo: "cpf", pixCifrado: cifrarTexto(cpf), camisetaEm: antes(24 * 60) });
     await salvarFoto({ contaId: c.id }, await baixarFoto(foto), {});
     return { id: c.id, nome, funcoes };
   }));
@@ -146,6 +146,7 @@ export async function semear({ adminEmail, adminSenha, demoSenha }) {
   const conversa = async (quem, tipo, assunto, texto, h) => { const p = await M.Pedido.create({ contaId: quem, grupo: "suporte", tipo, assunto, texto, onde: "", dados: {}, situacao: "enviado", esperaDesde: antes(h), criadoEm: antes(h) }); await M.Mensagem.create({ pedidoId: p.id, de: "voce", contaId: quem, texto, automatica: false, criadoEm: antes(h) }); };
   await conversa(elisa.id, "pagamento", "Dúvida sobre o Pix", "Oi! Se eu trabalhar na quinta, recebo nesta semana ou na outra?", 3);
   await conversa(pampa.c.id, "missao", "Publicar para o fim de semana", "Consigo publicar duas funções no mesmo horário?", 7);
+  await M.Autonomo.update({ camisetaEm: null }, { where: { contaId: [ivan, julia, lucas].map((p) => p.id) } }); // esperam a camiseta: sem ela, o check-in não abre
   for (const [i, p] of [ivan, julia, lucas].entries()) await M.Camiseta.create({ contaId: p.id, tamanho: escolher(["M", "G", "P"], i), modo: "retirada", estado: "pedida" });
   const turma = await criarTurma(admin, { name: "Caixa na prática", text: "Uma manhã para aprender a abrir, operar e fechar o caixa.", curso: "caixa", place: "Avenida Pedro Adams Filho, 4210, Novo Hamburgo", how: "Leve um documento com foto.", date: somarDias(HOJE, 6), start: 9, hours: 3 }, "");
   for (const p of [ivan, helena]) await M.TurmaInscricao.create({ turmaId: turma.id, contaId: p.id, situacao: "inscrita", inscritaEm: antes(30), regraVersao });

@@ -4,6 +4,7 @@ import { naoPermitido } from "../../utils/app-error.js";
 import { agora } from "../../utils/relogio.js";
 import { custoDe } from "../../utils/taxa.js";
 import { avisar } from "../avisos/avisar.service.js";
+import { exigirCamiseta } from "../missoes/camiseta-na-entrada.service.js";
 import { horarioOcupado } from "../missoes/horario-ocupado.service.js";
 import { missaoEscrita } from "../participacao/missao-textos.service.js";
 import { excluiu } from "../participacao/missao-formato.service.js";
@@ -19,6 +20,7 @@ const contar = (missao, p, h, modelo, transaction) => avisar({ conta: p.contaId,
 export const liberarEntrada = (gestor, alvo, feito) => naPessoa(gestor, alvo, async (missao, p, transaction) => {
   exigir(p, ["reservada", "confirmada"], "A entrada desta pessoa já foi resolvida.");
   if (!entradaAberta(missao, feito.em)) throw naoPermitido("fora-da-hora", feito.em < missao.inicioEm ? `A entrada abre ${quandoAbre(regrasDe(missao.regraVersao, missao.funcao).ENTRADA_ANTES_MIN)}.` : "A missão já terminou. Informe os horários da pessoa.");
+  exigirCamiseta(p, missao, p.autonomo, "Esta pessoa ainda não recebeu a camiseta, que é obrigatória para começar. Fale com o suporte.");
   const h = await mudar(p, { situacao: "presente", entradaEm: feito.em, pelaLoja: true }, { ...autor(gestor), acao: "entrada.loja", feito }, transaction);
   await contar(missao, p, h, "entrada-liberada", transaction);
 });

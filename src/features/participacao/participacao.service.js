@@ -22,7 +22,7 @@ export const perdeuLugar = (p) => p.situacao === "perdeu" && !SEM_CULPA.includes
 export const naMissao = { situacao: { [Op.notIn]: FORA } };
 export const COM_GENTE = [
   { model: Empresa, as: "empresa" }, { model: Unidade, as: "unidade" },
-  { model: Participacao, as: "participacoes", separate: true, order: [["criadoEm", "ASC"]], include: { model: Autonomo, as: "autonomo", attributes: ["contaId", "nome", "apelido"] } },
+  { model: Participacao, as: "participacoes", separate: true, order: [["criadoEm", "ASC"]], include: { model: Autonomo, as: "autonomo", attributes: ["contaId", "nome", "apelido", "camisetaEm"] } },
 ];
 /** Trava a linha da missão: duas pessoas na última vaga, ou loja e pessoa ao mesmo tempo, entram em fila. */
 /** [ocupados, lugares], ou null se a loja cancelou. */

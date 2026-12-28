@@ -12,6 +12,8 @@ import { papeisDe } from "../cadastro/cadastro.service.js";
 import { comEnvio, documentosDoCadastro } from "../documentos/exigencia.service.js";
 import { cidadesDe } from "../equipe-apoio/ficha-mais.service.js";
 import { fotosParaEquipe } from "../fotos/foto-endereco.service.js";
+import { regrasDaReserva } from "../participacao/regras-da-reserva.service.js";
+import { regrasAgora } from "../regras/regras.service.js";
 import { primeiroNome } from "../../utils/nome.js";
 import { tentarEmail } from "../emails/emails.service.js";
 
@@ -75,6 +77,6 @@ export async function decidirCadastro(equipe, id, { decisao, motivo = "", corrig
     return linha;
   });
   const { email } = await Conta.findByPk(id, { attributes: ["email"] });
-  await tentarEmail(email, MODELO[status], { area: c.tipo, nome: primeiroNome(c.dados.respNome ?? c.dados.nome), motivoTexto: motivo });
+  await tentarEmail(email, MODELO[status], { area: c.tipo, nome: primeiroNome(c.dados.respNome ?? c.dados.nome), motivoTexto: motivo, camiseta: status === "aprovado" && c.tipo === "autonomo" && regrasDaReserva((await regrasAgora()).valores).SHIRT_REQUIRED });
   return { id, status: c.status };
 }

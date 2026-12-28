@@ -153,7 +153,7 @@ function sempreDentro(n, tokenHash) {
 const criarConta = (tipo, extra) => M.Conta.create({ tipo, email: `${tipo}${++serie}@exemplo.com`, senhaHash: "x", emailConfirmadoEm: agora(), ...extra });
 export async function novoAutonomo(extra = {}) {
   const conta = await criarConta("autonomo", { cpfCifrado: cifrarTexto("52998224725"), cpfIndice: indice(randomUUID()) });
-  const autonomo = await M.Autonomo.create({ contaId: conta.id, nome: `Pessoa ${serie}`, apelido: "", pixTipo: "cpf", pixCifrado: cifrarTexto("52998224725"), ...extra });
+  const autonomo = await M.Autonomo.create({ contaId: conta.id, nome: `Pessoa ${serie}`, apelido: "", pixTipo: "cpf", pixCifrado: cifrarTexto("52998224725"), camisetaEm: agora(), ...extra });
   return { conta, autonomo, n: await entrarComo(conta) };
 }
 export async function novaEmpresa({ unidades = ["Centro"], ...extra } = {}) {

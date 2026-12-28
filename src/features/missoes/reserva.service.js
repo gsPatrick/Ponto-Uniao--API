@@ -20,6 +20,7 @@ import { agir, avisarLoja, daqui, emHoras, faltam, momento } from "./minha-parte
 import { RESERVAS_POR_MINUTO, nomeCurso } from "./missoes.constants.js";
 import { fichaDe, oQueFalta } from "./requisitos.service.js";
 import { seguidasNaUnidade, textoSeguidas } from "./seguidas-unidade.service.js";
+import { pedirCamiseta } from "../camiseta/camiseta-avisos.service.js";
 import { avisarQueAbriu } from "./vaga-aberta.service.js";
 
 const H = 60;
@@ -76,7 +77,7 @@ export async function reservar({ conta, autonomo }, id, { ruleVersion } = {}) {
   if (await jaLotou(id, conta.id)) throw LOTADA();
   return comMissao(id, async (m, transaction) => {
     // Trava também a pessoa: duas missões no mesmo horário, ou a quarta seguida na mesma loja, tocadas juntas, entram em fila. Sempre a missão primeiro.
-    await Autonomo.findByPk(conta.id, { lock: true, transaction });
+    const pessoa = await Autonomo.findByPk(conta.id, { lock: true, transaction });
     // A conta pode ter sido excluída ou desativada enquanto este pedido esperava na fila.
     if (!(await Conta.count({ where: { id: conta.id, situacao: "ativa", excluidaEm: null, exclusaoPedidaEm: null }, transaction }))) throw semSessao();
     // A reserva nasce com a regra de agora e fica com ela até o fim.
@@ -87,6 +88,7 @@ export async function reservar({ conta, autonomo }, id, { ruleVersion } = {}) {
     const p = await Participacao.create({ missaoId: m.id, contaId: conta.id, situacao, regraVersao: regra.versao }, { transaction });
     await p.reload({ transaction }); // traz os padrões do banco
     await Historico.create({ participacaoId: p.id, de: null, para: situacao, por: conta.id, acao: "reservou", detalhe: {}, em: agora() }, { transaction });
+    await pedirCamiseta(m, pessoa, valores, transaction);
     p.autonomo = autonomo;
     m.participacoes.push(p);
     return verMissao(m, autonomo);

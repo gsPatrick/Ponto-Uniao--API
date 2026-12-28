@@ -76,11 +76,13 @@ const AUTONOMO = {
   "comunidade-comentou": ["Comunidade: comentário na sua publicação", "evento", "Comentaram na sua publicação", "Abra a Comunidade para ler."],
   "comunidade-pontos": ["Comunidade: pontos novos, em uma linha só", "pontos", "{onde} recebeu {pontos}", "São pontos da Comunidade. Eles não mudam a sua Pontuação.", { chaves: ["onde", "pontos"], canais: SO_SINO }],
   "dica-recusada": ["Dica recusada", "evento", "Sua dica não entrou no mural", "Ela continua guardada nas suas sugestões."],
-  "camiseta-separada": ["Camiseta separada", "evento", "Sua camiseta foi separada", "Acompanhe em Camiseta."],
-  "camiseta-a-caminho": ["Camiseta a caminho", "evento", "Sua camiseta está a caminho", "Ela vai para o seu endereço."],
-  "camiseta-pronta": ["Camiseta pronta para retirar", "evento", "Sua camiseta está pronta", "Veja em Camiseta como retirar."],
-  "camiseta-entregue": ["Camiseta entregue", "evento", "Camiseta entregue", "Use quando quiser."],
-  "camiseta-recusada": ["Camiseta recusada", "evento", "Não deu para enviar sua camiseta", "Veja o motivo em Camiseta."],
+  "camiseta-pedir": ["Reservou sem pedir a camiseta", "camiseta", "Peça a sua camiseta", "{missao}. A camiseta é obrigatória para fazer o check-in. Escolha o tamanho e como quer receber.", m()],
+  "camiseta-lembrete": ["Perto da missão e ainda sem a camiseta", "camiseta", "Você ainda não recebeu a camiseta", "{missao}. Sem ela, o check-in não abre. Veja o seu pedido ou fale com o suporte.", m()],
+  "camiseta-separada": ["Camiseta separada", "camiseta", "Sua camiseta foi separada", "Acompanhe em Camiseta."],
+  "camiseta-a-caminho": ["Camiseta a caminho", "camiseta", "Sua camiseta está a caminho", "Ela vai para o seu endereço."],
+  "camiseta-pronta": ["Camiseta pronta para retirar", "camiseta", "Sua camiseta está pronta", "Veja em Camiseta como retirar."],
+  "camiseta-entregue": ["Camiseta entregue", "camiseta", "Camiseta entregue", "O seu check-in está liberado. Leve a camiseta quando for trabalhar."],
+  "camiseta-recusada": ["Camiseta recusada", "camiseta", "Não deu para enviar sua camiseta", "Veja o motivo em Camiseta."],
   "documento-falta": ["Falta enviar um documento", "evento", "Falta enviar um documento", "Envie até {ate}, em Documentos e dados.", { chaves: ["ate"], pede: ["ate"] }],
   "documento-venceu": ["O prazo do documento terminou", "evento", "O prazo do documento terminou", "Envie assim que puder, em Documentos e dados."],
   "nota-retirada": ["Avaliação retirada", "evento", "A avaliação foi retirada", "{missao}. Veja a resposta no seu Perfil.", m()],
@@ -185,11 +187,12 @@ const PEDACOS = {
 
 /** O botão de cada tipo, no celular e no e-mail. */
 export const BOTOES = {
-  autonomo: { abriu: "Ver missão", presenca: "Confirmar", lembrete: "Ver missão", cancelada: "Ver missões", maisTempo: "Responder", responder: "Responder", horas: "Ver ganhos", pix: "Ver ganhos", perto: "Ver missão", pontos: "Ver a Comunidade", antecipacao: "Ver ganhos", pixVoltou: "Conferir a chave", suspensao: "Ver a suspensão", evento: "Ver" },
+  autonomo: { abriu: "Ver missão", presenca: "Confirmar", lembrete: "Ver missão", cancelada: "Ver missões", maisTempo: "Responder", responder: "Responder", horas: "Ver ganhos", pix: "Ver ganhos", perto: "Ver missão", pontos: "Ver a Comunidade", antecipacao: "Ver ganhos", pixVoltou: "Conferir a chave", suspensao: "Ver a suspensão", camiseta: "Ver camiseta", evento: "Ver" },
   empresa: { vagas: "Ver missão", desistiu: "Ver missão", chegou: "Ver equipe", horas: "Conferir", fatura: "Ver fatura", limite: "Ver gastos", recarga: "Ver saldo", saldoBaixo: "Recarregar", evento: "Ver" },
 };
 /** Sem estes, a pessoa iria à loja à toa, perderia o lugar sem saber ou ficaria sem saber que não pode reservar. */
 const MUDAM_O_DIA = [
+  "camiseta-pedir", "camiseta-lembrete",
   "presenca", "missao-cancelada", "reserva-cancelada", "reserva-caiu", "perdeu-lugar", "suspensa-falta", "suspensa-sem-confirmar", "suspensao-terminou", "mais-tempo", "veio-confirmado", "veio-discordou",
   "falta-desfeita-loja", "falta-desfeita-equipe", "negada-sem-falta", "negada-com-falta", "justificativa-aceita", "justificativa-negada", "turma-horario", "turma-lugar", "turma-cancelada", "turma-desmarcada", "turma-conta-desativada", "turma-exclusao",
   "atraso", "nao-entrou", "cancelou", "nao-confirmou", "lugar-livre", "reserva-caiu-loja",

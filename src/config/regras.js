@@ -93,7 +93,7 @@ const OUTRAS = {
   SESSAO_EQUIPE_H: 12, // [EX] sem uso; o teto de 7 dias é fixo
   GUARDA_ACESSO_MESES: 6, USO_GUARDA_MESES: 12, RASCUNHO_DIAS: 180, GUARDA_DOCUMENTOS_MESES: 0, GUARDA_CONTRATO_MESES: 0,
   // Arquivos: [C] o tamanho do anexo; [EX] os outros
-  ARQUIVO_MB: 10, ANEXO_MB: 5, ANEXOS_POR_MENSAGEM: 5, AVISO_VALE_H: 24, TROCA_EMPRESA_PEDE_ACEITE: true,
+  ARQUIVO_MB: 10, ANEXO_MB: 5, ANEXOS_POR_MENSAGEM: 5, AVISO_VALE_H: 24, CAMISETA_LEMBRA_H: 48, TROCA_EMPRESA_PEDE_ACEITE: true,
   // Dinheiro automático: só o dono troca, com a senha
   MODO_FINANCEIRO: "manual", COBRANCA_TAXA: "adicional_empresa", GATEWAY_TESTE_VALE_H: 24, GATEWAY_ANTIGA_DIAS: 30, GATEWAY_AVISA_DIAS: [1, 7, 15, 30],
   TARIFA_GATEWAY: "ponto_uniao", SAIDA_TENTA_MIN: 60,
@@ -101,7 +101,7 @@ const OUTRAS = {
   PRAZO_CADASTROS_H: 0, PRAZO_REVISOES_H: 0, PRAZO_DOCUMENTOS_H: 0, PRAZO_ALERTAS_H: 0, PRAZO_VINCULOS_H: 0, PRAZO_TURMAS_H: 0, PRAZO_HORAS_H: 0, PRAZO_NEGADAS_H: 0, PRAZO_SUSPENSOES_H: 0, PRAZO_CONTESTACOES_H: 0, PRAZO_AVALIACOES_H: 0, PRAZO_RETIDOS_H: 0, PRAZO_SUPORTE_H: 0, PRAZO_SEGURO_H: 0, PRAZO_CONTAS_H: 0, PRAZO_RECARGAS_H: 0, PRAZO_PIX_FALHOU_H: 0, PRAZO_ENCERRAMENTOS_H: 0, PRAZO_COMUNIDADE_H: 0, PRAZO_CAMISETAS_H: 0, PRAZO_DICAS_H: 0,
   // Partes do aplicativo que ligam e desligam. A Vida fica de fora por decisão do cliente [C]; o que a pessoa guardou continua
   // A Comunidade espera o advogado aprovar os termos dela: quem liga é a equipe, no painel. Na demonstração do front, ela aparece ligada
-  VIDA_LIGADA: false, COMUNIDADE_LIGADA: false, CAMISETA_LIGADA: true, SEGURO_LIGADO: true, CURSOS_LIGADOS: true, TURMAS_LIGADAS: true, ANTECIPACAO_LIGADA: true,
+  VIDA_LIGADA: false, COMUNIDADE_LIGADA: false, CAMISETA_LIGADA: true, CAMISETA_OBRIGATORIA: true, SEGURO_LIGADO: true, CURSOS_LIGADOS: true, TURMAS_LIGADAS: true, ANTECIPACAO_LIGADA: true,
 };
 /** Os valores da versão 1. */
 export const REGRAS_PADRAO = Object.freeze({

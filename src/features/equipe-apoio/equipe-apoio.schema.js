@@ -48,6 +48,7 @@ export const mudarCamiseta = { params, body: z.discriminatedUnion("estado", [z.s
 export const dicas = lista({ situacao: z.enum(["analise", "publicada", "recusada"]).default("analise"), busca: texto(80).default("") });
 export const decidirDica = { params, body: z.discriminatedUnion("decisao", [z.strictObject({ decisao: z.literal("publicar"), assunto: z.enum(ASSUNTOS_DA_DICA, "Escolha o assunto da dica.") }), z.strictObject({ decisao: z.literal("recusar"), motivo: motivo.optional() })]) };
 export const contas = lista({ area: areas, estado: z.enum(NOMES_ESTADOS).optional(), situacao: z.enum(["ativa", "bloqueada", "desativada", "encerrada"]).optional(), origem: z.enum(["divida", "equipe"]).optional(), busca: texto(80).optional() });
+export const marcarRecebida = { params, body: z.strictObject({ recebeu: z.boolean() }) };
 export const verConta = { params: z.object({ area: areas, id }) };
 export const mudarConta = { params: z.object({ area: areas, id }), body: z.discriminatedUnion("situacao", [z.strictObject({ situacao: z.literal("desativada"), motivo }), z.strictObject({ situacao: z.literal("ativa"), motivo: motivo.optional() })]) };
 export const decidir = { params, body: z.strictObject({ aceita: z.boolean(), resposta }) };

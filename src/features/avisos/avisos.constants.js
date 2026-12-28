@@ -25,6 +25,7 @@ const DO_CODIGO = {
     antecipacao: { escolha: "pagamentos", caminho: "/ganhos" },
     pixVoltou: { urgente: true, caminho: "/ganhos" },
     suspensao: { urgente: true, caminho: "/pausa" },
+    camiseta: { urgente: true, caminho: "/camiseta" },
     evento: { urgente: true, caminho: null },
   },
   empresa: {

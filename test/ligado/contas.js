@@ -28,7 +28,7 @@ export async function semearContas() {
   const senhaHash = await guardarSenha(SENHA), cpf = cifrarTexto("52998224725");
   const conta = async (tipo, email, mais) => { const c = await criar(tipo, email, mais); if (tipo !== "equipe") await M.Aceite.create({ contaId: c.id, versao: VERSAO_LEGAL, documentos: DOCUMENTOS_LEGAIS[tipo], ip: "" }); return c; }; // quem se cadastra aceita os termos: sem isto, a folha deles cobre todas as telas
   const criar = (tipo, email, mais) => M.Conta.create({ tipo, email, senhaHash, emailConfirmadoEm: agora(), ...(tipo === "autonomo" && { cpfCifrado: cpf, cpfIndice: indice(randomUUID()) }), ...mais });
-  const autonomo = async (email, nome, { conta: daConta, ...mais } = {}) => { const c = await conta("autonomo", email, daConta); await M.Autonomo.create({ contaId: c.id, nome, apelido: "", ...mais }); return c; };
+  const autonomo = async (email, nome, { conta: daConta, ...mais } = {}) => { const c = await conta("autonomo", email, daConta); await M.Autonomo.create({ contaId: c.id, nome, apelido: "", camisetaEm: email.startsWith("faz-atraso") ? null : new Date(), ...mais }); return c; };
   const gestor = async (empresa, email, nome, papel, { unidadeId = null, ...mais } = {}) => { const c = await conta("gestor", email); await M.Gestor.create({ empresaId: empresa.id, contaId: c.id, unidadeId, nome, email, papel, aceitoEm: agora(), ...mais }); return c; };
   const empresa = async (email, nome, unidades = []) => {
     const e = await M.Empresa.create({ nome, razao: `${nome} Ltda`, cnpj: String(11222333000100 + ++serie), telefone: "1130000000", email, segmento: "mercado", desde: "2026-01-05", emailFatura: email, pagamento: "pix", modo: "saldo" }), us = [];

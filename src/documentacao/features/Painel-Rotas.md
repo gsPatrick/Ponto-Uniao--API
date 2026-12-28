@@ -657,6 +657,9 @@ Várias de uma vez, até 100: `{ "camisetas": ["a", "b"], "estado": "separada" }
 ### PATCH /camisetas/:id
 `{ "estado": "separada" }`, sem pular etapa, ou `{ "estado": "recusada", "motivo": "..." }`. 422 `etapa`.
 
+### POST /contas/autonomo/:id/camiseta
+`{ "recebeu": true }` → `{ "id", "camisetaEm" }`. Para a camiseta entregue em mãos, sem pedido, ou marcada por engano. Marcar um pedido como `entregue` faz o mesmo. É esta marca que libera o check-in quando `CAMISETA_OBRIGATORIA` está ligada.
+
 ### GET /dicas
 `?situacao=`: `analise`, `publicada`, `recusada`. `?busca=`: nome ou texto. `quantas` conta as três com a mesma busca. Cada dica tem `em`, `decididaEm` (nula enquanto espera) e `rosto`, a foto de quem mandou. Recusada pode ser publicada depois, e publicada pode sair do mural.
 
