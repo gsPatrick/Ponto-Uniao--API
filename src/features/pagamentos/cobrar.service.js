@@ -55,7 +55,7 @@ export async function cobrarFatura(gestor, faturaId, metodo) {
     if (paga) throw conflito("pagamento-informado", `${paga.informadaPor} informou que já pagou esta fatura. Espere ${semBanco(paga) ? "a nossa equipe" : "o banco"} confirmar.`);
     const { versao, valores } = await regrasAgora(transaction), { receber } = await regraDaRecarga(transaction);
     const viva = await Cobranca.findOne({ where: { faturaId, metodo, situacao: "aberta", centavos: f.totalCentavos, venceEm: { [Op.gt]: agora() } }, transaction });
-    return [viva ?? await nova({ faturaId, metodo, receber, centavos: f.totalCentavos, venceEm: prazo(metodo, f.vencimento, valores), regraVersao: versao }, gestor, transaction), f];
+    return [viva ? await comDestino(viva, receber, transaction) : await nova({ faturaId, metodo, receber, centavos: f.totalCentavos, venceEm: prazo(metodo, f.vencimento, valores), regraVersao: versao }, gestor, transaction), f];
   });
   return pedirCodigo(cobranca, fatura.competencia.replace("-", " "));
 }
@@ -73,7 +73,8 @@ export async function cobrarRecarga(gestor, { unit, centavos, metodo = "pix" }) 
     const conta = regra.automatico ? await gatewayAtual(transaction).catch(() => { throw foraDoAr("Não conseguimos gerar o Pix agora. Tente de novo mais tarde."); }) : { modo: "manual" };
     // Quem volta à folha continua no mesmo pedido.
     const viva = await Cobranca.findOne({ where: { unidadeId: unit, faturaId: null, ...conta, metodo, centavos, pedidaPor: gestor.id, situacao: "aberta", informadaEm: null, venceEm: { [Op.gt]: agora() } }, transaction });
-    return viva ?? await nova({ ...conta, unidadeId: unit, metodo, centavos, venceEm: daqui({ dias: regra.dias }), minimoCentavos: regra.minimo * 100, receber: regra.receber, regraVersao: regra.versao }, gestor, transaction);
+    if (viva) return comDestino(viva, regra.receber, transaction);
+    return nova({ ...conta, unidadeId: unit, metodo, centavos, venceEm: daqui({ dias: regra.dias }), minimoCentavos: regra.minimo * 100, receber: regra.receber, regraVersao: regra.versao }, gestor, transaction);
   });
   if (!provedorDe(cobranca).esperaEquipe) await pedirCodigo(cobranca, "SALDO");
   return { ...recargaTela(cobranca), comprovante: false };
@@ -94,6 +95,14 @@ export const informar = (gestor, id, sim) => sequelize.transaction(async (transa
   if (!sim) return cobrancaTela(await c.update({ informadaEm: null, informadaPor: "" }, { transaction }));
   return cobrancaTela(c.informadaEm ? c : await c.update({ informadaEm: agora(), informadaPor: gestor.nome }, { transaction }));
 });
+/** Pedida antes de a equipe cadastrar a chave: não prometia destino nenhum, então recebe o de agora. A que já tem o dela não muda. */
+const comDestino = (c, receber, transaction) => (c.receber || !receber || c.modo !== "manual" ? c : c.update({ receber }, { transaction }));
+/** O mesmo, só para mostrar: ler não grava. */
+export async function destinoNaTela(lista) {
+  const sem = lista.filter((c) => !c.receber && c.modo === "manual" && c.situacao !== "paga" && c.situacao !== "cancelada");
+  if (sem.length) { const { receber } = await regraDaRecarga(); if (receber) for (const c of sem) c.setDataValue("receber", receber); }
+  return lista;
+}
 /** A recarga na tela da empresa: a situação, por que foi recusada, quanto chegou e para onde mandar, como valia no pedido. `pix` nulo: a empresa combina com o Ponto União. */
 export function recargaTela(c) {
   const fase = faseDe(c);
@@ -109,6 +118,7 @@ export async function recargas(gestor) {
   const lista = await Cobranca.findAll({ where: { empresaId: gestor.empresaId, faturaId: null, unidadeId: gestor.unidadeId ?? { [Op.ne]: null }, [Op.or]: [
     { situacao: "aberta", informadaEm: { [Op.ne]: null } }, { venceEm: { [Op.gt]: daqui({ dias: -regra.RECARGA_NA_TELA_DIAS }) }, [Op.and]: SEM_CODIGO_PRONTO() },
   ] }, order: [["criadoEm", "DESC"]], limit: 50 });
+  await destinoNaTela(lista);
   const comArquivo = new Set((await Arquivo.findAll({ where: { papel: lista.map((c) => papelDaRecarga(c.id)), situacao: "pronto" }, attributes: ["papel"] })).map((a) => a.papel));
   const vistos = new Set();
   const repetida = (c) => { const chave = `${c.unidadeId}:${c.centavos}:${c.pedidaPor}`; return vistos.has(chave) || !vistos.add(chave); };

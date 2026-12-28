@@ -3,7 +3,7 @@ import { Arquivo, Cobranca, Empresa, sequelize } from "../../models/index.js";
 import { conflito, naoExiste, naoPermitido } from "../../utils/app-error.js";
 import { agora } from "../../utils/relogio.js";
 import { abrir, prepararEnvio } from "../arquivos/arquivos.service.js";
-import { recargaTela } from "../pagamentos/cobrar.service.js";
+import { destinoNaTela, recargaTela } from "../pagamentos/cobrar.service.js";
 import { faseDe, papelDaRecarga } from "./recarga-fase.js";
 
 const achar = async (gestor, id, opcoes) => {
@@ -18,7 +18,7 @@ const comTrava = (gestor, id, fn) => sequelize.transaction(async (transaction) =
   if (c.situacao === "cancelada") throw conflito("recarga-cancelada", "Esta recarga foi cancelada. Peça outra.");
   return recargaTela(await fn(c, transaction));
 });
-export const verRecarga = async (gestor, id) => recargaTela(await achar(gestor, id));
+export const verRecarga = async (gestor, id) => recargaTela((await destinoNaTela([await achar(gestor, id)]))[0]);
 /** Também depois de vencer ou de ser recusada: a pessoa pode ter pago tarde, ou achado o comprovante certo. */
 export const informarRecarga = (gestor, id, sim) => comTrava(gestor, id, (c, transaction) => {
   if (!sim) return faseDe(c) === "conferencia" ? c.update({ informadaEm: null, informadaPor: "" }, { transaction }) : c;

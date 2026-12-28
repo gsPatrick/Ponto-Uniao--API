@@ -90,7 +90,7 @@ const NA_FASE = { encerradas: "fase NOT IN ('conferencia','aguardando')" }, ORDE
 export async function listarRecargas({ fase, busca = "", limite = 50, cursor = 0 } = {}) {
   const f = porEmpresa(busca), valores = { ...f.valores, fase, agora: agora() };
   const ordem = ORDEM[fase] ?? "coalesce(conferida_em, criado_em) DESC, id";
-  const base = `FROM (SELECT c.*, ${FASE_SQL} AS fase, e.nome AS empresa, e.cnpj, u.nome AS unidade FROM cobrancas c JOIN empresas e ON e.id = c.empresa_id JOIN unidades u ON u.id = c.unidade_id
+  const base = `FROM (SELECT c.*, ${FASE_SQL} AS fase, e.nome AS empresa, e.cnpj, e.situacao AS empresa_situacao, u.nome AS unidade FROM cobrancas c JOIN empresas e ON e.id = c.empresa_id JOIN unidades u ON u.id = c.unidade_id
     WHERE c.fatura_id IS NULL ${f.onde}) x`, de = `${base} ${fase ? `WHERE ${NA_FASE[fase] ?? "fase = :fase"}` : ""}`;
   const [linhas, [conta], fases] = await Promise.all([
     consulta(`SELECT y.*, (SELECT mime FROM arquivos WHERE papel = 'recarga:' || y.id AND situacao = 'pronto' ORDER BY atualizado_em DESC LIMIT 1) AS mime
@@ -100,7 +100,7 @@ export async function listarRecargas({ fase, busca = "", limite = 50, cursor = 0
     consulta(`SELECT fase, count(*)::int AS quantas ${base} GROUP BY 1`, valores),
   ]), { total } = conta;
   return { ...emPartes(linhas.map((l) => ({
-    id: l.id, fase: l.fase, empresa: { id: l.empresa_id, nome: l.empresa, cnpj: l.cnpj }, unidade: { id: l.unidade_id, nome: l.unidade }, valor: reais(l.centavos), recebido: l.recebido_centavos ? reais(l.recebido_centavos) : null,
+    id: l.id, fase: l.fase, empresa: { id: l.empresa_id, nome: l.empresa, cnpj: l.cnpj, situacao: l.empresa_situacao }, unidade: { id: l.unidade_id, nome: l.unidade }, valor: reais(l.centavos), recebido: l.recebido_centavos ? reais(l.recebido_centavos) : null,
     motivo: l.motivo, por: l.pedida_por_nome, criadaEm: l.criado_em, venceEm: l.vence_em, informadaEm: l.informada_em, informadaPor: l.informada_por, conferidaEm: l.conferida_em, codigoPix: l.codigo_pix ?? "", comprovante: l.mime ? { tipo: l.mime } : null, modo: l.modo,
   })), total, { limite, cursor }), soma: { pedido: reais(conta.pedido), chegou: reais(conta.chegou), pagas: conta.pagas }, empresas: conta.empresas, fases: Object.fromEntries(FASES.map((f) => [f, fases.find((l) => l.fase === f)?.quantas ?? 0])) };
 }

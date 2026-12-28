@@ -95,7 +95,7 @@ test("regra trocada no painel: a recarga pedida segue a antiga, e a próxima, da
   await trocar({ RECARGA_MIN: 100, RECARGA_DIAS: 7, RECEBER: { chave: "pix@exemplo.com", titular: "Titular Um", banco: "", instrucao: "" } });
   const novo = await pedir(loja, 100); assert.equal((await loja.n.post(R, { unit: loja.unidades[0].id, value: 60 })).status >= 400, true, "60 já é menos que o mínimo novo"); await trocar({ RECEBER: { chave: "outra@exemplo.com", titular: "Titular Dois", banco: "", instrucao: "" } });
   const [a, b] = [(await loja.n.get(`${R}/${antes.id}`)).corpo, (await loja.n.get(`${R}/${novo.id}`)).corpo];
-  assert.deepEqual([a.minimo, a.pix, b.minimo, b.pix.titular], [50, null, 100, "Titular Um"]); const dias = (r) => Math.round((new Date(r.venceEm) - new Date(r.criadaEm)) / DIA); assert.deepEqual([dias(a), dias(b)], [3, 7]);
+  assert.deepEqual([a.minimo, a.pix.titular, b.minimo, b.pix.titular], [50, "Titular Dois", 100, "Titular Um"], "sem destino gravado, mostra o de agora"); const dias = (r) => Math.round((new Date(r.venceEm) - new Date(r.criadaEm)) / DIA); assert.deepEqual([dias(a), dias(b)], [3, 7]);
   const gravadas = await M.Cobranca.findAll({ order: ["criadoEm"] }); assert.deepEqual(gravadas.map((c) => c.regraVersao), [1, 2]);
 });
 test("saldo ou fatura: a missão nascida com fatura ainda é cobrada depois que a regra volta para saldo, e só ela", async () => {
