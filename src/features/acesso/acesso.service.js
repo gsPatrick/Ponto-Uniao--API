@@ -13,6 +13,7 @@ import { confirmarCadastro } from "./registrar.service.js";
 import { abrirSessao, encerrarTodas } from "./sessao.service.js";
 import { AREA } from "../avisos/avisos.constants.js";
 import { tentarEmail } from "../emails/emails.service.js";
+import { naCaixa } from "../../providers/email/index.js";
 
 const TIPOS = { autonomo: "autonomo", empresa: "gestor", equipe: "equipe" };
 const DO_TIPO = { autonomo: "autonomo", gestor: "empresa", equipe: "equipe" };
@@ -64,7 +65,9 @@ export async function entrar(dados, cliente) {
   // A mesma pessoa pode ter as duas contas, com a mesma senha: a tela pergunta em qual entrar. A da equipe não entra na pergunta: ela contaria o papel antes do código.
   if (certas.length > 1 && !daEquipe) return { resposta: { escolher: certas.map((c) => DO_TIPO[c.tipo]) } };
   const conta = daEquipe ?? certas[0];
-  if (daEquipe || !conta.emailConfirmadoEm || conta.duasEtapas) {
+  // [PROVISÓRIO] Sem servidor de e-mail, o código cairia na caixa de entrada, que abre com esta mesma senha: não protege nada, e só atrapalha.
+  // Com EMAIL_MODO=smtp ele volta sozinho. Quem ainda não confirmou o e-mail continua confirmando.
+  if (!conta.emailConfirmadoEm || ((daEquipe || conta.duasEtapas) && !naCaixa())) {
     const uso = daEquipe || conta.emailConfirmadoEm ? "duasEtapas" : "cadastro";
     const pedido = segredo();
     await enviarCodigo(conta, uso, { pedido });
