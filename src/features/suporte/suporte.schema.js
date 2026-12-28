@@ -1,12 +1,13 @@
 import { z } from "zod";
+import { regra } from "../../config/regras.js";
 import { tetoDe } from "../../config/conteudo/listas.js";
 import { id, texto } from "../../utils/campos.js";
 import { partes } from "../../utils/paginar.js";
-import { ANEXOS_POR_MENSAGEM, NOME_MAX, ONDE_MAX, TEXTO_MIN } from "./suporte.constants.js";
+import { NOME_MAX, ONDE_MAX, TEXTO_MIN } from "./suporte.constants.js";
 
 export const relato = texto(tetoDe("mensagemDoSuporte")).min(TEXTO_MIN, `Escreva pelo menos ${TEXTO_MIN} letras.`);
 /** Os ids devolvidos por POST /anexos, na ordem em que a pessoa escolheu. */
-export const anexos = z.array(id).max(ANEXOS_POR_MENSAGEM, `Envie até ${ANEXOS_POR_MENSAGEM} anexos por mensagem.`).refine((l) => new Set(l).size === l.length, "O mesmo anexo apareceu duas vezes.").default([]);
+export const anexos = z.array(id).refine((l) => l.length <= regra.ANEXOS_POR_MENSAGEM, { error: () => `Envie até ${regra.ANEXOS_POR_MENSAGEM === 1 ? "1 anexo" : `${regra.ANEXOS_POR_MENSAGEM} anexos`} por mensagem.` }).refine((l) => new Set(l).size === l.length, "O mesmo anexo apareceu duas vezes.").default([]);
 /** Texto, anexo ou os dois. */
 export const mensagem = (max, vazia) => z.strictObject({ texto: texto(max).default(""), anexos }).refine((m) => m.texto || m.anexos.length, { error: vazia, path: ["texto"] });
 const params = z.object({ id });

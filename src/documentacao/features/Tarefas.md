@@ -44,6 +44,7 @@ Horários de Brasília. `vagas-perto` depende da posição da loja e da pessoa.
 |---|---|
 | Códigos, desafios e limites vencidos | 1 dia |
 | Chaves de repetição | 7 dias |
+| Documento de quem já saiu, com o prazo de guarda vencido | na limpeza seguinte |
 | Aparelho de sessão encerrada | na limpeza seguinte |
 | Arquivo pedido que não chegou, ou trocado | 1 dia |
 | Anexo que não entrou em nenhuma mensagem | 1 dia |

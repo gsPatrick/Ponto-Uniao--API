@@ -2,6 +2,7 @@ import { decidirNota as decidirAvaliacao } from "../avaliacoes/decidir-nota.serv
 import * as paraTodos from "../documentos/para-todos.service.js";
 import { abrirAnexoDaEquipe } from "../suporte/anexos.service.js";
 import { entregar } from "../suporte/suporte.controller.js";
+import { testarArmazenamento, verArmazenamento } from "../arquivos/armazenamento.service.js";
 import * as camisetas from "./equipe-camisetas.service.js";
 import { verConta as ficha } from "./equipe-conta.service.js";
 import { dadosDaConta } from "./dados-da-conta.service.js";
@@ -16,6 +17,8 @@ import { comPrazo } from "../equipe-painel/prazo-da-fila.service.js";
 const lista = (fn, filas) => async (req, res) => { const l = await fn(req.valido.query); res.json(filas ? await comPrazo(filas, l) : l); };
 const acao = (fn) => async (req, res) => res.json(await fn(req.conta, req.valido.params.id, req.valido.body, req.ip));
 
+export const armazenamento = async (req, res) => res.json(await verArmazenamento());
+export const testarArquivos = async (req, res) => res.json(await testarArmazenamento(req.conta, req.ip));
 export const listarPedidos = lista(pedidos.listarPedidos, ["suporte", "seguro", "contas"]);
 export const abrirPedido = async (req, res) => res.json(await pedidos.abrirPedidoDaEquipe(req.conta, req.valido.params.id, req.ip));
 export const responderPedido = acao(pedidos.responderPedido);

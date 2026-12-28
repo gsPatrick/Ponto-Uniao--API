@@ -6,6 +6,7 @@ import { conflito, invalido, naoExiste } from "../../utils/app-error.js";
 import { limparArquivo } from "../../utils/imagem.js";
 import { log } from "../../utils/log.js";
 import { daqui } from "../../utils/relogio.js";
+import { exigirPedido } from "./guarda.service.js";
 import { ehAnexo, ehDoSeguro, maximoMb, PAPEL_ANEXO, PAPEL_COMUNIDADE, PAPEL_SEGURO } from "./arquivos.constants.js";
 
 /** "Só foto" é do painel, documento por documento. A selfie é sempre foto. */
@@ -72,6 +73,7 @@ export async function soltar(ids, papel, transaction) {
 export async function abrir(conta, id, ip) {
   const a = await Arquivo.findOne({ where: { id, situacao: "pronto" } });
   if (!a || ehAnexo(a.papel) || ehDoSeguro(a.papel) || (a.contaId !== conta.id && conta.tipo !== "equipe")) throw naoExiste();
+  if (conta.tipo === "equipe") await exigirPedido(conta, a);
   if (conta.tipo === "equipe") await Auditoria.create({ contaId: conta.id, acao: "arquivo.abrir", alvo: a.contaId, detalhe: { papel: a.papel }, ip });
   return { mime: a.mime, conteudo: await ler(a.id) };
 }

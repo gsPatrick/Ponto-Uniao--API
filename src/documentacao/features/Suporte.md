@@ -29,7 +29,7 @@ O assunto precisa estar na lista da área em `GET /config`. A conversa da empres
 
 Três passos: `POST /anexos`, `PUT` do conteúdo em `enviarPara` e o `id` em `anexos`, ao abrir o pedido ou na mensagem. Com anexo, pedido e mensagem trazem `anexos: [{ id, tipo, nome, tamanho, endereco }]`, com `tipo` `imagem` ou `pdf`, e a mensagem traz `tipo`.
 
-- JPG, PNG, WEBP ou PDF, pelo conteúdo real, até 5 MB. A foto é refeita, sem localização.
+- JPG, PNG, WEBP ou PDF, pelo conteúdo real, até `ANEXO_MB` (começa em 5 MB), e até `ANEXOS_POR_MENSAGEM` por mensagem (começa em 5). As duas são regras do painel. A foto é refeita, sem localização.
 - 5 por mensagem, 30 por dia para cada pessoa e 300 para cada pessoa da equipe [EX], em `suporte.constants.js`.
 - Abre quem vê o pedido. A equipe também, com registro na auditoria. Para os outros, 404.
 - Não há endereço público nem assinado: o conteúdo está cifrado e só a API abre. O PDF sai com `nosniff` e CSP que não deixa executar nada.

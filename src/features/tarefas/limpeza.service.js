@@ -1,7 +1,7 @@
 /**
  * Apaga o que já não serve. Os prazos são [EX], até o advogado definir os da LGPD.
  * Conta, sessão e auditoria ficam: o prazo depende do advogado. A sessão é registro de acesso, e a política promete guardar ao menos 6 meses.
- * Arquivo pronto nunca sai daqui, a não ser o de um cadastro que a pessoa abandonou o anexo que ninguém enviou e a imagem do seguro que ninguém salvou.
+ * Arquivo pronto nunca sai daqui, a não ser o que passou do prazo de guarda, o de um cadastro que a pessoa abandonou o anexo que ninguém enviou e a imagem do seguro que ninguém salvou.
  */
 import { QueryTypes } from "sequelize";
 import { Cadastro, sequelize } from "../../models/index.js";
@@ -10,6 +10,7 @@ import { cadaUm } from "../../utils/cada-um.js";
 import { agora, daqui } from "../../utils/relogio.js";
 import { regra } from "../../config/regras.js";
 import { SINO_DIAS } from "../avisos/avisos.constants.js";
+import { apagarGuardados } from "../arquivos/guarda.service.js";
 import { apagarVencidos } from "../registros-acesso/registros-acesso.service.js";
 import { EM_ALGUMA_VERSAO } from "../seguro/seguro-imagem.service.js";
 import { PAPEIS_ARQUIVO } from "../cadastro/cadastro.constants.js";
@@ -94,7 +95,7 @@ async function rascunhosAbandonados() {
   });
 }
 export async function limpar() {
-  const passos = [...Object.entries(PASSOS).map(([nome, [sql, dias]]) => [nome, () => sequelize.query(sql, { replacements: { limite: dias ? daqui({ dias: -dias }) : agora() } })]), ["usos", usosAntigos], ["arquivos", arquivosQueNaoChegaram], ["anexos", anexosSoltos], ["imagens-do-seguro", imagensDoSeguroSoltas], ["rascunhos", rascunhosAbandonados], ["registros", apagarVencidos], ["conteudo", conteudoSemDono],
+  const passos = [...Object.entries(PASSOS).map(([nome, [sql, dias]]) => [nome, () => sequelize.query(sql, { replacements: { limite: dias ? daqui({ dias: -dias }) : agora() } })]), ["usos", usosAntigos], ["guardados", apagarGuardados], ["arquivos", arquivosQueNaoChegaram], ["anexos", anexosSoltos], ["imagens-do-seguro", imagensDoSeguroSoltas], ["rascunhos", rascunhosAbandonados], ["registros", apagarVencidos], ["conteudo", conteudoSemDono],
     ["entregas", entregasFechadas], ["avisos", avisosDePassagem], ["interrompidos", () => limparInterrompidos(daqui({ dias: -DIAS.interrompido }))]];
   return cadaUm(passos, ([, fazer]) => fazer(), { juntos: 1 });
 }

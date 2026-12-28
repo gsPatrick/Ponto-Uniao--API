@@ -11,6 +11,8 @@ const equipe = [autenticar("equipe"), contaAtiva];
 const grava = [...equipe, idempotencia];
 
 export default Router()
+  .get("/armazenamento", equipe, catchAsync(c.armazenamento))
+  .post("/armazenamento/teste", equipe, catchAsync(c.testarArquivos))
   .get("/pedidos", equipe, validar(s.pedidos), catchAsync(c.listarPedidos))
   .get("/pedidos/:id", equipe, validar(s.porId), catchAsync(c.abrirPedido))
   .patch("/pedidos/:id", grava, validar(s.mudarPedido), catchAsync(c.mudarPedido))

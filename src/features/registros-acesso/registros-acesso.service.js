@@ -9,6 +9,7 @@ import { indice } from "../../utils/cripto.js";
 import { emPartes } from "../../utils/paginar.js";
 import { agora } from "../../utils/relogio.js";
 import { diaEm } from "../../utils/tempo.js";
+import { contasGuardadas, guardadosDe } from "../arquivos/guarda.service.js";
 import { regrasAgora } from "../regras/regras-ler.service.js";
 
 /** O prazo é do painel (GUARDA_ACESSO_MESES), contado do último uso de cada acesso, e fica gravado no registro: a troca não alcança quem já saiu. Menos de 6 meses o banco recusa. */
@@ -24,20 +25,22 @@ export const trocarSessoesPorRegistros = async (contaId, transaction) => consult
 /** Só a equipe, com o motivo, e a consulta fica na auditoria mesmo quando não há nada. */
 export async function verRegistros(equipe, { conta, motivo }, ip) {
   const itens = await RegistroAcesso.findAll({ where: { referencia: referenciaDe(conta) }, order: [["ultimoAcesso", "DESC"], ["id", "ASC"]] });
-  await Auditoria.create({ contaId: equipe.id, acao: "acesso.ver-registros", alvo: conta, detalhe: { motivo, quantos: itens.length }, ip }, {});
-  return { conta, guardaMeses: itens[0]?.guardaMeses ?? regra.GUARDA_ACESSO_MESES, itens: itens.map((r) => ({ ip: r.ip, entrouEm: r.entrouEm, ultimoAcesso: r.ultimoAcesso })) };
+  const documentos = await guardadosDe(conta);
+  await Auditoria.create({ contaId: equipe.id, acao: "acesso.ver-registros", alvo: conta, detalhe: { motivo, quantos: itens.length, documentos: documentos.length }, ip, em: agora() }, {});
+  return { conta, documentos, guardaMeses: itens[0]?.guardaMeses ?? regra.GUARDA_ACESSO_MESES, itens: itens.map((r) => ({ ip: r.ip, entrouEm: r.entrouEm, ultimoAcesso: r.ultimoAcesso })) };
 }
 /** O começo do código da conta, curto para ler em voz alta. `busca` aceita o curto ou o inteiro. */
 const codigoDe = (id) => id.slice(0, 8);
 /**
- * Quem excluiu a conta e ainda tem registro dentro do prazo, da exclusão mais nova à mais antiga: é onde a equipe acha o código que `verRegistros` pede.
+ * Quem excluiu a conta e ainda tem registro ou documento dentro do prazo, da exclusão mais nova à mais antiga: é onde a equipe acha o código que `verRegistros` pede.
  * Nada a mais é guardado: a referência de cada conta excluída é refeita aqui, com a chave do servidor, e comparada com as que existem. `ate`: o dia em que o último registro vence.
  */
 export async function listarExcluidas(equipe, { busca = "", contar = "nao", limite, cursor }, ip) {
   const guardados = await consultar(`SELECT referencia, max(ultimo_acesso + guarda_meses * interval '1 month') AS ate, min(ultimo_acesso) AS desde FROM registros_acesso WHERE NOT ${VENCEU("guarda_meses")} GROUP BY referencia`);
-  const ate = new Map(guardados.map((g) => [g.referencia, g.ate])), desde = new Date(Math.min(...guardados.map((g) => +g.desde)) - 864e5); // o último uso vem antes da exclusão
-  const contas = guardados.length ? await consultar("SELECT id, tipo, excluida_em FROM contas WHERE excluida_em >= :desde AND tipo IN ('autonomo','gestor') ORDER BY excluida_em DESC, id", { desde }) : [];
-  const todas = contas.map((c) => ({ conta: c.id, codigo: codigoDe(c.id), tipo: c.tipo, excluidaEm: diaEm(c.excluida_em), ate: ate.get(referenciaDe(c.id)) })).filter((c) => c.ate && c.conta.startsWith(busca.trim().toLowerCase()));
+  const ate = new Map(guardados.map((g) => [g.referencia, g.ate])), docs = await contasGuardadas();
+  const desde = new Date(Math.min(agora(), ...guardados.map((g) => +g.desde)) - 864e5); // o último uso vem antes da exclusão
+  const contas = guardados.length || docs.size ? await consultar("SELECT id, tipo, excluida_em FROM contas WHERE (excluida_em >= :desde OR id IN (:docs)) AND excluida_em IS NOT NULL AND tipo IN ('autonomo','gestor') ORDER BY excluida_em DESC, id", { desde, docs: docs.size ? [...docs.keys()] : [null] }) : [];
+  const todas = contas.map((c) => ({ conta: c.id, codigo: codigoDe(c.id), tipo: c.tipo, excluidaEm: diaEm(c.excluida_em), ate: [ate.get(referenciaDe(c.id)), docs.get(c.id)].filter(Boolean).sort((x, y) => y - x)[0] })).filter((c) => c.ate && c.conta.startsWith(busca.trim().toLowerCase()));
   if (contar === "sim") return { itens: [], proximo: null, total: todas.length }; // só o número da etiqueta: ninguém viu a lista, nada a anotar
   const itens = todas.slice(cursor, cursor + limite).map((c) => ({ ...c, ate: diaEm(c.ate) }));
   await Auditoria.create({ contaId: equipe.id, acao: "acesso.ver-excluidas", alvo: "registros-de-acesso", detalhe: { quantas: itens.length, total: todas.length }, ip, em: agora() });

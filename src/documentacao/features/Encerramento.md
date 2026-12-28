@@ -49,6 +49,9 @@ O encerramento da empresa espera do mesmo jeito, também com a regra desligada e
 A política promete guardar os registros de acesso por pelo menos 6 meses. Ao excluir a conta, as sessões param na hora, e `registros_acesso` guarda só IP, entrada e último uso.
 
 - `referencia` é embaralhada com `CHAVE_BUSCA`: nem o id da conta fica na tabela. Trocar essa chave faz perder a ligação.
+- **Documentos de quem exclui a conta:** `GUARDA_DOCUMENTOS_MESES`. 0 apaga na hora. Com prazo, o dia de apagar (`arquivos.guardar_ate`) é marcado na saída, e trocar a regra depois não mexe em quem já saiu. A foto do perfil sai sempre na hora.
+- **Contrato e procuração da empresa que encerra:** `GUARDA_CONTRATO_MESES`. 0 é sem prazo.
+- O documento guardado só abre para quem registrou o pedido oficial nas últimas 24 horas; sem isso, 422 `pede-motivo`. A lista vem em `documentos`, na resposta de `POST /equipe/registros-de-acesso`.
 - Só a equipe vê, em `POST /equipe/registros-de-acesso`, com motivo. A consulta fica na auditoria como `acesso.ver-registros`.
 - O prazo é a regra `GUARDA_ACESSO_MESES`. O mínimo de 6 está no código e no banco, porque é o piso da lei: o painel só aumenta.
 - `GET /equipe/registros-de-acesso` lista as contas excluídas que ainda têm registro no prazo: só código, tipo, dia da exclusão e até quando. Não guarda nada para isso: refaz a referência de cada conta excluída e compara. Abrir fica na auditoria como `acesso.ver-excluidas`.

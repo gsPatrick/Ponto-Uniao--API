@@ -74,3 +74,4 @@
 | `172-aviso-da-fatura` | `fatura-nao-confirmada` no conteúdo `avisos`: o texto de quando a equipe não acha o pagamento informado. O que a equipe já trocou continua valendo. Desfazer não tira o texto |
 | `173-credencial-por-etapas` | `certificado_de` e `certificado_ate` podem faltar em `credenciais_gateway` enquanto é rascunho; para valer, o banco exige. Desfazer é recusado se houver rascunho sem certificado |
 | `174-email-de-acesso` | `acesso-equipe` no conteúdo `emails`: o que a pessoa lê quando um dono dá acesso ao painel. O que a equipe já trocou continua valendo. Desfazer não tira o texto |
+| `175-guarda-dos-arquivos` | `guardar_ate` em `arquivos`: até quando fica o documento de quem excluiu a conta ou da empresa que encerrou. A política de privacidade passa a dizer o prazo pela regra. Desfazer é recusado se houver documento guardado com prazo |

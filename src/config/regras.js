@@ -21,7 +21,6 @@ export let VERIFICACAO_ENTRA_TURMA = true; // [EX] conta em verificação se ins
 export const IDADE_MINIMA = 18; // fixa de propósito: menor de idade não pode trabalhar assim, e nenhum ajuste do painel muda isso
 export const SENHA_MIN = 8;
 export const SENHA_MAX = 200; // Argon2 custa memória: ninguém manda um livro
-export const ARQUIVO_MB = 10;
 export let VERSAO_LEGAL = "0.1";
 export const DOCUMENTOS_LEGAIS = { autonomo: ["termos", "privacidade", "conta-propria"], gestor: ["termos", "privacidade"] };
 
@@ -92,7 +91,9 @@ const OUTRAS = {
   SEGURO_ANTES_H: 2, SEGURO_DEPOIS_H: 2,
   // Contas
   SESSAO_EQUIPE_H: 12, // [EX] sem uso; o teto de 7 dias é fixo
-  GUARDA_ACESSO_MESES: 6, USO_GUARDA_MESES: 12, RASCUNHO_DIAS: 180, AVISO_VALE_H: 24, TROCA_EMPRESA_PEDE_ACEITE: true,
+  GUARDA_ACESSO_MESES: 6, USO_GUARDA_MESES: 12, RASCUNHO_DIAS: 180, GUARDA_DOCUMENTOS_MESES: 0, GUARDA_CONTRATO_MESES: 0,
+  // Arquivos: [C] o tamanho do anexo; [EX] os outros
+  ARQUIVO_MB: 10, ANEXO_MB: 5, ANEXOS_POR_MENSAGEM: 5, AVISO_VALE_H: 24, TROCA_EMPRESA_PEDE_ACEITE: true,
   // Dinheiro automático: só o dono troca, com a senha
   MODO_FINANCEIRO: "manual", COBRANCA_TAXA: "adicional_empresa", GATEWAY_TESTE_VALE_H: 24, GATEWAY_ANTIGA_DIAS: 30, GATEWAY_AVISA_DIAS: [1, 7, 15, 30],
   TARIFA_GATEWAY: "ponto_uniao", SAIDA_TENTA_MIN: 60,

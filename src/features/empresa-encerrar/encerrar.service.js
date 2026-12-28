@@ -10,6 +10,7 @@ import { conflito, naoExiste, naoPermitido } from "../../utils/app-error.js";
 import { cadaUm } from "../../utils/cada-um.js";
 import { reais } from "../../utils/horas.js";
 import { agora } from "../../utils/relogio.js";
+import { guardarDaEmpresa } from "../arquivos/guarda.service.js";
 import { empresaComAlerta, empresaEmVerificacao } from "../alertas/alertas.service.js";
 import { avisar } from "../avisos/avisar.service.js";
 import { NOME } from "../conta-encerrar/apagar-dados.service.js";
@@ -96,6 +97,7 @@ async function esvaziarEmpresa(empresa, ninguemSabe, transaction) {
   for (const conta of contas) for (const a of await esvaziarConta(conta, gestores.find((g) => g.contaId === conta.id), ninguemSabe, transaction)) arquivos.add(a);
   for (const a of await anexosDasContas(gestores.map((g) => g.contaId).filter(Boolean), transaction)) arquivos.add(a);
   await Arquivo.destroy({ where: { id: [...arquivos] }, transaction });
+  await guardarDaEmpresa(gestores.map((g) => g.contaId).filter(Boolean), transaction);
   // Convites que ninguém aceitou também têm nome e e-mail.
   for (const g of gestores) if (!g.contaId) await g.update({ nome: NOME, email: `excluido-${g.id}@excluida.invalid`, conviteHash: null, removidoEm: g.removidoEm ?? agora() }, { transaction });
   await Cadastro.update({ cnpj: null }, { where: { contaId: gestores.map((g) => g.contaId).filter(Boolean) }, transaction });

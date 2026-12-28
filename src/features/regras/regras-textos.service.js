@@ -12,7 +12,7 @@ export const CHAVES = {
   SEGUIDAS_MAX: ["seguidas"], SEGUIDAS_ESCOPO: ["seguidas"], SEGUIDAS_PAUSA_DIAS: ["seguidas"], REPASSE_DIA_SEMANA: ["repasse", "repasse_dia"], REPASSE_FERIADO: ["repasse_feriado"],
   TAXA_ANTECIPACAO_PCT: ["antecipar", "antecipacao"], FATURA_LIGADA: ["pagar", "separa", "separa_resumo", "separa_duvida", "sem_saldo", "manter_saldo", "resto_volta", "falta_volta"],
   ANTECIPACAO_LIGADA: ["antecipacao", "antecipar_como", "e_antecipacao"], CURSOS_LIGADOS: ["exigencias", "exigencias_curso", "carteira", "carteira_curso", "pedir_curso"], SEGURO_LIGADO: ["seguro"],
-  NOTAS_MINIMAS: ["exigencias_curso"], COBRANCA_TAXA: ["taxa_de_onde", "resto_volta", "falta_volta"], FUNCOES: ["funcoes"], RECARGA_MIN: ["recarga_min"], GUARDA_ACESSO_MESES: ["acesso_meses"], SEGURO_ANTES_H: ["seguro_horas"], SEGURO_DEPOIS_H: ["seguro_horas"],
+  NOTAS_MINIMAS: ["exigencias_curso"], COBRANCA_TAXA: ["taxa_de_onde", "resto_volta", "falta_volta"], FUNCOES: ["funcoes"], RECARGA_MIN: ["recarga_min"], GUARDA_ACESSO_MESES: ["acesso_meses"], GUARDA_DOCUMENTOS_MESES: ["documentos_guarda"], GUARDA_CONTRATO_MESES: ["contrato_guarda"], SEGURO_ANTES_H: ["seguro_horas"], SEGURO_DEPOIS_H: ["seguro_horas"],
 };
 /** { termos, privacidade, "conta-propria", duvidas }, cada um em um texto só. */
 const partes = ({ legal, duvidas }) => Object.fromEntries(Object.entries({ ...legal.textos, duvidas }).map(([onde, x]) => [onde, JSON.stringify(x)]));

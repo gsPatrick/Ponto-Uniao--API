@@ -4,7 +4,7 @@ export const ACOES_DA_EQUIPE = Object.freeze({
   "acesso.limite": "Errou a senha muitas vezes",
   "acesso.sair": "Saiu do painel",
   "acesso.senha-trocada": "Trocou a própria senha",
-  "acesso.ver-excluidas": "Abriu a lista de contas excluídas",
+  "armazenamento.testar": "Testou o armazenamento de arquivos", "acesso.ver-excluidas": "Abriu a lista de contas excluídas",
   "acesso.ver-registros": "Viu os registros de acesso",
   "alerta.confirmar": "Confirmou a suspeita",
   "alerta.fraude": "Abriu uma verificação",

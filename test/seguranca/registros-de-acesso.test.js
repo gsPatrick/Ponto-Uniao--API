@@ -27,7 +27,7 @@ test("só a equipe consulta, com motivo, e a consulta fica na auditoria mesmo se
   for (const n of [outra.n, loja.n]) assert.equal((await n.post(URL, { conta: p.conta.id, motivo: MOTIVO })).status, 401); assert.equal((await eq.n.post(URL, { conta: p.conta.id })).status, 400); assert.equal(await M.Auditoria.count({ where: { acao: "acesso.ver-registros" } }), 0);
   const { corpo } = await eq.n.post(URL, { conta: p.conta.id, motivo: MOTIVO }); assert.deepEqual([corpo.guardaMeses, corpo.itens.length, Object.keys(corpo.itens[0]).toSorted()], [6, 1, ["entrouEm", "ip", "ultimoAcesso"]]);
   assert.deepEqual((await eq.n.post(URL, { conta: outra.conta.id, motivo: MOTIVO })).corpo.itens, []);
-  const logs = await M.Auditoria.findAll({ where: { acao: "acesso.ver-registros" }, order: ["id"] }); assert.deepEqual(logs.map((l) => [l.contaId, l.alvo, l.detalhe]), [[eq.conta.id, p.conta.id, { motivo: MOTIVO, quantos: 1 }], [eq.conta.id, outra.conta.id, { motivo: MOTIVO, quantos: 0 }]]);
+  const logs = await M.Auditoria.findAll({ where: { acao: "acesso.ver-registros" }, order: ["id"] }); assert.deepEqual(logs.map((l) => [l.contaId, l.alvo, l.detalhe]), [[eq.conta.id, p.conta.id, { motivo: MOTIVO, quantos: 1, documentos: 0 }], [eq.conta.id, outra.conta.id, { motivo: MOTIVO, quantos: 0, documentos: 0 }]]);
 });
 test("contas excluídas: autônomo e gestor, só código, tipo e dias; passado o prazo saem, e abrir fica na auditoria", async () => {
   const eq = await novaEquipe(), e = await novaEmpresa(), a = await novoAutonomo(), g = await novoGestor(e.empresa, "gerente"), fica = await novoAutonomo(), semAcesso = await novoAutonomo();

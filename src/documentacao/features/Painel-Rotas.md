@@ -374,7 +374,7 @@ Vale para qualquer gestor, também para corrigir. `vinculo`: `socio`, `procurado
 `publica: false`: a pessoa para de publicar na hora e recebe um aviso com o que fazer. 409 `ja-esta` · 422 `sem-acesso`.
 
 ### GET /registros-de-acesso
-Quem excluiu a conta e ainda tem acessos guardados, da exclusão mais nova à mais antiga, autônomos e gestores. `conta` é o código que a consulta abaixo pede. Sem nome, CPF, e-mail nem telefone: a API não os tem mais. `codigo`: o começo dele, para mostrar. `?busca=` procura pelo código. `?contar=sim`: só o `total`, com `itens` vazio, para a etiqueta da tela; não abre a lista e não vira linha na auditoria. `ate`: o dia em que o último acesso guardado vence; depois dele, a conta sai da lista. Abrir fica na auditoria, como `acesso.ver-excluidas`.
+Quem excluiu a conta e ainda tem acessos ou documentos guardados, da exclusão mais nova à mais antiga, autônomos e gestores. `conta` é o código que a consulta abaixo pede. Sem nome, CPF, e-mail nem telefone: a API não os tem mais. `codigo`: o começo dele, para mostrar. `?busca=` procura pelo código. `?contar=sim`: só o `total`, com `itens` vazio, para a etiqueta da tela; não abre a lista e não vira linha na auditoria. `ate`: o dia em que o último acesso guardado vence; depois dele, a conta sai da lista. Abrir fica na auditoria, como `acesso.ver-excluidas`.
 ```json
 { "itens": [{ "conta": "...", "codigo": "3f2a91bc", "tipo": "gestor", "excluidaEm": "2026-12-20", "ate": "2027-06-20" }], "proximo": null, "total": 1 }
 ```
@@ -383,8 +383,10 @@ Quem excluiu a conta e ainda tem acessos guardados, da exclusão mais nova à ma
 Os acessos de quem excluiu a conta, pelo prazo da regra no dia em que ela saiu (6 meses ou mais). `conta`: o código da lista acima. `motivo`: 10 letras ou mais. Cada consulta fica registrada.
 ```json
 { "conta": "...", "motivo": "Ordem judicial do processo X" }
-{ "conta": "...", "guardaMeses": 6, "itens": [{ "ip": "203.0.113.7", "entrouEm": "...", "ultimoAcesso": "..." }] }
+{ "conta": "...", "guardaMeses": 6, "itens": [{ "ip": "203.0.113.7", "entrouEm": "...", "ultimoAcesso": "..." }],
+  "documentos": [{ "id": "...", "nome": "Selfie", "tipo": "image/jpeg", "ate": "2027-06-20", "endereco": "/v1/arquivos/.../conteudo" }] }
 ```
+`documentos`: os que a regra mandou guardar. Quem fez esta consulta pode abri-los por 24 horas; sem ela, `GET /arquivos/:id/conteudo` responde 422 `pede-motivo`.
 
 ### PUT /pessoas/:id/chave-pix
 Só com a conta desativada. `senha` é a de quem está no painel; `identidade`, como conferiu quem é. Com `tipo: "cpf"`, não precisa mandar `chave`: vale o CPF do cadastro.
@@ -726,6 +728,14 @@ Os modelos de e-mail: `{ itens: [{ modelo, nome, grupo, exemplos: [{ numero, qua
 
 ### POST /emails/:modelo/teste
 `{ textos?, exemplo? }`. Manda o exemplo de número `exemplo` (0 se faltar) para o e-mail de quem pediu, com `[Teste]` no assunto: `{ enviado, para, assunto }`. `enviado: false`: a API está no modo registro. 502 `email-nao-saiu` · 429 depois de 20 na hora.
+
+## Arquivos
+
+### GET /armazenamento
+`{ onde: "cloudflare" | "servidor", quantos, bytes, guardados }`. `guardados`: documentos de quem já saiu, com dia para apagar. Nunca traz conta, bucket nem chave.
+
+### POST /armazenamento/teste
+Guarda, abre e apaga um arquivo de teste. `{ ok, texto }`: a frase já é a da tela. Fica na auditoria como `armazenamento.testar`.
 
 ## Donos
 

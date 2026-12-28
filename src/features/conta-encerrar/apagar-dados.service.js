@@ -3,6 +3,8 @@
  * A linha da conta continua, vazia, porque esses registros apontam para ela.
  */
 import { Op, QueryTypes } from "sequelize";
+import { DA_EMPRESA } from "../arquivos/arquivos.constants.js";
+import { guardarDaPessoa } from "../arquivos/guarda.service.js";
 import { trocarSessoesPorRegistros } from "../registros-acesso/registros-acesso.service.js";
 import { anexosDaConta } from "../suporte/anexos-apagar.service.js";
 import { Arquivo, Autonomo, Documento, sequelize } from "../../models/index.js";
@@ -33,7 +35,6 @@ const DO_GESTOR = [
   "UPDATE cobrancas SET pedida_por_nome = :nome WHERE pedida_por IN (SELECT id FROM gestores WHERE conta_id = :id)",
 ];
 const VAZIO = { nome: NOME, apelido: "", bio: "", experiencias: [], transporte: "", cep: "", endereco: "", enderecoPartes: {}, latitude: null, longitude: null, contatoNome: "", contatoTelefone: "", pixTipo: "cpf", pixCifrado: null, pixTrocadoEm: null, pixTrocadoPor: null, pixAnterior: null };
-const DA_EMPRESA = ["contrato", "procuracao", "doc:contrato-social", "doc:procuracao"];
 
 /** Devolve os arquivos que devem sair do disco depois que a transação valer. */
 export async function apagarDados(conta, gestor, transaction) {
@@ -42,7 +43,8 @@ export async function apagarDados(conta, gestor, transaction) {
   // Logo, contrato, procuração e os anexos da conversa com o suporte são da empresa: quem enviou sai, eles ficam.
   const arquivos = await Arquivo.findAll({ where: { contaId: id, ...(gestor && { papel: { [Op.and]: [{ [Op.notLike]: "logo:%" }, { [Op.notLike]: "anexo:%" }, { [Op.notIn]: DA_EMPRESA }] } }) }, transaction });
   await Documento.destroy({ where: { contaId: id, ...(gestor && { tipo: "responsavel" }) }, transaction });
-  const saem = [...new Set([...arquivos.map((a) => a.id), ...(await anexosDaConta(id, gestor && ["lgpd"], transaction))])];
+  const ficam = await guardarDaPessoa(arquivos, transaction);
+  const saem = [...new Set([...arquivos.map((a) => a.id).filter((a) => !ficam.has(a)), ...(await anexosDaConta(id, gestor && ["lgpd"], transaction))])];
   await Arquivo.destroy({ where: { id: saem }, transaction });
   await rodar(conta.tipo === "autonomo" ? DO_AUTONOMO : DO_GESTOR);
   // Saiu antes de ter empresa: o CNPJ não pode ficar preso a uma conta que não existe.
