@@ -27,7 +27,7 @@ const FATURA = `
     WHERE ${NOSSAS} AND m.cancelada_em IS NULL AND p.situacao IN ('falta','barrada')
   UNION ALL SELECT m.id || '-' || p.conta_id, ${linha("'Horas não trabalhadas'", `${comTaxaSql(COMBINADO_CENTAVOS)} - ${comTaxaSql(GANHO)}`)}, a.nome, NULL FROM missoes m JOIN participacoes p ON p.missao_id = m.id JOIN autonomos a ON a.conta_id = p.conta_id
     WHERE ${NOSSAS} AND m.cancelada_em IS NULL AND p.situacao = 'finalizada' AND p.horas_ok_em IS NOT NULL AND ${COMBINADO_CENTAVOS} > ${GANHO}`;
-const DE = { saldo: SALDO, fatura: FATURA };
+export const DE = { saldo: SALDO, fatura: FATURA };
 const plural = (n) => `${n} ${n === 1 ? "lugar" : "lugares"}`;
 const tela = (l) => ({
   id: l.id, unit: l.unidade, reason: l.motivo, value: reais(l.centavos), at: l.dia ?? momentoEm(new Date(l.em), l.fuso), by: l.por,

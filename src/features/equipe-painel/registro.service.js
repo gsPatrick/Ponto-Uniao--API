@@ -8,7 +8,7 @@ import { emPartes } from "../../utils/paginar.js";
 
 /** Grupo da tela: o começo do nome da ação. "pix." pega pix.ver-chave, pix.trocar.equipe... */
 export const GRUPOS = Object.freeze({
-  dinheiro: ["pix.", "recarga.", "saldo.", "retido.", "contestacao.", "fatura.", "gateway.", "ganho."], cadastros: ["cadastro."], contas: ["conta.", "revisao.", "empresa.", "acesso.", "equipe.", "contato."],
+  dinheiro: ["pix.", "recarga.", "saldo.", "retido.", "contestacao.", "fatura.", "gateway.", "ganho.", "relatorio."], cadastros: ["cadastro."], contas: ["conta.", "revisao.", "empresa.", "acesso.", "equipe.", "contato."],
   documentos: ["documento.", "carteira.", "arquivo."], suspeitas: ["alerta."], missoes: ["missao.", "caso.", "horas.", "negada.", "suspensao.", "falta.", "reserva.", "nota."],
   turmas: ["turma."], pedidos: ["pedido.", "anexo.", "camiseta.", "dica."], comunidade: ["comunidade."], regras: ["regras.", "armazenamento.", "conteudo."],
 });

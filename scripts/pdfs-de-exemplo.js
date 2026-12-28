@@ -26,6 +26,8 @@ const meses = [mes("Dezembro de 2026", "12", 3), mes("Novembro de 2026", "11", 4
 const gente = fila(8, (i) => ({ dia: dia(i * 3, "12"), nome: ["Marina Duarte", "João Prado", "Lia Campos", "Rui Tavares"][i % 4], funcao: FUNCOES[i % 4], horas: 6, valor: 108, unidadeId: i % 3 ? "c" : "v", ok: i !== 7 }));
 const gasto = (linhas) => ({ empresa, mes: "Dezembro de 2026", emitido: FEITO, linhas, unidades: empresa.unidades.map((u) => ({ ...u, valor: soma(linhas.filter((l) => l.unidadeId === u.id), "valor") })).filter((u) => u.valor), soma: { pay: soma(linhas, "valor"), fee: Math.round(soma(linhas, "valor") * 10) / 100, total: Math.round(soma(linhas, "valor") * 110) / 100 } });
 const aceite = { conta: "Marina Duarte", texto: preencher(termos, frasesDe(REGRAS_PADRAO, undefined, { empresa: emissor })), versao: "1.0", em: "2026-12-10", exato: true };
+const linha = (i, mais) => ({ data: `${String((i % 28) + 1).padStart(2, "0")}/12`, texto: ["Marina Duarte", "João Prado", "Lia Campos"][i % 3], apoio: `${FUNCOES[i % 4]}, Centro, 6 horas`, valor: "R$ 118,80", ...mais });
+const relatorio = (linhas, mais) => ({ quem: ["Empresa", "Mercado Modelo Ltda."], emitido: FEITO, filtros: [], somas: [["Total", "R$ 1.663,20"], ["Pessoas", "R$ 1.512,00"], ["Horas", "84 horas"]].map(([nome, valor]) => ({ nome, valor })), blocos: [{ titulo: "Dezembro de 2026", linhas }], cortado: "", papel: papel("gastos", "Gastos com missões"), ...mais });
 const e = (modelo, caso, dados) => ({ modelo, caso, dados });
 
 export const EXEMPLOS_PDF = [
@@ -46,6 +48,9 @@ export const EXEMPLOS_PDF = [
   e("gastos", "normal", { ...gasto(gente), papel: papel("gastos") }),
   e("gastos", "sem-dados", { ...gasto([]), papel: vazio("gastos") }),
   e("gastos", "extremo", { ...gasto(fila(300, (i) => ({ ...gente[i % 8], nome: LONGO, valor: 99999.99 }))), empresa: { ...empresa, razao: LONGO }, papel: cheio("gastos") }),
+  e("relatorio", "normal", relatorio(fila(14, (i) => linha(i)), { filtros: [["Período", "01/11/2026 a 31/12/2026"], ["Unidade", "Centro"]] })),
+  e("relatorio", "sem-dados", { ...relatorio([]), quem: null, filtros: [["Período", "Desde o começo"]], somas: [{ nome: "Total", valor: "R$ 0,00" }], blocos: [], papel: vazio("gastos", "Presença e faltas") }),
+  e("relatorio", "extremo", relatorio(fila(400, (i) => linha(i, { texto: LONGO, apoio: `${LONGO} Horas a conferir`, valor: "R$ 99.999.999,99" })), { quem: ["Empresa", LONGO], filtros: [["Período", "Desde o começo"], ["Busca", LONGO]], cortado: "Este arquivo mostra as primeiras 5.000 linhas de 12.345. Os totais são de todas.", papel: cheio("gastos") })),
   e("aceite", "normal", { ...aceite, papel: papel("aceite") }),
   e("aceite", "extremo", { ...aceite, conta: LONGO, quem: "Sônia Prates", exato: false, papel: cheio("aceite") }),
 ];

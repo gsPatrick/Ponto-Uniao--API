@@ -7,6 +7,7 @@ import fatura from "./fatura.js";
 import gastos from "./gastos.js";
 import informe from "./informe.js";
 import pix from "./pix.js";
+import relatorio from "./relatorio.js";
 
-export const MODELOS_PDF = { fatura, comprovante, gastos, extrato, informe, pix, aceite };
+export const MODELOS_PDF = { fatura, comprovante, gastos, extrato, informe, pix, aceite, relatorio };
 export const montarPdf = (modelo, dados) => papelPdf(MODELOS_PDF[modelo](dados));

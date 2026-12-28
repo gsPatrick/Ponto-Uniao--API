@@ -172,6 +172,17 @@ Sem `recebido`, chegou o valor pedido. O saldo recebe o que chegou.
 ```
 409 `sem-fundo`, com `falta`: a loja já gastou. Mostre quanto falta e repita, com a mesma chave, com `mesmoAssim: true`. 422 `valor`: mais do que resta.
 
+## Relatórios
+
+### GET /relatorios/:id
+Um relatório na tela, com filtros, somas e páginas. Os nomes, os filtros e a resposta estão em `features/Relatorios.md`.
+
+### GET /relatorios/:id.pdf
+O mesmo relatório em PDF, com os mesmos filtros. Fica no Registro como `relatorio.baixar`.
+
+### GET /relatorios/:id.csv
+O mesmo em planilha. Também fica no Registro.
+
 ## Pix das pessoas
 
 ### GET /dinheiro/repasses/semana

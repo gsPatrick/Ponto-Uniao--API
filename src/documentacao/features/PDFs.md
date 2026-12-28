@@ -15,6 +15,7 @@
 | `GET /autonomo/ganhos/informe.pdf?ano=` | `informe` | A própria pessoa |
 | `GET /autonomo/ganhos/pix/:id.pdf` | `pix` | A própria pessoa. Antes de cair: 422 `nao-pago` |
 | `GET /termos/aceites/:id.pdf?texto=` | `aceite` | Quem aceitou. `termos`, `privacidade` ou `conta-propria` |
+| `GET /{autonomo,empresa,equipe}/relatorios/:id.pdf` | `relatorio` | Cada área, só o que é dela. Detalhes em `Relatorios.md` |
 
 ## Regras
 

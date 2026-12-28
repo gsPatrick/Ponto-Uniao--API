@@ -55,6 +55,7 @@ import equipeTurmas from "../features/equipe-turmas/equipe-turmas.routes.js";
 import regras, { minhasRoutes } from "../features/regras/regras.routes.js";
 import { sequelize } from "../config/database.js";
 import { catchAsync } from "../utils/catch-async.js";
+import { relatoriosDaEmpresa, relatoriosDaEquipe, relatoriosDoAutonomo } from "../features/relatorios/relatorios.routes.js";
 
 const vivo = (req, res) => res.json({ ok: true });
 const pronto = catchAsync(async (req, res) => {
@@ -107,6 +108,9 @@ export default Router()
   .use("/v1", vida)
   .use("/v1/config", conteudo)
   .use("/v1/app", app)
+  .use("/v1/autonomo/relatorios", relatoriosDoAutonomo)
+  .use("/v1/empresa/relatorios", relatoriosDaEmpresa)
+  .use("/v1/equipe/relatorios", relatoriosDaEquipe)
   .use("/v1/equipe", equipeUso)
   .use("/v1", base)
   .use("/v1/equipe", regras)

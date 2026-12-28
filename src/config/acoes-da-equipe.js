@@ -102,6 +102,7 @@ export const ACOES_DA_EQUIPE = Object.freeze({
   "recarga.recusar": "Recusou a recarga",
   "recarga.ver-comprovante": "Viu o comprovante",
   "regras.publicar": "Mudou uma regra",
+  "relatorio.baixar": "Baixou um relatório",
   "reserva.cancelar": "Cancelou missões reservadas",
   "retido.descontar": "Descontou do valor retido",
   "retido.liberar": "Liberou o valor retido",
