@@ -91,7 +91,7 @@ Erros: `ja-paga`, `ja-contestada`, `pagamento-informado`, `cobranca-encerrada` (
 | `GET /api/v1/empresa/faturas/:id.pdf` | A fatura, com uma linha por missão |
 | `GET /api/v1/empresa/faturas/:id/recibo.pdf` | O comprovante. Antes de paga: 422 `nao-paga` |
 
-Só para quem cuida do dinheiro, e cada um vê as faturas do seu alcance. O desenho está em `utils/papel-pdf.js`. O PDF não é nota fiscal. Emoji e letras fora do alfabeto latino são retirados.
+Só para quem cuida do dinheiro, e cada um vê as faturas do seu alcance. O PDF não é nota fiscal. Modelos, letras e as outras rotas: [PDFs](PDFs.md).
 
 ## Conta bloqueada
 

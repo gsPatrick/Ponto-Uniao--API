@@ -1,9 +1,11 @@
+import { enviarPdf } from "../../utils/papel-pdf.js";
 import { enviarPlanilha } from "../../utils/planilha.js";
 import * as a from "./antecipar.service.js";
 import * as chave from "./chave-pix.service.js";
 import { analise as analisar } from "./ganhos-analise.service.js";
 import * as c from "./ganhos-contestar.service.js";
 import * as e from "./ganhos-extrato.service.js";
+import * as p from "./ganhos-pdf.service.js";
 import { verGanhos } from "./ganhos-resumo.service.js";
 import * as g from "./gastos.service.js";
 
@@ -11,6 +13,10 @@ export const ver = async (req, res) => res.json(await verGanhos(req.conta, req.a
 export const extrato = async (req, res) => res.json(await e.extrato(req.conta.id, req.valido.query));
 export const extratoCsv = async (req, res) => enviarPlanilha(res, req.valido.query.ano ? `ponto-uniao-informe-${req.valido.query.ano}.csv` : "ponto-uniao-extrato.csv", await e.extratoCsv(req.conta.id, req.valido.query));
 export const umPix = async (req, res) => res.json(await e.umPix(req.conta.id, req.valido.params.id));
+const pdf = (fazer) => async (req, res) => { const { nome, conteudo } = await fazer(req); enviarPdf(res, nome, conteudo); };
+export const pixPdf = pdf((req) => p.pixPdf(req, req.valido.params.id));
+export const extratoPdf = pdf((req) => p.extratoPdf(req, req.valido.query));
+export const informePdf = pdf((req) => p.informePdf(req, req.valido.query.ano));
 export const analise = async (req, res) => res.json(await analisar(req.conta.id, req.valido.query.periodo));
 export const informe = async (req, res) => res.json(await e.informe(req.conta.id, req.valido.query.ano));
 export const previa = async (req, res) => res.json(await a.previa(req.autonomo, req.valido.query.missoes));

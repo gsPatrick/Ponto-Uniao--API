@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import { fecharFaturas } from "../../../src/features/faturas/fechar-faturas.service.js";
 import { acharPessoa, comMissao, fechar } from "../../../src/features/participacao/participacao.service.js";
-import { papelPdf } from "../../../src/utils/papel-pdf.js";
+import { papelPdf } from "../../../src/templates/pdf/_base.js";
 import { planilha, Valor } from "../../../src/utils/planilha.js";
 import { adiantar, agora } from "../../../src/utils/relogio.js";
 import { guardarSenha } from "../../../src/utils/cripto.js";
@@ -56,7 +56,7 @@ test("título sem {mes}, taxa escrita à mão e etiqueta são recusados", async 
 });
 test("PDF: vazio, enorme e com letra estranha não quebra; planilha não vira fórmula", async () => {
   const fim = { titulo: "T".repeat(60), rodape: "r ".repeat(100), contato: "c ".repeat(140), observacao: "o ".repeat(150), emissor: { razao: "R".repeat(120), cnpj: CNPJ, endereco: "e ".repeat(100) } };
-  assert.equal(paginas(await papelPdf({ titulo: "Zero", campos: [["CNPJ", ""]], linhas: [] })), 1);
-  assert.ok(paginas(await papelPdf({ ...fim, campos: [["Empresa", "=1+1 😀 <b>"]], linhas: Array.from({ length: 300 }, () => ["Carga, 4 horas", "R$ 99.999.999,99"]), total: ["Total", "R$ 99.999.999,99"] })) > 5);
+  assert.equal(paginas(await papelPdf({ titulo: "Zero", campos: [["CNPJ", ""]] })), 1);
+  assert.ok(paginas(await papelPdf({ ...fim, campos: [["Empresa", "=1+1 😀 <b>"]], blocos: [{ titulo: "Missões", linhas: Array.from({ length: 300 }, () => ({ data: "01/12", texto: "Carga, 4 horas", valor: "R$ 99.999.999,99" })) }], total: ["Total", "R$ 99.999.999,99"] })) > 5);
   assert.equal(planilha(["=Taxa", "Valor"], [["=1+1", new Valor(-9999999999)]]), '\ufeff"\'=Taxa";Valor\r\n"\'=1+1";"-99999999,99"');
 });

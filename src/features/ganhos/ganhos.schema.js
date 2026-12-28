@@ -11,6 +11,7 @@ const filtros = { mes: mes.optional(), ano: ano.optional(), busca: texto(60).def
 const periodo = z.enum(["mes", "anterior", "tudo"]).default("mes");
 export const porId = { params: z.object({ id }) };
 export const extrato = { query: z.object({ ...filtros, ...partes() }) };
+export const extratoPdf = { query: z.object(filtros) };
 export const extratoCsv = { query: z.object({ ...filtros, id: id.optional() }) };
 export const analise = { query: z.object({ periodo }) };
 export const informe = { query: z.object({ ano: ano.optional() }) };

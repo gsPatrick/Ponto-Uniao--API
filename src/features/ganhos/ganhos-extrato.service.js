@@ -43,6 +43,11 @@ export async function extrato(contaId, { limite, cursor, ...q }) {
     soma: reais(soma("total")), aCaminho: { total: reais(soma("caminho")), n: soma("nCaminho") }, missoes: soma("missoes"), meses: meses.map((m) => ({ mes: m.mes, name: nomeDoMes(m.mes), total: reais(m.total), n: m.n, aCaminho: { total: reais(m.caminho), n: m.nCaminho } })),
   };
 }
+/** Os Pix que valem, com os mesmos filtros da tela. */
+export async function idsDoExtrato(contaId, q) {
+  const f = filtro(q);
+  return (await consulta(`SELECT r.id FROM repasses r WHERE ${DELE} AND ${f.sql}`, { ...f.valores, contaId, valem: VALEM })).map((r) => r.id);
+}
 export async function umPix(contaId, id) {
   const r = await Repasse.findOne({ where: { id, contaId } });
   if (!r) throw naoExiste("Não encontramos este Pix.");

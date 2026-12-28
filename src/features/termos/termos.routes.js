@@ -8,5 +8,6 @@ import * as s from "./termos.schema.js";
 
 export default Router()
   .get("/", pessoa, catchAsync(c.ver))
+  .get("/aceites/:id.pdf", pessoa, validar(s.aceitoPdf), catchAsync(c.aceitoPdf))
   .get("/aceites/:id", pessoa, validar(s.porId), catchAsync(c.aceito))
   .post("/aceite", pessoa, idempotencia, validar(s.aceitar), catchAsync(c.aceitar));

@@ -5,6 +5,7 @@ import { cobrarFatura, informar, verCobranca } from "../pagamentos/cobrar.servic
 import * as c from "./faturas-contestar.service.js";
 import { acharFatura, listar as listarFaturas, telasDe } from "./faturas-lista.service.js";
 import * as p from "./faturas-papel.service.js";
+import { gastosPdf as montarGastos } from "./faturas-pdf.service.js";
 import { gastosDaEmpresa } from "./gastos.service.js";
 import { gastoPorMes, mesAtual } from "./mes-atual.service.js";
 
@@ -20,6 +21,10 @@ export const gastos = async (req, res) => res.json(await gastosDaEmpresa(req.ges
 export async function gastosCsv(req, res) {
   const { unidadeId } = filtroUnidade(req.gestor, req.valido.query.unidade);
   enviarPlanilha(res, "ponto-uniao-gastos.csv", await p.gastosCsv(req.gestor, { mes: req.valido.query.mes, unidade: unidadeId }));
+}
+export async function gastosPdf(req, res) {
+  const { mes, unidade } = req.valido.query, { nome, conteudo } = await montarGastos(req.gestor, filtroUnidade(req.gestor, unidade), mes);
+  enviarPdf(res, nome, conteudo);
 }
 export const cobrar = async (req, res) => res.status(201).json(await cobrarFatura(req.gestor, req.valido.params.id, req.valido.body.metodo));
 export const cobranca = async (req, res) => res.json(await verCobranca(req.gestor, req.valido.params.id));
