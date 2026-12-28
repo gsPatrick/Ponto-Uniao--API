@@ -1,0 +1,14 @@
+.git
+.gitignore
+.dockerignore
+Dockerfile
+.DS_Store
+**/.DS_Store
+node_modules
+.env
+.env.*
+*.log
+armazenamento
+previa-emails
+previa-pdfs
+test

@@ -5,6 +5,7 @@ Comece por aqui.
 | Documento | Para quê |
 |---|---|
 | [ONBOARDING.md](ONBOARDING.md) | Rodar no seu computador, migrar o banco, criar a primeira conta |
+| [PUBLICAR.md](PUBLICAR.md) | Publicar no Easypanel, com as variáveis de cada serviço |
 | [ENV_REFERENCE.md](ENV_REFERENCE.md) | Cada variável de ambiente |
 | [Travas.md](Travas.md) | A ordem das travas do banco, para duas ações não se prenderem |
 | [Registo_Migracoes.md](Registo_Migracoes.md) | O que cada migração mudou |

@@ -1,0 +1,61 @@
+# Publicar no Easypanel
+
+Três serviços no mesmo projeto: **banco** (Postgres), **api** e **front**. Só o `front` precisa de domínio para o sistema funcionar: ele repassa os pedidos para a API por dentro.
+
+Os exemplos usam o projeto `ponto-uniao`. O endereço interno de cada serviço é `<projeto>_<serviço>`.
+
+## 1. banco
+Serviço Postgres, versão 16 ou mais nova. Copie o endereço interno de conexão e ligue a cópia de segurança.
+
+## 2. api
+Repositório `Ponto-Uniao--API`, build por **Dockerfile**, porta **3333**.
+
+```
+DATABASE_URL=<endereço interno do banco>
+WEB_ORIGENS=https://seudominio.com.br
+PROXIES=1
+CHAVE_DADOS=<gere uma>
+CHAVE_BUSCA=<gere outra>
+CHAVES_DOMINIO=seudominio.com.br
+PAGAMENTOS_MODO=manual
+EMAIL_MODO=smtp
+EMAIL_REMETENTE=Ponto União <nao-responda@seudominio.com.br>
+SMTP_HOST=
+SMTP_PORTA=587
+SMTP_USUARIO=
+SMTP_SENHA=
+VAPID_PUBLICA=
+VAPID_PRIVADA=
+VAPID_CONTATO=mailto:contato@seudominio.com.br
+ARQUIVOS_MODO=r2
+R2_ACCOUNT_ID=
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
+R2_BUCKET_NAME=
+```
+
+- Gere cada chave com `openssl rand -base64 32`. **Guarde `CHAVE_DADOS` e `CHAVE_BUSCA` fora do servidor:** sem elas, CPF, chave Pix e arquivos ficam ilegíveis para sempre.
+- Com `ARQUIVOS_MODO=local`, monte um volume em `/dados/arquivos`. Sem ele, os arquivos somem a cada publicação.
+- O banco é atualizado sozinho sempre que a API sobe.
+- Domínio próprio para a API só é preciso quando a Efí for ligada. Aí preencha também `API_PUBLICA`.
+- Saúde: `/api/health`.
+
+## 3. front
+Repositório `Ponto-Uniao--FRONT`, build por **Dockerfile**, porta **3000**, com o domínio.
+
+```
+API_URL=http://ponto-uniao_api:3333
+NEXT_PUBLIC_API=sim
+```
+
+As duas são gravadas no build: mudou, publique de novo. Sem `API_URL`, o build para e avisa.
+
+## 4. Primeiro acesso do dono
+No terminal do serviço `api`:
+
+```
+npm run equipe:criar -- email@dominio.com
+npm run equipe:dono -- email@dominio.com
+```
+
+O código de entrada chega por e-mail, então o SMTP precisa estar funcionando. Para testar: `npm run email:teste -- email@dominio.com` e `npm run arquivos:teste`.
