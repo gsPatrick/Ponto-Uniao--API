@@ -53,7 +53,7 @@ function rodar(args, env) {
 const fila = [...arquivos], resultados = [];
 async function parte(n) {
   const banco = bancoDeTeste(daParte(modelo, n));
-  const env = { NODE_ENV: "test", DATABASE_URL: banco, ARQUIVOS_PASTA: mkdtempSync(join(rodada.pasta, "arquivos-")), ...(hora.length && { TESTE_HORA: opcao("hora") }) };
+  const env = { NODE_ENV: "test", DATABASE_URL: banco, ARQUIVOS_MODO: "local", ARQUIVOS_PASTA: mkdtempSync(join(rodada.pasta, "arquivos-")), ...(hora.length && { TESTE_HORA: opcao("hora") }) };
   usados.set(banco, { criado: await prepararBanco(banco, { doZero }) });
   const m = await rodar(["scripts/migrate.js"], env);
   if (m.codigo) throw new Error(`a migração do banco ${new URL(banco).pathname.slice(1)} falhou:\n${m.saida}`);
