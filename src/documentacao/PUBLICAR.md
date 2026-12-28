@@ -43,12 +43,7 @@ R2_BUCKET_NAME=
 ## 3. front
 Repositório `Ponto-Uniao--FRONT`, build por **Dockerfile**, porta **3000**, com o domínio.
 
-```
-API_URL=http://ponto-uniao_api:3333
-NEXT_PUBLIC_API=sim
-```
-
-As duas são gravadas no build: mudou, publique de novo. Sem `API_URL`, o build para e avisa.
+O front não precisa de nenhuma variável: o endereço da API está em `next.config.mjs`. Para usar outro, como o interno do Easypanel, preencha `API_URL` e publique de novo.
 
 ## 4. Primeiro acesso do dono
 No terminal do serviço `api`:
