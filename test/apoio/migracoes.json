@@ -73,5 +73,6 @@
   "173-credencial-por-etapas.js": "4301af2ea90948fa",
   "174-email-de-acesso.js": "2bdf60ada1167802",
   "175-guarda-dos-arquivos.js": "130dadf63aaccbb1",
-  "176-codigo-do-pix-na-recarga.js": "48d6c6460417f4bf"
+  "176-codigo-do-pix-na-recarga.js": "48d6c6460417f4bf",
+  "177-filas-com-prioridade.js": "79691af277dd5330"
 }

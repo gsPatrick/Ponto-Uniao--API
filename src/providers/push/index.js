@@ -3,6 +3,7 @@
  * pela chave do Ponto União (VAPID, RFC 8292): o serviço do navegador só repassa, não lê.
  */
 import { createCipheriv, createECDH, createHash, createPrivateKey, hkdfSync, randomBytes, sign } from "node:crypto";
+import { setTimeout as esperar } from "node:timers/promises";
 import { env } from "../../config/env.js";
 import { buscar } from "../../utils/http.js";
 import { log } from "../../utils/log.js";
@@ -10,6 +11,8 @@ import { agora } from "../../utils/relogio.js";
 
 const SERVICOS = /^(fcm\.googleapis\.com|([\w-]+\.)*push\.apple\.com|([\w-]+\.)*push\.services\.mozilla\.com|([\w-]+\.)*notify\.windows\.com)$/;
 const MEIO_DIA_SEG = 12 * 3600, BLOCO = 4096, MAXIMO_BYTES = 3000, ESPERA_MS = 8000;
+/** Na carga, o pedido é montado e cifrado como sempre, mas não sai do computador. */
+const mandarPara = (...pedido) => (env.teste && env.ENVIO_FINGIDO_MS ? esperar(env.ENVIO_FINGIDO_MS, { ok: true, status: 201 }) : buscar(...pedido));
 const b64 = (x) => Buffer.from(x).toString("base64url");
 const bruto = (s) => Buffer.from(String(s), "base64url");
 const derivar = (chave, sal, info, tamanho) => Buffer.from(hkdfSync("sha256", chave, sal, info, tamanho));
@@ -54,7 +57,7 @@ export async function enviarPush(inscricao, mensagem, { ttl = MEIO_DIA_SEG } = {
   const texto = JSON.stringify(mensagem);
   if (!par || !inscricaoValida(inscricao) || Buffer.byteLength(texto) > MAXIMO_BYTES) return "falhou";
   try {
-    const res = await buscar(inscricao.endpoint, {
+    const res = await mandarPara(inscricao.endpoint, {
       method: "POST", redirect: "error", espera: ESPERA_MS, body: cifrarPara(texto, inscricao),
       headers: {
         Authorization: `vapid t=${assinatura(inscricao.endpoint)}, k=${par.publica}`, "Content-Type": "application/octet-stream", "Content-Encoding": "aes128gcm", TTL: String(ttl),

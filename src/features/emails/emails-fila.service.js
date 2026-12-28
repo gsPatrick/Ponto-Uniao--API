@@ -13,7 +13,7 @@ const fechar = (id, situacao, erro = "") => mudar(id, { situacao, erro, conteudo
 /** A resposta do servidor costuma repetir o endereço da pessoa. */
 const semEndereco = (t) => String(t).replace(/[^\s<>]+@[^\s<>]+/g, "…").slice(0, 200);
 
-export async function entregarUm({ id, modelo, conteudoCifrado, tentativas, venceEm, conteudoVersao }) {
+async function entregarUm({ id, modelo, conteudoCifrado, tentativas, venceEm, conteudoVersao }) {
   if (venceEm <= agora()) return fechar(id, "vencido");
   try {
     const { para, dados } = JSON.parse(decifrarTexto(conteudoCifrado));
@@ -26,17 +26,18 @@ export async function entregarUm({ id, modelo, conteudoCifrado, tentativas, venc
   }
   return fechar(id, "enviado");
 }
-async function pegar() {
+/** `ids`: só estes, para o teste. */
+async function pegar(ids) {
   const [linhas] = await sequelize.query(`UPDATE emails SET tentativas = tentativas + 1, proxima_em = :posse, atualizado_em = now()
-    WHERE id IN (SELECT id FROM emails WHERE situacao = 'esperando' AND proxima_em <= :quando ORDER BY proxima_em LIMIT :lote FOR UPDATE SKIP LOCKED)
-    RETURNING id, modelo, conteudo_cifrado AS "conteudoCifrado", tentativas, vence_em AS "venceEm", conteudo_versao AS "conteudoVersao"`, { replacements: { quando: agora(), posse: daqui({ segundos: POSSE_SEG }), lote: LOTE } });
+    WHERE id IN (SELECT id FROM emails WHERE situacao = 'esperando' AND proxima_em <= :quando ${ids ? "AND id IN (:ids)" : ""} ORDER BY prioridade, proxima_em LIMIT :lote FOR UPDATE SKIP LOCKED)
+    RETURNING id, modelo, conteudo_cifrado AS "conteudoCifrado", tentativas, vence_em AS "venceEm", conteudo_versao AS "conteudoVersao"`, { replacements: { quando: agora(), posse: daqui({ segundos: POSSE_SEG }), lote: LOTE, ids } });
   return linhas;
 }
 /** Devolve quantos tratou. */
-export async function entregarEmails() {
+export async function entregarEmails(ids) {
   let feitos = 0;
   for (let volta = 0; volta < VOLTAS; volta++) {
-    const fila = await pegar();
+    const fila = await pegar(ids);
     if (!fila.length) break;
     feitos += fila.length;
     const trabalhar = async () => { for (let e = fila.pop(); e; e = fila.pop()) await entregarUm(e).catch((x) => log.error({ motivo: x.message }, "e-mail não tratado")); };

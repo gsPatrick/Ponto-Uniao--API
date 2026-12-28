@@ -14,16 +14,17 @@ import { porPush } from "./avisos-push.service.js";
 import { comPadroes, gestorVe, querReceber, velho } from "./avisos-regras.service.js";
 
 const CONTAS = 10, SEGUNDOS = 20;
+/** Uma fila por canal: o e-mail lento não segura a notificação. */
 const CANAL = { push: { escolha: "canalCelular", preparar: porPush }, email: { escolha: "canalEmail", preparar: porEmail } };
 
 /** Pega tudo o que venceu destas contas de uma vez, para o "mais de três viram um" valer. */
-async function pegar() {
+async function pegar(canal) {
   const quando = agora();
-  const contas = (await sequelize.query("SELECT conta_id FROM entregas WHERE situacao = 'esperando' AND proxima_em <= :quando GROUP BY conta_id ORDER BY min(proxima_em) LIMIT :limite", { replacements: { quando, limite: CONTAS }, type: QueryTypes.SELECT })).map((l) => l.conta_id);
+  const contas = (await sequelize.query("SELECT conta_id FROM entregas WHERE situacao = 'esperando' AND canal = :canal AND proxima_em <= :quando GROUP BY conta_id ORDER BY min(proxima_em) LIMIT :limite", { replacements: { canal, quando, limite: CONTAS }, type: QueryTypes.SELECT })).map((l) => l.conta_id);
   if (!contas.length) return [];
   const [linhas] = await sequelize.query(`UPDATE entregas SET tentativas = tentativas + 1, proxima_em = :posse, atualizado_em = now()
-    WHERE id IN (SELECT id FROM entregas WHERE situacao = 'esperando' AND proxima_em <= :quando AND conta_id IN (:contas) FOR UPDATE SKIP LOCKED)
-    RETURNING id, evento_id AS "eventoId", conta_id AS "contaId", canal, tentativas, erro, conteudo_versao AS "conteudoVersao"`, { replacements: { quando, contas, posse: daqui({ minutos: POSSE_MIN }) } });
+    WHERE id IN (SELECT id FROM entregas WHERE situacao = 'esperando' AND canal = :canal AND proxima_em <= :quando AND conta_id IN (:contas) FOR UPDATE SKIP LOCKED)
+    RETURNING id, evento_id AS "eventoId", conta_id AS "contaId", canal, tentativas, erro, conteudo_versao AS "conteudoVersao"`, { replacements: { canal, quando, contas, posse: daqui({ minutos: POSSE_MIN }) } });
   return linhas;
 }
 const fechar = (ids, campos) => ids.length && Entrega.update(campos, { where: { id: ids, situacao: "esperando" } });
@@ -69,10 +70,10 @@ async function anotar(vao, { dispensada, faltou = new Map(), sumiram = [] }) {
 }
 const tentar = async (fn) => { try { return await fn(); } catch (e) { log.error({ motivo: e.message }, "grupo de avisos não saiu"); return null; } };
 /** Devolve quantas entregas tratou. Pode rodar em várias cópias da API ao mesmo tempo. O que não coube no tempo fica para a próxima volta. */
-export async function entregar() {
+async function entregarPor(canal) {
   let feitas = 0;
   for (const fim = performance.now() + SEGUNDOS * 1000; performance.now() < fim;) {
-    const linhas = await pegar();
+    const linhas = await pegar(canal);
     if (!linhas.length) break;
     const dados = await carregar(linhas), prontos = [];
     for (const g of Map.groupBy(linhas, (l) => `${l.contaId} ${l.canal}`).values()) prontos.push(await tentar(() => preparar(g, dados)));
@@ -86,3 +87,7 @@ export async function entregar() {
   }
   return feitas;
 }
+export const entregarNoAparelho = () => entregarPor("push");
+export const entregarNoEmail = () => entregarPor("email");
+/** As duas filas, uma depois da outra. */
+export const entregar = async () => (await entregarNoAparelho()) + (await entregarNoEmail());

@@ -9,6 +9,7 @@ Comece por aqui.
 | [Travas.md](Travas.md) | A ordem das travas do banco, para duas ações não se prenderem |
 | [Registo_Migracoes.md](Registo_Migracoes.md) | O que cada migração mudou |
 | [features/Acesso.md](features/Acesso.md) | Criar conta, código, entrar, senha, sair, CEP e CNPJ |
+| [features/Filas.md](features/Filas.md) | Filas, envios em massa, pico e o que fica na memória |
 | [features/Efi.md](features/Efi.md) | O gateway de pagamento: credenciais, certificado e o passo a passo do dono |
 | [features/Conta.md](features/Conta.md) | Preferências, aparelhos, duas etapas, contato |
 | [features/Cadastro.md](features/Cadastro.md) | Cadastro completo, arquivos, convites e análise da equipe |

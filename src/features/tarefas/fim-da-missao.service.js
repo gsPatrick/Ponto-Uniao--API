@@ -6,7 +6,7 @@ import { minutosTrabalhados } from "../../utils/horas.js";
 import { regraSql } from "../../utils/regra-sql.js";
 import { agora } from "../../utils/relogio.js";
 import { custoDe } from "../../utils/taxa.js";
-import { avisar } from "../avisos/avisar.service.js";
+import { avisar, avisarVarios } from "../avisos/avisar.service.js";
 import { missaoEscrita } from "../participacao/missao-textos.service.js";
 import { comMissao, dentro, devolver, fechar } from "../participacao/participacao.service.js";
 
@@ -25,7 +25,7 @@ export async function avisarFim() {
       AND NOT EXISTS (SELECT 1 FROM eventos e WHERE e.chave = 'fim:' || p.id)`);
   return cadaUm(Map.groupBy(linhas, (l) => l.id).values(), (gente) => sequelize.transaction(async (transaction) => {
     const [m] = gente, semSaida = gente.filter((g) => g.saida).length, semEntrada = gente.length - semSaida;
-    for (const g of gente) await avisar({ conta: g.conta, modelo: g.saida ? "sem-check-out" : "sem-check-in", dados: { missao: missaoEscrita(g) }, missao: m.id, chave: `fim:${g.participacao}` }, transaction);
+    await avisarVarios(gente.map((g) => ({ conta: g.conta, modelo: g.saida ? "sem-check-out" : "sem-check-in", dados: { missao: missaoEscrita(g) }, missao: m.id, chave: `fim:${g.participacao}` })), transaction);
     const modelo = semEntrada && semSaida ? "faltaram-os-dois" : semEntrada ? "faltou-check-in" : "faltou-check-out";
     // A chave leva quem faltou: se alguém terminar depois, com hora extra, a loja também fica sabendo.
     await avisar({ empresa: m.empresa, unidade: m.unidade, permissao: "horas", modelo, dados: { missao: missaoEscrita(m), pessoas: plural(semEntrada || semSaida), saidas: semSaida }, missao: m.id, chave: `fim-loja:${m.participacao}` }, transaction);

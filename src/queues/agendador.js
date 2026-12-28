@@ -11,7 +11,7 @@ const naHora = (t, antes) => !antes?.ultima_em || antes.ultima_em < t.quando(ago
 
 /** A trava vive na conexão: se esta cópia cair, o Postgres solta sozinho. */
 export function criarAgendador(tarefas) {
-  const [ocupados, livres] = [new Set(), new Map()];
+  const [ocupados, livres, chamadas] = [new Set(), new Map(), new Set()];
   let conexao = null, abrindo = null, parado = false;
 
   async function trava() {
@@ -34,10 +34,10 @@ export function criarAgendador(tarefas) {
   const anotar = (nome, em, erro) => sequelize.query(`INSERT INTO tarefas (nome, ultima_em, ok, erro) VALUES (:nome, :em, :ok, :erro)
     ON CONFLICT (nome) DO UPDATE SET ultima_em = EXCLUDED.ultima_em, ok = EXCLUDED.ok, erro = EXCLUDED.erro`, { replacements: { nome, em, ok: !erro, erro } });
 
-  /** Devolve true se fez. */
-  async function cuidar(t) {
+  /** Devolve true se fez. `ja`: chamaram agora, sem olhar o relógio. */
+  async function cuidar(t, ja) {
     if (t.livre) {
-      if (!naHora(t, livres.get(t.nome))) return false;
+      if (!ja && !naHora(t, livres.get(t.nome))) return false;
       livres.set(t.nome, { ultima_em: agora(), ok: !(await fazer(t)) });
       return true;
     }
@@ -46,7 +46,7 @@ export function criarAgendador(tarefas) {
     try {
       // Só depois da trava: a outra cópia pode ter acabado de fazer.
       const [antes] = await consultar("SELECT ultima_em, ok FROM tarefas WHERE nome = :nome", { nome: t.nome });
-      if (!naHora(t, antes)) return false;
+      if (!ja && !naHora(t, antes)) return false;
       const em = agora();
       await anotar(t.nome, em, await fazer(t));
       return true;
@@ -62,18 +62,29 @@ export function criarAgendador(tarefas) {
         // Banco fora do ar em uma tarefa não tira a vez das outras.
         try { if (await cuidar(t)) feitas.push(t.nome); } catch (e) { log.error({ tarefa: t.nome, motivo: e.message }, "não deu para cuidar da tarefa"); }
       }
+      // Chamadas que chegaram com o grupo ocupado: muitas da mesma tarefa viram uma volta só.
+      for (let t; !parado && (t = tarefas.find((x) => x.grupo === grupo && chamadas.has(x.nome)));) {
+        chamadas.delete(t.nome);
+        try { if (await cuidar(t, true)) feitas.push(t.nome); } catch (e) { log.error({ tarefa: t.nome, motivo: e.message }, "não deu para cuidar da tarefa"); }
+      }
     } finally { ocupados.delete(grupo); }
     return feitas;
   }
   let andando = Promise.resolve([]);
+  const juntar = (volta) => { andando = Promise.allSettled([andando, volta]); return volta; };
   return {
+    /** Faz esta tarefa agora. Com o grupo no meio de outra, ela entra logo depois. */
+    async acordar(nome) {
+      const t = tarefas.find((x) => x.nome === nome);
+      if (!t || parado) return [];
+      chamadas.add(nome);
+      return juntar(cuidarDoGrupo(t.grupo, []));
+    },
     /** Uma volta: devolve os nomes do que rodou. */
     async rodar() {
       const registro = new Map((await consultar("SELECT nome, ultima_em, ok FROM tarefas")).map((l) => [l.nome, l]));
       const vencidas = tarefas.filter((t) => naHora(t, t.livre ? livres.get(t.nome) : registro.get(t.nome)));
-      const volta = Promise.all([...Map.groupBy(vencidas, (t) => t.grupo)].map(([g, lista]) => cuidarDoGrupo(g, lista))).then((x) => x.flat());
-      andando = Promise.allSettled([andando, volta]);
-      return volta;
+      return juntar(Promise.all([...Map.groupBy(vencidas, (t) => t.grupo)].map(([g, lista]) => cuidarDoGrupo(g, lista))).then((x) => x.flat()));
     },
     /** Espera o que está no meio e solta a conexão. */
     async parar() { parado = true; await andando; const c = conexao ?? await abrindo?.catch(() => null); conexao = null; await c?.end().catch(() => {}); },

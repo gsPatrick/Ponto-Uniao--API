@@ -4,7 +4,7 @@
 
 1. Quem faz a ação chama `avisar(...)` dentro da mesma transação. Se ela for desfeita, o aviso some junto.
 2. `avisos-distribuir` vê quem recebe e por onde, e grava uma linha em `entregas` por pessoa e canal.
-3. `avisos-entregar` manda, em lotes de dez contas e com uma conexão só: a rede responde para todos ao mesmo tempo, e o banco, um por vez. Para depois de 20 segundos e continua na volta seguinte. Falhou, tenta de novo depois de 1, 5, 30 e 120 minutos [EX], e só no aparelho em que faltou.
+3. `avisos-entregar` manda as notificações, e `avisos-email`, os e-mails, cada um na sua fila, em lotes de dez contas e com uma conexão só: a rede responde para todos ao mesmo tempo, e o banco, um por vez. Para depois de 20 segundos e continua na volta seguinte. Falhou, tenta de novo depois de 1, 5, 30 e 120 minutos [EX], e só no aparelho em que faltou.
 
 Várias cópias da API podem entregar juntas. Se uma cair entre mandar e anotar, outra manda de novo depois de 3 minutos: nesse caso raro o aviso pode chegar duas vezes.
 

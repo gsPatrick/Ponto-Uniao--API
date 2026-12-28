@@ -6,7 +6,7 @@ import { contem, palavras, semAcentoSql } from "../../utils/busca.js";
 import { emPartes } from "../../utils/paginar.js";
 import { agora } from "../../utils/relogio.js";
 import { instante } from "../../utils/tempo.js";
-import { avisar } from "../avisos/avisar.service.js";
+import { avisarVarios } from "../avisos/avisar.service.js";
 import { conteudoAtual } from "../conteudo/conteudo-atual.service.js";
 import { regrasAgora } from "../regras/regras.service.js";
 import { OCUPAM_LUGAR } from "./turmas.constants.js";
@@ -92,7 +92,7 @@ async function abrir(id, transaction) {
 }
 async function avisarInscritos(t, chave, aviso, transaction) {
   const lista = await TurmaInscricao.findAll({ where: { turmaId: t.id, situacao: "inscrita" }, attributes: ["contaId"], order: [["contaId", "ASC"]], raw: true, transaction });
-  for (const { contaId } of lista) await avisar({ conta: contaId, chave: `${chave}:${contaId}`, ...aviso }, transaction);
+  await avisarVarios(lista.map(({ contaId }) => ({ conta: contaId, chave: `${chave}:${contaId}`, ...aviso })), transaction);
 }
 /** Menos lugares do que inscritos não tira ninguém: só fecha novas inscrições. Dia, horário ou lugar trocado avisa quem se inscreveu. */
 export async function editarTurma(equipe, id, dados, ip) {

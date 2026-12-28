@@ -3,7 +3,7 @@ import { Auditoria, Unidade } from "../../models/index.js";
 import { naoPermitido } from "../../utils/app-error.js";
 import { agora } from "../../utils/relogio.js";
 import { exigirEmpresaVerificada } from "../alertas/alertas.service.js";
-import { avisar } from "../avisos/avisar.service.js";
+import { avisarVarios } from "../avisos/avisar.service.js";
 import { nomeDoMotivo } from "../conteudo/listas.service.js";
 import { exigirProcuracao } from "../documentos/procuracao.service.js";
 import { avisarQueAbriu } from "../missoes/vaga-aberta.service.js";
@@ -45,5 +45,5 @@ export const cancelarMissao = (gestor, id, { motivo: pedido = "" } = {}, ip) => 
   await devolver(missao, (missao.vagas - equipe.filter(jaDevolvido).length) * porPessoa(missao), "Missão cancelada", { chave: `cancelada:${id}`, por: gestor.nome }, transaction);
   await missao.update({ canceladaEm: agora(), canceladaMotivo: motivo }, { transaction });
   await Auditoria.create({ contaId: gestor.contaId, acao: "missao.cancelar", alvo: id, detalhe: { reservas: equipe.length, ...(motivo && { motivo }) }, ip }, { transaction });
-  for (const p of equipe) await avisar({ conta: p.contaId, modelo: "missao-cancelada", dados: { missao: missaoEscrita(missao) }, missao: id, chave: `cancelada:${p.id}` }, transaction);
+  await avisarVarios(equipe.map((p) => ({ conta: p.contaId, modelo: "missao-cancelada", dados: { missao: missaoEscrita(missao) }, missao: id, chave: `cancelada:${p.id}` })), transaction);
 });

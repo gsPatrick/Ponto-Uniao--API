@@ -15,7 +15,7 @@ Porta 587 sobe para TLS e 465 já abre com TLS. Fora da própria máquina, sem T
 Com o site em `localhost`, as imagens vão dentro do e-mail; publicado, elas vêm do site.
 
 ## Fila
-O e-mail entra cifrado na tabela `emails` e sai na hora, sem a tela esperar. Se falhar, tenta de novo em 15 s, 1 min, 5 min, 30 min, 2 h e 6 h.
+O e-mail entra cifrado na tabela `emails` e a fila manda em seguida, sem a tela esperar: veja [Filas](Filas.md). O código passa na frente dos outros. Se falhar, tenta de novo em 15 s, 1 min, 5 min, 30 min, 2 h e 6 h.
 - Código vale só o tempo dele: vencido, não sai. Os outros valem 3 dias; o convite, o prazo do convite.
 - Endereço recusado (5xx no destino) não é tentado de novo.
 - Quando sai ou desiste, o conteúdo é apagado. O registro (modelo, situação, tentativas) fica 30 dias.

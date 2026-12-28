@@ -1,18 +1,23 @@
+import { setTimeout as esperar } from "node:timers/promises";
 import { env } from "../../config/env.js";
+import { criarFila } from "../../utils/pesado.js";
 import { log } from "../../utils/log.js";
 import { embutirImagens } from "./imagens.js";
-import { criarSmtp } from "./smtp.js";
+import { CONEXOES, criarSmtp } from "./smtp.js";
 export { CONEXOES, semVolta } from "./smtp.js";
 
 /** Só nos testes: o que teria sido enviado, e o erro que o servidor daria. */
 export const enviados = [];
 export const simular = { erro: null };
 
+/** Na carga: demora como um servidor de verdade, com as mesmas conexões, e não guarda nada. */
+const fingir = criarFila(CONEXOES);
 let smtp;
 const abrir = () => (smtp ??= criarSmtp({ host: env.SMTP_HOST, porta: env.SMTP_PORTA, usuario: env.SMTP_USUARIO, senha: env.SMTP_SENHA, remetente: env.EMAIL_REMETENTE, resposta: env.EMAIL_RESPOSTA }));
 
 /** Manda agora e lança se não der. Quem chama de uma feature usa `features/emails`, que guarda e tenta de novo. */
 export async function enviarEmail(mensagem) {
+  if (env.teste && env.ENVIO_FINGIDO_MS) return fingir(() => esperar(env.ENVIO_FINGIDO_MS));
   if (env.teste) { if (simular.erro) throw simular.erro; return void enviados.push(mensagem); }
   if (env.EMAIL_MODO === "registro") return void log.info(`E-mail (não enviado, modo registro)\n  Para: ${mensagem.para}\n  Assunto: ${mensagem.assunto}\n  ${mensagem.texto}`);
   await abrir().enviar({ ...mensagem, ...(await embutirImagens(mensagem.html, env.WEB_ORIGENS[0] ?? "")) });

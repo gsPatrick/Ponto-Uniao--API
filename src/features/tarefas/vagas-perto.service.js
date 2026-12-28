@@ -1,8 +1,6 @@
 /** Publicaram uma missão que combina com a pessoa, perto dela. No máximo um aviso por dia [EX]. */
-import { sequelize } from "../../models/index.js";
-import { cadaUm } from "../../utils/cada-um.js";
 import { agora, daqui } from "../../utils/relogio.js";
-import { avisar } from "../avisos/avisar.service.js";
+import { avisarEmTurmas } from "../avisos/avisar.service.js";
 import { comPadroes } from "../avisos/avisos-regras.service.js";
 import { impedimentos, maisPerto, pessoasPorPerto, vagasAbertas } from "../avisos/vaga-perto.service.js";
 import { semAnaliseSql } from "../missoes/em-analise.service.js";
@@ -26,9 +24,9 @@ export async function avisarVagasPerto() {
     depois = pessoas.at(-1).id;
     const fora = await impedimentos(pessoas.map((p) => p.id));
     const achadas = pessoas.map((p) => [p.id, maisPerto(vagas, p, comPadroes(p.preferencias), fora.get(p.id), PERTO_KM)]).filter(([, v]) => v);
-    avisados += await cadaUm(achadas, ([conta, v]) => sequelize.transaction((t) => avisar({
+    avisados += await avisarEmTurmas(achadas.map(([conta, v]) => ({
       conta, modelo: "perto", dados: { missao: missaoEscrita({ funcao: v.funcao, dia: v.dia, inicioMin: v.inicio_min, duracaoMin: v.duracao_min, fuso: v.fuso }) }, missao: v.id, chave: `perto:${v.id}:${conta}`,
-    }, t)));
+    })));
     if (pessoas.length < POR_VEZ) break;
   }
   return avisados;

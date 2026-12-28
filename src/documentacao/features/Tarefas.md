@@ -11,7 +11,7 @@
 
 | Tarefa | Quando | O que faz |
 |---|---|---|
-| `avisos-distribuir`, `avisos-entregar` | 5 s | Ver [Avisos](Avisos.md) |
+| `avisos-distribuir`, `avisos-entregar`, `avisos-email` | 5 s | Ver [Avisos](Avisos.md) |
 | `reservas-suspensas` | 1 min | Quem levou falta perde as reservas que ainda não começaram. Avisa a pessoa, a loja e quem espera |
 | `sem-confirmacao` | 1 min | Passou o prazo da reserva e não confirmou: perde o lugar e fica suspenso as horas da regra, sem contar falta |
 | `pedir-presenca` | 1 min | Pede a confirmação quando o prazo da reserva abre |
@@ -27,7 +27,7 @@
 | `suspensoes` | 10 min | Encerra a que venceu e avisa |
 | `exclusoes` | 10 min | Apaga a conta de quem pediu para sair suspenso, quando a suspensão termina |
 | `encerramentos` | 10 min | Encerra a empresa que pediu, quando não resta nada em aberto |
-| `posicoes` | 10 min | Completa a posição de quem tem CEP e ainda não tem distância |
+| `posicoes` | Na hora em que é chamada, e a cada 10 min | Completa a posição de quem tem CEP e ainda não tem distância |
 | `vagas-perto` | 10 min | Vaga nova até `PERTO_KM` (30) [EX], no máximo um aviso por dia [EX] |
 | `limite-do-mes` | 1 h | 80% do limite, e quando passa |
 | `saldo-baixo` | 10 min | Unidade com menos de `SALDO_BAIXO` reais [EX]: um aviso por recarga |

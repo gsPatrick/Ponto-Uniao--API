@@ -3,13 +3,13 @@ import { Auditoria, Conta, sequelize } from "../../models/index.js";
 import { naoExiste, naoPermitido } from "../../utils/app-error.js";
 import { agora } from "../../utils/relogio.js";
 import { exigirSenha } from "../conta/seguranca.service.js";
-import { tentarEmail } from "../emails/emails.service.js";
+import { tentarEmails } from "../emails/emails.service.js";
 
 const DA_EQUIPE = { tipo: "equipe", excluidaEm: null };
 /** Todo dono fica sabendo do que mexe com o dinheiro. Chame depois de gravar. */
 export async function avisarDonos(titulo, texto, mais = []) {
   const donos = await Conta.findAll({ where: { ...DA_EQUIPE, donoEquipe: true, situacao: "ativa" }, attributes: ["email"] });
-  for (const para of new Set([...donos.map((d) => d.email), ...mais])) await tentarEmail(para, "aviso-do-dono", { area: "equipe", titulo, texto });
+  await tentarEmails([...new Set([...donos.map((d) => d.email), ...mais])].map((para) => ({ para, modelo: "aviso-do-dono", dados: { area: "equipe", titulo, texto } })));
 }
 export async function listar() {
   const contas = await Conta.findAll({ where: DA_EQUIPE, attributes: ["id", "email", "donoEquipe", "situacao"], order: [["donoEquipe", "DESC"], ["email", "ASC"]] });

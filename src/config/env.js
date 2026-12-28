@@ -13,6 +13,8 @@ const schema = z.object({
   DATABASE_URL: z.string().startsWith("postgres"),
   DATABASE_SSL: z.enum(["sim", "nao"]).default("nao"),
   DATABASE_POOL: z.coerce.number().int().min(1).default(10),
+  TAREFAS_NA_API: z.enum(["sim", "nao"]).default("sim"),
+  PEDIDOS_JUNTOS: z.coerce.number().int().min(10).default(500),
   WEB_ORIGENS: z.string().default("").transform((v) => v.split(",").map((s) => s.trim()).filter(Boolean)),
   PROXIES: z.coerce.number().int().min(0).default(0),
   CHAVE_DADOS: chave,
@@ -41,6 +43,8 @@ const schema = z.object({
   R2_BUCKET_NAME: z.string().trim().regex(/^([a-z0-9][a-z0-9-]{1,61}[a-z0-9])?$/, "só letras minúsculas, números e traço").default(""),
   // Só para bucket com jurisdição (eu, us): o endereço muda. Vazio monta sozinho.
   R2_ENDPOINT: z.string().trim().regex(/^(https:\/\/[^/]+\.r2\.cloudflarestorage\.com|http:\/\/127\.0\.0\.1:\d+)?$/, "use https://<conta>.<jurisdição>.r2.cloudflarestorage.com, sem barra no fim").default(""),
+  /** Só na carga: cada envio espera este tempo e não sai do computador. */
+  ENVIO_FINGIDO_MS: z.coerce.number().int().min(0).default(0),
   LOG_NIVEL: z.enum(["fatal", "error", "warn", "info", "debug", "silent"]).default("info"),
 }).superRefine((v, ctx) => {
   // Em produção ninguém receberia o código de confirmação.

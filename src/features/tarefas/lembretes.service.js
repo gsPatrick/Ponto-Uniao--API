@@ -3,17 +3,16 @@ import { QueryTypes } from "sequelize";
 import { funcao } from "../../config/funcoes.js";
 import { regra } from "../../config/regras.js";
 import { sequelize } from "../../models/index.js";
-import { cadaUm } from "../../utils/cada-um.js";
 import { regraSql } from "../../utils/regra-sql.js";
 import { agora } from "../../utils/relogio.js";
-import { avisar } from "../avisos/avisar.service.js";
+import { avisarEmTurmas } from "../avisos/avisar.service.js";
 import { missaoEscrita } from "../participacao/missao-textos.service.js";
 
 const MISSAO = `m.id, m.funcao, m.dia, m.inicio_min AS "inicioMin", m.duracao_min AS "duracaoMin", m.fuso, m.inicio_em AS "inicioEm"`;
 const horas = (n) => `:agora::timestamptz + ${n} * interval '1 hour'`;
 /** Só quem ainda não recebeu: a tarefa pode rodar de novo, ou atrasada, sem repetir. */
 const buscar = (sql, chave) => sequelize.query(`${sql} AND NOT EXISTS (SELECT 1 FROM eventos e WHERE e.chave = ${chave}) ORDER BY m.inicio_em LIMIT 5000`, { replacements: { agora: agora() }, type: QueryTypes.SELECT });
-const emCada = (itens, montar) => cadaUm(itens, (x) => sequelize.transaction((t) => avisar({ missao: x.id, ...montar(x) }, t)));
+const emCada = (itens, montar) => avisarEmTurmas(itens.map((x) => ({ missao: x.id, ...montar(x) })));
 
 // A janela é a da reserva: trocar a regra não muda a hora de quem já reservou.
 const PRAZO = (regra) => `${regraSql(regra, "p.regra_versao", "m.funcao")} * interval '1 hour'`;

@@ -10,7 +10,7 @@ O padrão do projeto está em `Maturacao/15-padrao-de-testes.md`. Aqui, só o us
 | `npm test -- --hora=23:57` | Finge outra hora, ou outro dia: `--hora=2027-01-31T23:57`. Acha teste que só passa de dia. O relógio do Postgres não muda |
 | `npm test -- --sorte=7` | Embaralha a ordem dos arquivos. A mesma semente repete a mesma ordem |
 | `npm run test:provas` | Tira cada correção, só na memória, e confere que a regressão falha |
-| `npm run test:carga` | Carga leve: confere se os cenários funcionam. `-- --medir` mede, só com a máquina livre. `--ocupada` mede assim mesmo e anota a carga da máquina junto. `dia-comum --por-segundo=10,20,30 --segundos=60` procura o limite de uma cópia da API |
+| `npm run test:carga` | Carga leve: confere se os cenários funcionam. `-- --medir` mede, só com a máquina livre. `--ocupada` mede assim mesmo e anota a carga da máquina junto. `dia-comum --por-segundo=10,20,30 --segundos=60` procura o limite de uma cópia da API. `--fraco` imita um servidor pequeno, só no Mac. `aviso-para-todos` enche a fila com gente usando, e `avalanche` manda muito mais do que cabe |
 | `npm run test:migracoes` | Anota a soma das migrações novas |
 
 Os bancos vêm de `DATABASE_URL` em `.env.test` e nascem sozinhos. Outro nome: `TESTE_BANCO="postgres://localhost:5432/meu_{n}_test"`. Banco que não termine em `_test`, ou de outro computador, é recusado.

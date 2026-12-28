@@ -5,4 +5,4 @@ A posição vem do **CEP da rua**, dos dois lados, pela AwesomeAPI (`src/provide
 - É em **linha reta**, e o ponto é o da rua, não o do número. Em cidade com um CEP só, é o centro dela.
 - `km` vem `null` quando falta o CEP de um dos lados. Distância errada é pior que nenhuma.
 - `PATCH /v1/autonomo/perfil` aceita `cep`. Endereço novo sem CEP fica sem distância.
-- Serviço fora do ar não impede salvar. A tarefa `posicoes` completa pessoas, unidades e missões por começar.
+- CEP novo vai para a fila: salvar não espera o serviço de fora, e a tela busca de novo quando a posição chega. Serviço fora do ar não impede salvar. A tarefa `posicoes` completa pessoas, unidades e missões por começar.

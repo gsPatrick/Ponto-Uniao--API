@@ -8,7 +8,7 @@ import { AREA, CHAVE_PIX } from "./avisos.constants.js";
 import { canalLigado } from "./avisos-textos.service.js";
 import { comPadroes, gestorVe, quandoSai, querReceber, velho } from "./avisos-regras.service.js";
 
-const LOTE = 200;
+const LOTE = 200, SEGUNDOS = 20;
 const CANAIS = [["push", "canalCelular"], ["email", "canalEmail"], ["whats", "canalWhats"]];
 const DA_CONTA = { attributes: ["id", "tipo", "preferencias"], where: { excluidaEm: null } };
 const mapa = (lista, chave = "id") => new Map(lista.map((x) => [x[chave], x]));
@@ -50,3 +50,9 @@ export const distribuir = () => sequelize.transaction(async (transaction) => {
   await Evento.update({ distribuidoEm: agora() }, { where: { id: eventos.map((e) => e.id) }, transaction });
   return eventos.length;
 });
+/** Para a tarefa: lote atrás de lote. Um aviso para milhares de pessoas não espera cinco segundos a cada duzentas. */
+export async function distribuirTudo() {
+  let feitos = 0;
+  for (const fim = performance.now() + SEGUNDOS * 1000; performance.now() < fim;) { const n = await distribuir(); feitos += n; if (n < LOTE) break; }
+  return feitos;
+}

@@ -17,5 +17,9 @@ export const METAS = {
   "volume-guardado": { leve: { voltas: 3 }, cheia: { voltas: 50 }, p95: 600, p99: 1_500, erros: 0 },
   // 600 missões, 40 unidades, 30 gestores e 1.200 reservas em uma empresa. p50 é a mediana. Passar de 1 segundo é defeito.
   "volume-extremo": { leve: { voltas: 3 }, cheia: { voltas: 30 }, p50: 1_000, erros: 0 },
+  // Um aviso para todo mundo, por notificação e e-mail, enquanto as pessoas usam. `codigo`: o código de acesso pedido no meio disso sai em até tantos ms.
+  "aviso-para-todos": { leve: { porSegundo: 5, avisos: 1, emails: 50 }, cheia: { porSegundo: 10, avisos: 1, emails: 1_000 }, p95: 500, p99: 1_500, erros: 0.001, codigo: 3_000, porMinuto: 1_000 },
+  // Muito além do que uma cópia aguenta: recusar rápido (503) vale; ficar um minuto sem responder, não.
+  avalanche: { leve: { porSegundo: 20, segundos: 5 }, cheia: { porSegundo: 300, segundos: 20 }, p95: 9_000, p99: 10_000 },
   resistencia: { leve: { porSegundo: 5, segundos: 10 }, cheia: { porSegundo: 40, segundos: 1_800 }, p95: 300, p99: 800, erros: 0.001, piora: 1.5, memoria: 1.5 },
 };

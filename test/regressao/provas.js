@@ -2,6 +2,11 @@
 const EMAILS = "test/regressao/emails.test.js";
 const LOGIN = "test/seguranca/login-unico.test.js";
 export const PROVAS = [
+  { teste: "test/regressao/missao-disputada.test.js", nome: "missão lotada responde na hora, mesmo com a missão travada por outra pessoa", arquivo: "src/features/missoes/reserva.service.js", de: "if (await jaLotou(id, conta.id)) throw LOTADA();", para: "" },
+  { teste: "test/regressao/filas.test.js", nome: "com a fila ligada, o pedido só grava o e-mail: quem manda é a fila", arquivo: "src/queues/acordar.js", de: "if (env.teste && !fila.ligada)", para: "if (env.teste)" },
+  { teste: "test/regressao/filas.test.js", nome: "o código que alguém espera passa na frente dos avisos que chegaram antes", arquivo: "src/features/emails/emails-fila.service.js", de: "ORDER BY prioridade, proxima_em", para: "ORDER BY proxima_em" },
+  { teste: "test/regressao/filas.test.js", nome: "a fila chamada no meio de uma volta faz mais uma, e só uma", arquivo: "src/queues/agendador.js", de: "chamadas.has(x.nome)", para: "false" },
+  { teste: "test/regressao/filas.test.js", nome: "a notificação não espera o e-mail: cada canal tem a própria fila", arquivo: "src/features/avisos/avisos-entregar.service.js", de: "entregarNoAparelho = () => entregarPor(\"push\")", para: "entregarNoAparelho = async () => (await entregarPor(\"push\")) + (await entregarPor(\"email\"))" },
   { teste: "test/contrato/paginas-da-empresa.test.js", nome: "unidade removida continua com o nome nas missões, no extrato e nas faturas antigas", arquivo: "src/features/empresa-conta/empresa-base.service.js", de: "todas.filter((u) => u.removidaEm).map(", para: "[].map(" },
   { teste: "test/regressao/taxa-publica.test.js", nome: "nenhuma rota diz a taxa da empresa a quem não entrou, nem quando a equipe usa {taxa} no texto", arquivo: "src/config/regras-texto/frases.js", de: 'taxa: "Você vê a taxa antes de publicar."', para: "taxa: `${porcento(r.COMPANY_FEE)}.`" },
   { teste: "test/regressao/arquivos.test.js", nome: "dois envios ao mesmo tempo para o mesmo arquivo: um só vale, com o tipo certo", arquivo: "src/features/arquivos/arquivos.service.js", de: 'if (!n) throw conflito("em-andamento"', para: 'if (false) throw conflito("em-andamento"' },

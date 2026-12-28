@@ -9,7 +9,9 @@ A API confere todas ao subir (`src/config/env.js`) e não sobe se algo estiver e
 | `APP_API_PREFIX` | não | `/api` | `/api` | Começo de todos os endereços |
 | `DATABASE_URL` | **sim** | | `postgres://usuario:senha@servidor:5432/banco` | Banco |
 | `DATABASE_SSL` | não | `nao` | `sim` | Conexão cifrada com o banco |
-| `DATABASE_POOL` | não | `10` | `10` | Conexões ao mesmo tempo |
+| `DATABASE_POOL` | não | `10` | `10` | Conexões ao mesmo tempo. A API atende até o dobro disto de pedidos juntos; os outros esperam a vez |
+| `PEDIDOS_JUNTOS` | não | `500` | `500` | Quantos pedidos podem esperar a vez. Acima disto, ou depois de 8 segundos, a resposta é 503 com o tempo para tentar de novo |
+| `TAREFAS_NA_API` | não | `sim` | `sim` ou `nao` | `nao` tira a fila de dentro da API. Aí é obrigatório deixar `npm run fila` ligado ao lado: sem ele, nenhum e-mail, notificação ou repasse sai |
 | `WEB_ORIGENS` | **sim, na prática** | vazio | `https://site.exemplo.com` | Sites que podem chamar a API, separados por vírgula. O primeiro entra no link do convite |
 | `PROXIES` | não | `0` | `1` | Proxies confiáveis na frente. Errado, o limite de tentativas conta o endereço errado |
 | `CHAVE_DADOS` | **sim** | | 32 bytes em base64 | Cifra CPF, chave Pix e arquivos. Dela sai também a chave dos convites de gestor. Trocar torna o antigo ilegível; o convite já enviado continua abrindo, mas a empresa só copia o endereço depois de reenviar |

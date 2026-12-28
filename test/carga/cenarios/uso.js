@@ -3,7 +3,7 @@ import { medir, soltar } from "../cliente.js";
 import { semearExtremo } from "../semear.js";
 
 const VAGAS = "SELECT id FROM missoes WHERE dia > current_date ORDER BY id";
-async function usar({ pedir, c, tamanho }, ritmo) {
+export async function usar({ pedir, c, tamanho }, ritmo) {
   const { rows } = await c.query(VAGAS);
   return soltar(ritmo, (n, hora) => {
     const eu = 1 + (n * 7919) % tamanho.pessoas, loja = 1 + (n * 104729) % tamanho.lojas, vez = n % 20;
@@ -36,4 +36,11 @@ export async function volumeExtremo({ pedir, c }, { voltas }) {
   const rs = [];
   for (let i = 0; i <= voltas; i++) for (const [tipo, area] of [["gestor", "empresa"], ["autonomo", "autonomo"]]) { const r = await pedir(tipo, tipo === "gestor" ? "extremo" : "rede", "GET", `/v1/${area}/base`); if (i) rs.push(r); }
   return { ...medir(rs), falhas: [...new Set(rs.filter((r) => r.status !== 200).map((r) => `${r.caminho} respondeu ${r.status}`))] };
+}
+
+/** Muita gente de uma vez só. O 503 com hora para voltar é o certo aqui; o que não pode é ficar sem resposta nem a API cair. */
+export async function avalanche(x, ritmo) {
+  const rs = await usar(x, ritmo), m = medir(rs), mudas = rs.filter((r) => !r.status).length, estouros = rs.filter((r) => r.status >= 500 && r.status !== 503).length;
+  const depois = medir(await Promise.all(Array.from({ length: 10 }, (_, i) => x.pedir("autonomo", i + 1, "GET", "/v1/autonomo/base"))));
+  return { ...m, erros: 0, atendidos: rs.filter((r) => r.status && r.status < 500).length, depois: depois.p95, falhas: [...(mudas ? [`${mudas} sem resposta`] : []), ...(estouros ? [`${estouros} erros 5xx`] : []), ...(depois.p95 > 2000 || depois.erros ? ["não voltou ao normal depois"] : [])] };
 }

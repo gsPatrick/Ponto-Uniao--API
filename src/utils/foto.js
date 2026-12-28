@@ -2,6 +2,7 @@
 import sharp from "sharp";
 import { invalido } from "./app-error.js";
 import { limparArquivo } from "./imagem.js";
+import { umaFoto } from "./pesado.js";
 
 const BASE = 1080;
 export const TAMANHOS = [512, 128, 64];
@@ -27,10 +28,10 @@ export async function prepararBase(conteudo) {
   const { width, height } = await sharp(limpa.conteudo).metadata();
   const k = Math.min(1, BASE / Math.min(width, height), (BASE * 2) / Math.max(width, height));
   const [w, h] = [Math.max(1, Math.round(width * k)), Math.max(1, Math.round(height * k))];
-  return { conteudo: await sharp(limpa.conteudo).resize(w, h, { fit: "fill" }).jpeg({ quality: 85 }).toBuffer(), w, h };
+  return { conteudo: await umaFoto(() => sharp(limpa.conteudo).resize(w, h, { fit: "fill" }).jpeg({ quality: 85 }).toBuffer()), w, h };
 }
 /** O recorte quadrado em cada tamanho: { 512: Buffer, 128: Buffer, 64: Buffer }. */
-export async function recortar(base, corte) {
+export const recortar = (base, corte) => umaFoto(async () => {
   const girada = sharp(await sharp(base.conteudo).rotate(corte.r).toBuffer());
   const [w, h] = virada(corte.r) ? [base.h, base.w] : [base.w, base.h];
   const lado = Math.min(w, h) / corte.z;
@@ -38,4 +39,4 @@ export async function recortar(base, corte) {
   const inicio = (total, desvio) => Math.min(total - size, Math.max(0, Math.round(total / 2 - lado / 2 - desvio * lado)));
   const quadro = girada.extract({ left: inicio(w, corte.x), top: inicio(h, corte.y), width: size, height: size });
   return Object.fromEntries(await Promise.all(TAMANHOS.map(async (t) => [t, await quadro.clone().resize(t, t).webp({ quality: 84 }).toBuffer()])));
-}
+});

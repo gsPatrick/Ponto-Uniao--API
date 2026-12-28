@@ -14,7 +14,7 @@ import { guardarDaEmpresa } from "../arquivos/guarda.service.js";
 import { empresaComAlerta, empresaEmVerificacao } from "../alertas/alertas.service.js";
 import { avisar } from "../avisos/avisar.service.js";
 import { NOME } from "../conta-encerrar/apagar-dados.service.js";
-import { tentarEmail } from "../emails/emails.service.js";
+import { tentarEmails } from "../emails/emails.service.js";
 import { esvaziarConta, senhaDeNinguem, tirarDoDisco } from "../conta-encerrar/esvaziar.service.js";
 import { IMPEDEM, pendenciasDaEmpresa } from "../conta-encerrar/pendencias.service.js";
 import { exigirSenha } from "../conta/seguranca.service.js";
@@ -119,7 +119,7 @@ async function tentar(id) {
   });
   if (!feito) return verEncerramento(empresa);
   await tirarDoDisco(feito.arquivos);
-  for (const para of feito.donos) await tentarEmail(para, "empresa-encerrada", { area: "empresa", empresa: empresa.nome });
+  await tentarEmails(feito.donos.map((para) => ({ para, modelo: "empresa-encerrada", dados: { area: "empresa", empresa: empresa.nome } })));
   return { situacao: "encerrada", pedidoEm: empresa.encerramentoPedidoEm, pendencias: [], podePedir: false, devolver: 0, pagar: 0 };
 }
 /** O botão "Encerrar empresa" do painel: não espera a tarefa. Falta algo, ou outro motivo segura: 422 com o que é. */

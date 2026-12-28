@@ -1,4 +1,5 @@
 /** Enche o banco de carga: gente, lojas, meses de missões e o dinheiro delas. Tudo inventado, em poucas consultas. */
+import { createECDH, randomBytes } from "node:crypto";
 import { cifrarTexto, resumo } from "../../src/utils/cripto.js";
 import { segredoDe } from "./cliente.js";
 
@@ -77,4 +78,10 @@ export async function semearExtremo(c) {
     SELECT o.id, p.id, CASE WHEN fim_em < now() THEN 'finalizada' ELSE 'reservada' END, CASE WHEN fim_em < now() THEN now() END, CASE WHEN fim_em < now() THEN 4000 END FROM o CROSS JOIN generate_series(0, 1) k JOIN p ON p.n = (o.n + k * 7) % 20`, [e.id, cifrarTexto("123456")]);
   await c.query("UPDATE missoes SET sobra_em = fim_em WHERE empresa_id = $1 AND fim_em < now()", [e.id]);
   await c.query("ANALYZE");
+}
+/** Todo mundo com um aparelho que recebe notificação, e os avisos por e-mail também ligados. A chave é de verdade: cifrar faz parte do peso. */
+export async function semearAparelhos(c) {
+  const curva = createECDH("prime256v1"); curva.generateKeys();
+  await c.query("UPDATE contas SET preferencias = preferencias || '{\"canalCelular\": true, \"canalEmail\": true}' WHERE tipo = 'autonomo'");
+  await c.query("INSERT INTO inscricoes (id, conta_id, sessao_id, endpoint, p256dh, auth) SELECT gen_random_uuid(), conta_id, id, 'https://fcm.googleapis.com/fcm/send/carga-' || id, $1, $2 FROM sessoes s WHERE EXISTS (SELECT 1 FROM autonomos a WHERE a.conta_id = s.conta_id) ON CONFLICT DO NOTHING", [curva.getPublicKey("base64url"), randomBytes(16).toString("base64url")]);
 }

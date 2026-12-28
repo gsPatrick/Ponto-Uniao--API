@@ -2,8 +2,8 @@
  * O que o servidor faz sozinho. Só a lista: cada tarefa chama um service, e todas podem rodar de novo sem repetir o efeito.
  * As de um grupo vão em ordem; os grupos andam ao mesmo tempo, para uma lenta não segurar as outras.
  */
-import { distribuir } from "../features/avisos/avisos-distribuir.service.js";
-import { entregar } from "../features/avisos/avisos-entregar.service.js";
+import { distribuirTudo } from "../features/avisos/avisos-distribuir.service.js";
+import { entregarNoEmail, entregarNoAparelho } from "../features/avisos/avisos-entregar.service.js";
 import { entregarEmails } from "../features/emails/emails-fila.service.js";
 import { pedirAosPoucos } from "../features/documentos/para-todos.service.js";
 import { bloquearAtrasadas, avisarVencimentos } from "../features/faturas/bloqueio.service.js";
@@ -32,11 +32,13 @@ import { aCada, todoDia, todoMes } from "./horarios.js";
 
 const MINUTO = 60;
 export const TAREFAS = [
-  { grupo: "avisos", nome: "avisos-distribuir", quando: aCada(5), fazer: distribuir },
+  { grupo: "avisos", nome: "avisos-distribuir", quando: aCada(5), fazer: distribuirTudo },
   // Sem trava: cada cópia da API pega entregas diferentes, e juntas vão mais rápido.
-  { grupo: "avisos", nome: "avisos-entregar", quando: aCada(5), fazer: entregar, livre: true },
+  { grupo: "avisos", nome: "avisos-entregar", quando: aCada(5), fazer: entregarNoAparelho, livre: true },
+  // Fila própria: o servidor de e-mail é o mais lento, e a notificação não espera por ele.
+  { grupo: "avisos-email", nome: "avisos-email", quando: aCada(5), fazer: entregarNoEmail, livre: true },
 
-  // Só o que falhou na hora: o e-mail novo sai sem esperar esta volta.
+  // Quem grava um e-mail chama esta tarefa por queues/acordar.js. O relógio cuida do que falhou.
   { grupo: "emails", nome: "emails", quando: aCada(10), fazer: entregarEmails, livre: true },
 
   // Antes de "sem-confirmacao": a reserva que já ia cair não gera outra suspensão.
@@ -66,7 +68,8 @@ export const TAREFAS = [
   // Logo depois das suspensões: quem pediu para sair sai assim que a dela termina.
   { grupo: "resto", nome: "exclusoes", quando: aCada(10 * MINUTO), fazer: terminarExclusoes },
   { grupo: "resto", nome: "encerramentos", quando: aCada(10 * MINUTO), fazer: terminarEncerramentos },
-  { grupo: "resto", nome: "posicoes", quando: aCada(10 * MINUTO), fazer: posicionarPendentes },
+  // Quem troca de endereço também chama. Grupo próprio, para a distância aparecer logo.
+  { grupo: "consultas", nome: "posicoes", quando: aCada(10 * MINUTO), fazer: posicionarPendentes },
   { grupo: "resto", nome: "vagas-perto", quando: aCada(10 * MINUTO), fazer: avisarVagasPerto },
   { grupo: "resto", nome: "limite-do-mes", quando: aCada(60 * MINUTO), fazer: avisarLimites },
   { grupo: "resto", nome: "saldo-baixo", quando: aCada(10 * MINUTO), fazer: avisarSaldoBaixo },

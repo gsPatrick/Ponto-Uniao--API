@@ -1,12 +1,13 @@
+import { QueryTypes } from "sequelize";
 import { regrasDe } from "../../config/regras-versoes.js";
 import { contar } from "../../middlewares/limite.js";
-import { Autonomo, Conta, Historico, Participacao, Relacao } from "../../models/index.js";
+import { Autonomo, Conta, Historico, Participacao, Relacao, sequelize } from "../../models/index.js";
 import { conflito, naoExiste, naoPermitido, semSessao } from "../../utils/app-error.js";
 import { agora } from "../../utils/relogio.js";
 import { diaMes } from "../../utils/calendario.js";
 import { diaEHora } from "../avisos/avisos-prontos.service.js";
 import { mudou } from "../avisos/avisar.service.js";
-import { comMissao, dentro, exigir, mudar } from "../participacao/participacao.service.js";
+import { comMissao, dentro, FORA, exigir, mudar } from "../participacao/participacao.service.js";
 import { suspensaoAtiva } from "../suspensao/suspensao.service.js";
 import { turmaNoHorario } from "../turmas/turmas.service.js";
 import { horarioOcupado } from "./horario-ocupado.service.js";
@@ -30,6 +31,18 @@ function textoDoQueFalta(falta, m) {
   if (falta.conquista) return "Esta missão pede uma conquista que você ainda não tem.";
   return `Esta missão pede nota ${m.exige.rating.toLocaleString("pt-BR")} ou mais.`;
 }
+const LOTADA = () => conflito("lotada", "O último lugar acabou de ser ocupado.");
+/**
+ * Antes de entrar na fila da missão: quando centenas querem a mesma, quem já perdeu sabe na hora, sem travar nada. Só recusa; quem dá o lugar é `podeReservar`, com a trava.
+ * Se há outro motivo para dizer não (bloqueio, cancelada, já é dela, já começou, loja parada), devolve false, e a resposta certa vem de lá.
+ */
+async function jaLotou(id, contaId) {
+  const [l] = await sequelize.query(`SELECT 1 FROM missoes m JOIN empresas e ON e.id = m.empresa_id WHERE m.id = :id AND m.cancelada_em IS NULL AND m.inicio_em > :agora AND e.situacao <> 'desativada'
+    AND (SELECT count(*) FROM participacoes p WHERE p.missao_id = m.id AND p.situacao NOT IN (:fora)) >= m.vagas
+    AND NOT EXISTS (SELECT 1 FROM participacoes p WHERE p.missao_id = m.id AND p.conta_id = :conta AND p.situacao NOT IN (:fora))
+    AND NOT EXISTS (SELECT 1 FROM relacoes r WHERE r.conta_id = :conta AND r.empresa_id = m.empresa_id AND r.tipo = 'bloqueado')`, { replacements: { id, conta: contaId, agora: agora(), fora: FORA }, type: QueryTypes.SELECT });
+  return !!l;
+}
 async function podeReservar(m, conta, valores, transaction) {
   if (await bloqueado(conta.id, m.empresaId, transaction)) throw naoExiste("Não encontramos esta missão.");
   if (m.canceladaEm) throw naoPermitido("cancelada", "A loja cancelou esta missão.");
@@ -37,7 +50,7 @@ async function podeReservar(m, conta, valores, transaction) {
   if (faltam(m) <= 0) throw naoPermitido("ja-comecou", "Esta missão já começou. Veja outras missões abertas.");
   if (m.empresa.situacao === "desativada") throw naoPermitido("empresa-parada", "Esta loja não está recebendo reservas agora.");
   if (foraDaJanela(m)) throw naoPermitido("fora-da-janela", `Esta missão abre para reservar em ${diaMes(abreEm(m))}.`, { abre: abreEm(m) });
-  if (dentro(m).length >= m.vagas) throw conflito("lotada", "O último lugar acabou de ser ocupado.");
+  if (dentro(m).length >= m.vagas) throw LOTADA();
   const pausa = await suspensaoAtiva(conta.id, transaction);
   if (pausa) throw naoPermitido("suspensa", `Suas reservas estão suspensas até ${diaEHora(pausa.fimEm)}.`, { ate: pausa.ate, fim: pausa.fimEm.toISOString() });
   const { pronto, ...falta } = oQueFalta(m, await fichaDe(conta.id, transaction));
@@ -60,6 +73,7 @@ async function conferirRegra(m, vista, versao, valores, transaction) {
 }
 export async function reservar({ conta, autonomo }, id, { ruleVersion } = {}) {
   await contar(`reserva:${conta.id}`, RESERVAS_POR_MINUTO, 60);
+  if (await jaLotou(id, conta.id)) throw LOTADA();
   return comMissao(id, async (m, transaction) => {
     // Trava também a pessoa: duas missões no mesmo horário, ou a quarta seguida na mesma loja, tocadas juntas, entram em fila. Sempre a missão primeiro.
     await Autonomo.findByPk(conta.id, { lock: true, transaction });

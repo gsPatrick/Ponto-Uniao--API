@@ -5,7 +5,7 @@ import { cadaUm } from "../../utils/cada-um.js";
 import { diaMes } from "../../utils/calendario.js";
 import { agora } from "../../utils/relogio.js";
 import { diaEm } from "../../utils/tempo.js";
-import { avisar } from "../avisos/avisar.service.js";
+import { avisar, avisarEmTurmas } from "../avisos/avisar.service.js";
 
 const RECUPERA = "interval '7 days'"; // [EX]
 const buscar = (sql) => sequelize.query(sql, { replacements: { agora: agora(), hoje: diaEm(agora()) }, type: QueryTypes.SELECT });
@@ -24,13 +24,13 @@ export async function encerrarSuspensoes() {
 export async function avisarConvites() {
   const lista = await buscar(`SELECT g.id, g.empresa_id AS empresa, g.nome, extract(epoch FROM g.convite_vence_em)::bigint AS vence FROM gestores g
     WHERE g.conta_id IS NULL AND g.aceito_em IS NULL AND g.removido_em IS NULL AND g.convite_vence_em <= :agora AND g.convite_vence_em > :agora::timestamptz - ${RECUPERA}`);
-  return cadaUm(lista, (g) => sequelize.transaction((t) => avisar({ empresa: g.empresa, permissao: "pessoas", modelo: "convite-venceu", dados: { pessoa: g.nome }, chave: `convite:${g.id}:${g.vence}` }, t)));
+  return avisarEmTurmas(lista.map((g) => ({ empresa: g.empresa, permissao: "pessoas", modelo: "convite-venceu", dados: { pessoa: g.nome }, chave: `convite:${g.id}:${g.vence}` })));
 }
 /** Avisa na véspera e quando passa do prazo. Quem decide o que fazer depois é a equipe. */
 export async function avisarDocumentos() {
   const lista = await buscar(`SELECT id, conta_id AS conta, ate, (ate < :hoje::date) AS venceu FROM documentos
     WHERE pedido AND situacao = 'falta' AND ate IS NOT NULL AND ate <= :hoje::date + 1 AND ate > :hoje::date - ${RECUPERA}`);
-  return cadaUm(lista, (d) => sequelize.transaction((t) => avisar({
+  return avisarEmTurmas(lista.map((d) => ({
     conta: d.conta, modelo: d.venceu ? "documento-venceu" : "documento-falta", dados: { ate: diaMes(d.ate) }, chave: `documento:${d.id}:${d.ate}:${d.venceu ? "venceu" : "falta"}`,
-  }, t)));
+  })));
 }
