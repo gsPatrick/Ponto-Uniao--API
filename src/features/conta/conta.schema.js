@@ -10,6 +10,7 @@ const comuns = {
   silencio: sim, silencioDe: hora, silencioAte: hora, melhorar: sim, economia: sim,
   tema: z.enum(["encontro", "tarde", "auto"]), menu: z.enum(["aberto", "recolhido", "escondido"]), barra: z.enum(["fixo", "icones", "some"]),
   texto: z.enum(["normal", "grande", "maior"]), contraste: z.enum(["normal", "alto"]), movimento: z.enum(["normal", "menos"]),
+  negrito: z.enum(["normal", "sim"]), leitura: z.enum(["normal", "folga"]), foco: z.enum(["normal", "forte"]), semana: z.enum(["domingo", "segunda"]),
 };
 /** O primeiro acesso: "dados" pergunta e mostra a tela, "telas" só mostra, vazio é conta de antes do guia. */
 const guia = z.enum(["", "dados", "telas", "feito"]);
