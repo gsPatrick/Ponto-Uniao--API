@@ -4,9 +4,11 @@
 
 Pedido: `enviado → atendimento → respondido → encerrado`. Escrever de novo volta para `enviado`; reabrir volta para `respondido` ou `enviado`.
 
-Camiseta: `pedida → separada → pronta → entregue`, ou `cancelada` enquanto está em `pedida`. A equipe pode recusar antes da entrega (`recusada`, com `motivo`); a pessoa vê o motivo e pode pedir de novo.
+Camiseta: `pagamento → pedida → separada → pronta → entregue`, ou `cancelada` enquanto está em `pedida` e não foi paga. A equipe pode recusar antes da entrega (`recusada`, com `motivo`); a pessoa vê o motivo e pode pedir de novo.
 
 Já tenho a camiseta (28/12/2026): a pessoa envia uma foto usando a dela. Modo `foto`, `analise → entregue` ou `recusada`, com `motivo`. Aprovada, vale como recebida. O pedido que ainda estava em `pedida` sai quando a foto chega. Só imagem, uma por vez. Sem `camisetaEm`, reservar responde 422 `sem-camiseta`, se `CAMISETA_NA_RESERVA` estiver ligada.
+
+Camiseta paga (29/12/2026): com `CAMISETA_VALOR` acima de zero, a pessoa paga por Pix na chave de `RECEBER` e envia o comprovante. O pedido nasce em `pagamento`, com o valor, a entrega e a versão da regra gravados: mudar o preço não mexe no que já foi pedido. A equipe confere no extrato e passa para `pedida`, ou recusa com motivo. Depois de pagar, a pessoa não cancela sozinha (`ja-paga`): fala com o suporte. O sistema não devolve dinheiro: recusou um pedido pago, a equipe devolve por Pix. Com valor zero e sem entrega, o pedido vai direto para `pedida`.
 
 ## Pedidos (`/api/v1/suporte`, com sessão)
 
@@ -52,7 +54,8 @@ A sessão continua: a pessoa entra só para ver o motivo, levar os dados e pedir
 | `GET /seguro/imagem/autonomo/:id` e `/empresa/:id` | A imagem do seguro. O `:id` é o campo `imagem` de `GET /seguro` e do `/v1/config`; vazio, não há imagem. Só abre a que já foi publicada, e só para quem entrou |
 | `POST /seguro/pedidos` | `{ missao, lugar, dia, texto }` |
 | `DELETE /seguro/pedidos/:id` | Retira |
-| `GET`, `POST` e `DELETE /autonomo/camiseta` | `{ tamanho, modo }`. O tamanho vem da lista que a equipe mantém. Uma por vez |
+| `GET`, `POST` e `DELETE /autonomo/camiseta` | `{ tamanho, modo, comprovante, total }`. Sem comprovante, quando há valor: 422 `falta-comprovante`. Preço trocado há mais de 24 horas: 409 `valor-mudou`. O `GET` também devolve `pix`, a chave para pagar. O tamanho vem da lista que a equipe mantém. Uma por vez |
+| `POST /autonomo/camiseta/comprovante` | `{ id, enviarPara, maximoMb }`. Foto ou PDF; o `id` vai em `comprovante` no pedido |
 | `POST /autonomo/camiseta/foto` e `/foto/confirmar` | O primeiro devolve `{ id, enviarPara, maximoMb }`; depois do envio, `{ arquivo }` põe a foto na fila da equipe |
 | `PUT /app/nota` | `{ nota, notaTexto }`. Motivo obrigatório até três estrelas |
 

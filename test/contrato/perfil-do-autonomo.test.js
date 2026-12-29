@@ -5,6 +5,7 @@ import { marcarTurma } from "../../src/features/turmas/turmas-marcar.service.js"
 import { adiantar, agora } from "../../src/utils/relogio.js";
 import { diaEm } from "../../src/utils/tempo.js";
 import { descer, limpar, modelos as M, novaEmpresa, novaEquipe, novaMissao, novoAutonomo, somarDias, subir, trocarRegras } from "../apoio/index.js";
+import { FOTO } from "../apoio/anexos.js";
 import { doFront } from "../apoio/front.js";
 import { LUGAR, novaTurma } from "../apoio/turmas.js";
 
@@ -48,12 +49,13 @@ test("turmas: a tela sabe o lugar da pessoa, quantos restam e até quando ela po
 test("documentos e camiseta: cada situação da API tem nome na tela", async () => {
   const [a, eq] = [await novoAutonomo({ endereco: "Rua A, 1, Centro" }), await novaEquipe()];
   ok(await eq.n.post(`/v1/equipe/contas/${a.conta.id}/documentos`, { documento: "endereco", motivo: "Falta o comprovante." }));
-  ok(await a.n.post("/v1/autonomo/camiseta", { tamanho: "GG", modo: "entrega" }), 201);
+  const lugar = ok(await a.n.post("/v1/autonomo/camiseta/comprovante"), 201); ok(await a.n.put(lugar.enviarPara, FOTO));
+  ok(await a.n.post("/v1/autonomo/camiseta", { tamanho: "GG", modo: "entrega", comprovante: lugar.id }), 201);
   const { settings: s } = await abrir(a), docs = ok(await a.n.get("/v1/documentos"));
   for (const [id, estado] of Object.entries(s.documentos)) assert.ok(docNow(id, estado, s.docPedido).text, `${id}: ${estado}`);
   assert.deepEqual([s.docPedido.doc, s.docPedido.motivo, docNow("endereco", s.documentos.endereco, s.docPedido).text], ["endereco", "Falta o comprovante.", "Pedido, ainda não enviado"]);
   assert.deepEqual(Object.keys(s.documentos).sort(), docs.enviados.map((d) => d.id).sort()); for (const d of docs.enviados) assert.ok(Array.isArray(d.details) && Array.isArray(d.arquivos), d.id);
-  assert.deepEqual(s.camiseta, { tamanho: "GG", modo: "entrega", estado: "pedida", em: diaEm(agora()) });
+  assert.deepEqual(s.camiseta, { tamanho: "GG", modo: "entrega", estado: "pagamento", em: diaEm(agora()), comprovante: `/v1/arquivos/${lugar.id}/conteudo`, valor: 49.99, entrega: 0, total: 49.99, prazo: [10, 15] });
 });
 test("suspensão: a tela acha a missão, a regra da reserva e quando termina", async () => {
   const [loja, a] = [await novaEmpresa(), await novoAutonomo()];

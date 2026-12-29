@@ -27,7 +27,7 @@ test("sem a camiseta não entra, nem com código, nem sem código, nem pela loja
 });
 test("o pedido marcado como entregue libera, e pedir outra camiseta depois não tranca de novo", async () => {
   const a = await semCamiseta(), { entrar } = await cena(a), equipe = await novaEquipe(), P = { tamanho: "M", modo: "retirada" };
-  await a.n.post("/v1/autonomo/camiseta", P);
+  await trocarRegras({ CAMISETA_VALOR: 0 }); await a.n.post("/v1/autonomo/camiseta", P);
   const { id } = (await equipe.n.get("/v1/equipe/camisetas")).corpo.itens[0];
   for (const estado of ["separada", "pronta"]) { await equipe.n.patch(`/v1/equipe/camisetas/${id}`, { estado }); assert.equal((await entrar()).corpo.error, "sem-camiseta", estado); }
   await equipe.n.patch(`/v1/equipe/camisetas/${id}`, { estado: "entregue" });
@@ -58,7 +58,7 @@ test("vale a regra do dia da reserva; com a parte Camiseta desligada, ninguém �
 });
 const avisos = async (a) => (await M.Evento.findAll({ where: { contaId: a.conta.id }, order: [["em", "ASC"]] })).filter((e) => e.modelo?.startsWith("camiseta-"));
 test("reservou sem pedir a camiseta: um aviso por dia, que abre a página dela; quem pediu ou já recebeu não ouve nada", async () => {
-  await trocarRegras({ CAMISETA_NA_RESERVA: false });
+  await trocarRegras({ CAMISETA_NA_RESERVA: false, CAMISETA_VALOR: 0 });
   const loja = await novaEmpresa(), nova = (emHoras) => novaMissao({ empresa: loja.empresa, unidade: loja.unidades[0], emHoras, vagas: 5 }), um = await nova(60), outra = await nova(80);
   const a = await semCamiseta(), pediu = await semCamiseta(), tem = await novoAutonomo();
   assert.equal((await pediu.n.post("/v1/autonomo/camiseta", { tamanho: "M", modo: "retirada" })).status, 201);

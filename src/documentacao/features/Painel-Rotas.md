@@ -664,12 +664,13 @@ Notas contestadas. `?situacao=`: `analise` (padrão) ou `decididas`, com `situac
 `{ "aceita": true, "resposta": "..." }`. Aceitar retira a nota. 422 `ja-decidido`.
 
 ### GET /camisetas
-`?estado=`: `pedida` (padrão), `separada`, `pronta`, `entregue`, `recusada`. `?busca=`: nome, tamanho ou como recebe. A resposta traz `estados`, quantas há em cada etapa. Cada item: `pedidaEm`, com a hora, e `foto`.
+`?estado=`: `pagamento` (Pix para conferir, com `comprovante` e `total`), `pedida` (padrão), `separada`, `pronta`, `entregue`, `recusada`. `?busca=`: nome, tamanho ou como recebe. A resposta traz `estados`, quantas há em cada etapa. Cada item: `pedidaEm`, com a hora, e `foto`.
 
 ### POST /camisetas/etapa
 Várias de uma vez, até 100: `{ "camisetas": ["a", "b"], "estado": "separada" }` → `{ "feitas": ["a"], "falhas": [{ "id": "b", "motivo": "etapa", "texto": "..." }] }`. A que outra pessoa já mudou não impede as outras. Recusar é uma por vez, com motivo.
 
 ### PATCH /camisetas/:id
+Pix para conferir: `estado: "pagamento"` vai para `pedida` (o Pix caiu) ou `recusada`, com motivo. O registro guarda o valor.
 Foto de quem já tem a camiseta: `modo: "foto"`, `estado: "analise"` e `arquivo`, o endereço da imagem. Vai direto para `entregue` (aprovada) ou `recusada`.
 `{ "estado": "separada" }`, sem pular etapa, ou `{ "estado": "recusada", "motivo": "..." }`. 422 `etapa`.
 

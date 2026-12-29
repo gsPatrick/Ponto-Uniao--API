@@ -1,11 +1,12 @@
 /** As listas de Sistema que a API ainda não guardava como a tela edita: os tamanhos da camiseta e o que está desligado nos assuntos do suporte e nas dúvidas. */
 import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
-import { descer, limpar, navegador, novaEquipe, novoAutonomo, subir, trocarConteudo } from "../../apoio/index.js";
+import { descer, limpar, navegador, novaEquipe, novoAutonomo, subir, trocarConteudo, trocarRegras } from "../../apoio/index.js";
 
 before(subir); after(descer); beforeEach(limpar);
 const publico = async () => (await navegador().get("/v1/config")).corpo;
 test("tamanho da camiseta: criar, desligar e trocar o nome vale na tela e no pedido; quem já pediu continua com o dele", async () => {
+  await trocarRegras({ CAMISETA_VALOR: 0 });
   const { n } = await novaEquipe(), a = await novoAutonomo(), b = await novoAutonomo(), pedir = (x, tamanho) => x.n.post("/v1/autonomo/camiseta", { tamanho, modo: "retirada" });
   assert.deepEqual((await publico()).camiseta.tamanhos, ["PP", "P", "M", "G", "GG", "XG"]); assert.equal((await pedir(a, "PP")).status, 201);
   const r = await trocarConteudo(n, "camiseta", (v) => ({ ...v, tamanhos: [...v.tamanhos.map((t) => ({ ...t, ligado: t.id !== "pp" })), { id: "infantil", nome: "Infantil", ligado: true }] })); assert.equal(r.status, 200, JSON.stringify(r.corpo));

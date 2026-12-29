@@ -41,7 +41,7 @@ test("uma foto por vez, só imagem, e a de outra pessoa não vale nem abre", asy
 });
 test("quem já tinha pedido troca pela foto, e desistir da foto volta ao começo", async () => {
   const a = await semCamiseta(), equipe = await novaEquipe();
-  await a.n.post(URL, { tamanho: "M", modo: "retirada" }); assert.equal((await enviar(a)).status, 201);
+  await trocarRegras({ CAMISETA_VALOR: 0 }); await a.n.post(URL, { tamanho: "M", modo: "retirada" }); assert.equal((await enviar(a)).status, 201);
   assert.equal((await equipe.n.get("/v1/equipe/camisetas?estado=pedida")).corpo.itens.length, 0, "ninguém separa à toa");
   assert.ok((await a.n.delete(URL)).status < 300); assert.equal((await naFila(equipe)).length, 0); assert.equal((await a.n.post(URL, { tamanho: "M", modo: "retirada" })).status, 201);
 });

@@ -193,7 +193,7 @@ test("prazo da equipe: começa desligado, vale para o que chega depois e nunca m
   for (const h of [1, 0]) { await trocarRegras(todosOsPrazos(h)); assert.equal(ok(await eq.n.get(`${E}/dicas?situacao=analise`)).itens[1].responderAte, nova.responderAte, `trocar para ${h} não mexe`); }
   const depois = await confere(eq.n); assert.deepEqual(fixos(depois.itens), fixos(antes), "prazo de lei e de outra regra não muda");
   assert.equal(ok(await eq.n.get(`${E}/filas`)).filas.dicas.ate, nova.responderAte);
-  for (const rota of ["/v1/config", "/v1/regras"]) for (const n of [a.n, l.n]) { const r = await n.get(rota); assert.doesNotMatch(JSON.stringify(r.corpo), /PRAZO_|Prazos? da equipe|"responderAte"/, rota); }
+  for (const rota of ["/v1/config", "/v1/regras"]) for (const n of [a.n, l.n]) { const r = await n.get(rota); assert.doesNotMatch(JSON.stringify(r.corpo), /"PRAZO_|Prazos? da equipe|"responderAte"/, rota); }
 });
 test("prazo da equipe ligado: aparece igual na agenda, em /filas e em cada lista", async () => {
   const eq = await novaEquipe(); await trocarRegras(todosOsPrazos(24)); const { turma } = await umEmCada(eq);

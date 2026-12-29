@@ -94,7 +94,7 @@ test("guarda dos acessos: quem saiu antes segue o prazo do dia da saída, e meno
   assert.match(JSON.stringify(ok(await n.get("/v1/config")).legal), /registros de acesso: pelo menos 12 meses/);
 });
 test("partes do aplicativo: desligada recusa o novo e deixa terminar o que começou; religada, volta", async () => {
-  await trocarRegras({ COMUNIDADE_LIGADA: true }); // começa desligada
+  await trocarRegras({ COMUNIDADE_LIGADA: true, CAMISETA_VALOR: 0 }); // a Comunidade começa desligada
   const a = await novoAutonomo({ endereco: "Rua Exemplo, 1" }), pedir = () => a.n.post("/v1/autonomo/camiseta", { tamanho: "M", modo: "retirada" });
   const dica = () => a.n.post("/v1/comunidade/dicas", { texto: "Chegue dez minutos antes." }), d = ok(await dica(), 201); ok(await pedir(), 201);
   await trocarRegras({ CAMISETA_LIGADA: false, COMUNIDADE_LIGADA: false, ANTECIPACAO_LIGADA: false, TURMAS_LIGADAS: false, SEGURO_LIGADO: false, VIDA_LIGADA: true });

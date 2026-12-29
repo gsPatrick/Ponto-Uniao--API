@@ -80,6 +80,8 @@ const AUTONOMO = {
   "dica-recusada": ["Dica recusada", "evento", "Sua dica não entrou no mural", "Ela continua guardada nas suas sugestões."],
   "camiseta-pedir": ["Reservou sem pedir a camiseta", "camiseta", "Peça a sua camiseta", "{missao}. A camiseta é obrigatória para fazer o check-in. Escolha o tamanho e como quer receber.", m()],
   "camiseta-lembrete": ["Perto da missão e ainda sem a camiseta", "camiseta", "Você ainda não recebeu a camiseta", "{missao}. Sem ela, o check-in não abre. Veja o seu pedido ou fale com o suporte.", m()],
+  "camiseta-pix-confirmado": ["Pix da camiseta confirmado", "camiseta", "Recebemos o Pix da camiseta", "Agora vamos separar a sua. Acompanhe em Camiseta."],
+  "camiseta-pix-recusado": ["Pix da camiseta não confirmado", "camiseta", "Não confirmamos o Pix da camiseta", "Veja o motivo em Camiseta. Se você já pagou, envie o comprovante de novo."],
   "camiseta-separada": ["Camiseta separada", "camiseta", "Sua camiseta foi separada", "Acompanhe em Camiseta."],
   "camiseta-a-caminho": ["Camiseta a caminho", "camiseta", "Sua camiseta está a caminho", "Ela vai para o seu endereço."],
   "camiseta-pronta": ["Camiseta pronta para retirar", "camiseta", "Sua camiseta está pronta", "Veja em Camiseta como retirar."],

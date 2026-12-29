@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ETAPAS_CAMISETA } from "../../config/conteudo/camiseta.js";
+import { ESPERA_PIX, ETAPAS_CAMISETA } from "../../config/conteudo/camiseta.js";
 import { NOTA_MIN, recusaDe } from "../../config/conteudo/recusas.js";
 import { id, texto } from "../../utils/campos.js";
 import { partes } from "../../utils/paginar.js";
@@ -41,10 +41,10 @@ const recusar = z.strictObject({ decisao: z.literal("recusar"), recusa: recusaId
 export const decidirDocumento = { params, body: z.discriminatedUnion("decisao", [z.strictObject({ decisao: z.literal("aprovar"), ...visto }), recusar]) };
 export const carteiras = lista({ situacao: z.enum(["analise", "aceita", "recusada", "respondidas", "todas"]).default("analise"), conta: id.optional(), busca: texto(80).default("") });
 export const decidirCarteira = { params, body: z.discriminatedUnion("decisao", [z.strictObject({ decisao: z.literal("aceitar"), funcoes: z.array(z.string().max(60)).min(1).max(60).optional(), motivo: texto(400).optional() }), z.strictObject({ decisao: z.literal("recusar"), recusa: recusaId, motivo: texto(400).optional(), nota: texto(1000).optional() })]) };
-export const camisetas = lista({ estado: z.enum(["analise", ...ETAPAS_CAMISETA, "recusada"]).default("pedida"), busca: texto(80).default("") });
+export const camisetas = lista({ estado: z.enum(["analise", ESPERA_PIX, ...ETAPAS_CAMISETA, "recusada"]).default("pedida"), busca: texto(80).default("") });
 export const mudarCamisetas = { body: z.strictObject({ camisetas: z.array(id).min(1, "Escolha pelo menos uma camiseta.").max(100, "Mude até 100 por vez."), estado: z.enum(ETAPAS_CAMISETA.slice(1)) }) };
 export const avaliacoes = lista({ situacao: z.enum(["analise", "decididas"]).default("analise"), busca: texto(80).default("") });
-export const mudarCamiseta = { params, body: z.discriminatedUnion("estado", [z.strictObject({ estado: z.enum(ETAPAS_CAMISETA.slice(1)) }), z.strictObject({ estado: z.literal("recusada"), motivo })]) };
+export const mudarCamiseta = { params, body: z.discriminatedUnion("estado", [z.strictObject({ estado: z.enum(ETAPAS_CAMISETA) }), z.strictObject({ estado: z.literal("recusada"), motivo })]) };
 export const dicas = lista({ situacao: z.enum(["analise", "publicada", "recusada"]).default("analise"), busca: texto(80).default("") });
 export const decidirDica = { params, body: z.discriminatedUnion("decisao", [z.strictObject({ decisao: z.literal("publicar"), assunto: z.enum(ASSUNTOS_DA_DICA, "Escolha o assunto da dica.") }), z.strictObject({ decisao: z.literal("recusar"), motivo: motivo.optional() })]) };
 export const contas = lista({ area: areas, estado: z.enum(NOMES_ESTADOS).optional(), situacao: z.enum(["ativa", "bloqueada", "desativada", "encerrada"]).optional(), origem: z.enum(["divida", "equipe"]).optional(), busca: texto(80).optional() });

@@ -37,6 +37,7 @@ export const LIMITES = {
   META_CINCO: { lista: true, crescente: true, exatos: true, itens: 2, min: 1, max: 10000, passo: 1 },
   META_CURSOS: { lista: true, crescente: true, exatos: true, itens: 2, min: 1, max: 60, passo: 1 }, SEGURO_ANTES_H: { min: 0, max: 24, passo: 1 },
   SEGURO_DEPOIS_H: { min: 0, max: 24, passo: 1 }, SESSAO_EQUIPE_H: { min: 1, max: 72, passo: 1 }, GUARDA_ACESSO_MESES: { min: 6, max: 120, passo: 1 }, USO_GUARDA_MESES: { min: 1, max: 60, passo: 1 }, RASCUNHO_DIAS: { min: 30, max: 365, passo: 1 }, GUARDA_DOCUMENTOS_MESES: { min: 0, max: 120, passo: 1, desliga: 0 }, GUARDA_CONTRATO_MESES: { min: 0, max: 240, passo: 1, desliga: 0 },
+  CAMISETA_VALOR: { min: 0, max: 1000, passo: 0.01, desliga: 0 }, CAMISETA_ENTREGA: { min: 0, max: 1000, passo: 0.01, desliga: 0 }, CAMISETA_PRAZO_DE: { min: 1, max: 90, passo: 1 }, CAMISETA_PRAZO_ATE: { min: 1, max: 90, passo: 1 },
   ARQUIVO_MB: { min: 2, max: 25, passo: 1 }, ANEXO_MB: { min: 1, max: 25, passo: 1 }, ANEXOS_POR_MENSAGEM: { min: 1, max: 10, passo: 1 }, CURSO_VIDEO_MB: { min: 20, max: 1000, passo: 10 }, CURSO_VIDEO_INTEIRO: { opcoes: [true, false] }, AVISO_VALE_H: { min: 1, max: 168, passo: 1 }, CAMISETA_LEMBRA_H: { min: 2, max: 168, passo: 1 },
   TROCA_EMPRESA_PEDE_ACEITE: { opcoes: [true, false] }, VIDA_LIGADA: { opcoes: [true, false] }, COMUNIDADE_LIGADA: { opcoes: [true, false] },
   CAMISETA_LIGADA: { opcoes: [true, false] }, CAMISETA_OBRIGATORIA: { opcoes: [true, false] }, CAMISETA_NA_RESERVA: { opcoes: [true, false] }, SUSPENSAO_SEM_ANTECIPAR: { opcoes: [true, false] }, SEGURO_LIGADO: { opcoes: [true, false] }, CURSOS_LIGADOS: { opcoes: [true, false] }, TURMAS_LIGADAS: { opcoes: [true, false] },
@@ -91,6 +92,7 @@ export function erroEntreRegras(r) {
   if (r.CONFIRMA_ATE_H >= r.CONFIRMA_DE_H) return { campo: "CONFIRMA_ATE_H", texto: "A confirmação precisa abrir antes de fechar." };
   if (r.HORAS_MIN > r.HORAS_MAX) return { campo: "HORAS_MIN", texto: "O mínimo de horas passou do máximo." };
   if (r.RECARGA_MIN > r.RECARGA_MAX) return { campo: "RECARGA_MIN", texto: "A recarga mínima passou da máxima." };
+  if (r.CAMISETA_PRAZO_DE > r.CAMISETA_PRAZO_ATE) return { campo: "CAMISETA_PRAZO_DE", texto: "O prazo mínimo da camiseta passou do máximo." };
   if (r.PESO_NOTA + r.PESO_PRESENCA + r.PESO_EXPERIENCIA !== 100) return { campo: "PESO_NOTA", texto: "Os três pesos da pontuação precisam somar 100." };
   // Trocar a geral pode brigar com a exceção de uma função.
   for (const f of r.FUNCOES ?? []) {

@@ -65,7 +65,7 @@ test("dia a dia: cadastros, documentos, verificação, casos, faltas, pedidos, n
   // anexos vêm na conversa de quem mandou. prazo, quando e role: só em dados pessoais e em acidente.
   assert.deepEqual(faltas(juntar(atendimento.requestsNow()), p.itens[0], { nome: "de.nome", conta: "de.id", empresa: "", tipoDaCaixa: "grupo", fila: "grupo", desde: "esperaDesde", data: "chegou", mudouEm: "atualizadoEm", situacaoDaConta: "de.situacao", anexos: "", prazo: "", quando: "", role: "", feito: "" }), []);
   assert.deepEqual(faltas(juntar(atendimento.notesNow()), o.itens[0], { nome: "pessoa", desde: "em", feito: "situacao" }), []);
-  assert.deepEqual(faltas(juntar(atendimento.shirtsNow()), c.itens[0], { nome: "de.nome", conta: "de.id", empresa: "", desde: "pedidaEm", feito: "", motivo: "", endereco: "" }), []); // motivo só na recusada; endereço só em casa
+  assert.deepEqual(faltas(juntar(atendimento.shirtsNow()), c.itens[0], { nome: "de.nome", conta: "de.id", empresa: "", desde: "pedidaEm", feito: "", motivo: "", endereco: "", total: "" }), []); // motivo só na recusada; endereço só em casa; total só na paga
 });
 test("missões: a lista e a ficha trazem gente, lugares, taxa, quem falta chegar e quando foi publicada", async () => {
   const { n, ...eq } = await novaEquipe(); await umEmCada({ n, ...eq });
@@ -91,7 +91,7 @@ test("os números batem: Início, menu, agenda e cada página contam o mesmo, co
     for (const [fila, rota] of Object.entries(LISTA)) { const [lista] = await tirar(n, rota); assert.equal(lista.total, filas[fila].quantos, fila); if (cheio && fila !== "pixComAlerta") assert.ok(lista.total > 0, fila); if (filas[fila].total !== undefined) assert.equal(lista.soma?.pedido ?? lista.soma, filas[fila].total, `soma de ${fila}`); }
     const [fazer, falhas, recargas, faturas] = await tirar(n, "dinheiro/repasses?fila=paraFazer", "dinheiro/repasses?fila=pixComFalha", "dinheiro/recargas?fase=conferencia", "dinheiro/faturas");
     assert.equal(toPay(filas), fazer.soma + falhas.soma, "Pix para fazer, no Início"); assert.equal(incoming(filas).reduce((t, q) => t + q.total, 0), recargas.soma.pedido + faturas.faltam, "Para entrar das empresas");
-    const [camisetas] = await tirar(n, "camisetas"); assert.equal(camisetas.estados.pedida + camisetas.estados.separada, filas.camisetas.quantos);
+    const [camisetas] = await tirar(n, "camisetas"); assert.equal(["analise", "pagamento", "pedida", "separada"].reduce((n, e) => n + camisetas.estados[e], 0), filas.camisetas.quantos);
     return filas;
   };
   await confere(false); await umEmCada({ n, ...eq }); const filas = await confere(true);

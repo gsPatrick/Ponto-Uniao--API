@@ -17,6 +17,7 @@ const soFoto = (papel) => ["selfie", "camiseta"].includes(papel) || papel === "d
  */
 const EM_USO = `SELECT a.id FROM arquivos a JOIN documentos d ON d.arquivo_id = a.id OR a.id = ANY(d.anteriores) WHERE a.conta_id = :contaId AND a.papel = :papel
   UNION SELECT s.arquivo_id FROM camisetas s WHERE s.conta_id = :contaId AND :papel = 'camiseta' AND s.arquivo_id IS NOT NULL AND s.estado = 'analise'
+  UNION SELECT s.arquivo_id FROM camisetas s WHERE s.conta_id = :contaId AND :papel = 'camiseta-pix' AND s.arquivo_id IS NOT NULL AND s.estado IN ('pagamento','pedida','separada','pronta')
   UNION SELECT c.arquivo_id FROM carteiras c WHERE c.conta_id = :contaId AND :papel = 'carteira' AND c.arquivo_id IS NOT NULL AND (c.situacao = 'analise'
     OR c.id = (SELECT u.id FROM carteiras u WHERE u.conta_id = :contaId AND u.situacao = 'aceita' ORDER BY u.enviada_em DESC LIMIT 1) OR EXISTS (SELECT 1 FROM alertas al WHERE al.alvo = c.id AND al.situacao <> 'limpo'))`;
 

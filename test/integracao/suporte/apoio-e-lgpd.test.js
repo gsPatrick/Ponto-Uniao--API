@@ -80,6 +80,7 @@ test("seguro: texto montado, missão no período coberto, dia futuro e retirar",
   assert.equal((await p.n.delete(`/v1/seguro/pedidos/${r.corpo.id}`)).status, 204); assert.equal((await p.n.get("/v1/seguro")).corpo.pedidos.length, 1);
 });
 test("camiseta: pedir, cancelar só no começo, etapas em ordem e outro pedido", async () => {
+  await trocarRegras({ CAMISETA_VALOR: 0 });
   const [p, equipe] = [await novoAutonomo({ endereco: "" }), await novaEquipe()]; const url = "/v1/autonomo/camiseta", P = { tamanho: "M", modo: "retirada" };
   assert.equal((await p.n.get(url)).corpo.camiseta, null); assert.equal((await p.n.post(url, { tamanho: "XXL", modo: "retirada" })).status, 400); assert.equal((await p.n.post(url, { ...P, modo: "entrega" })).corpo.error, "sem-endereco");
   const dois = await Promise.all([p.n.post(url, P), p.n.post(url, P)]); assert.deepEqual(dois.map((r) => r.status).sort(), [201, 409]);
@@ -93,6 +94,7 @@ test("camiseta: pedir, cancelar só no começo, etapas em ordem e outro pedido",
   assert.equal((await (await novaEmpresa()).n.get(url)).status, 401);
 });
 test("camiseta recusada: com motivo, avisa, e a pessoa pede de novo", async () => {
+  await trocarRegras({ CAMISETA_VALOR: 0 });
   const [p, equipe] = [await novoAutonomo(), await novaEquipe()]; const url = "/v1/autonomo/camiseta", P = { tamanho: "GG", modo: "retirada" }; const motivo = "O tamanho GG acabou. Peça outro.";
   await p.n.post(url, P); const daEquipe = `/v1/equipe/camisetas/${(await equipe.n.get("/v1/equipe/camisetas")).corpo.itens[0].id}`;
   assert.equal((await equipe.n.patch(daEquipe, { estado: "recusada" })).status, 400, "sem motivo não vai");
@@ -260,7 +262,7 @@ test("excluir gestor que enviou a logo: a logo e o contrato da empresa continuam
 });
 test("apoioBase: os campos do front, na empresa e no autônomo", async () => {
   const [p, loja] = [await novoAutonomo(), await novaEmpresa()]; await p.n.post("/v1/suporte/pedidos", PEDIDO); await p.n.post("/v1/lgpd/pedidos", { tipo: "acesso" });
-  const b = await apoioBase(p.conta); assert.deepEqual(Object.keys(b).sort(), ["aceite", "aceites", "camiseta", "carteira", "chamados", "conta", "contaMotivo", "docPedido", "documentos", "mural", "nota", "notaTexto", "pedidos", "recusados", "termos", "trocados", "vida"].sort());
+  const b = await apoioBase(p.conta); assert.deepEqual(Object.keys(b).sort(), ["aceite", "aceites", "camiseta", "camisetaPix", "carteira", "chamados", "conta", "contaMotivo", "docPedido", "documentos", "mural", "nota", "notaTexto", "pedidos", "recusados", "termos", "trocados", "vida"].sort());
   assert.equal(b.chamados.length, 1); assert.equal(b.pedidos[0].tipo, "acesso"); assert.equal(b.camiseta, null); assert.deepEqual(b.mural, { reacoes: {}, dicas: [] }); assert.deepEqual(b.vida, { tipo: "frase", salvas: [] });
   await loja.empresa.update({ situacao: "bloqueada", motivo: "Fatura vencida" }); const e = await apoioBase(loja.conta); assert.equal(e.conta, "bloqueada"); assert.equal(e.contaMotivo, "Fatura vencida"); assert.equal(e.camiseta, undefined);
 });

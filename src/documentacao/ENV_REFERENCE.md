@@ -18,7 +18,7 @@ A API confere todas ao subir (`src/config/env.js`) e não sobe se algo estiver e
 | `CHAVE_BUSCA` | **sim** | | 32 bytes em base64 | Procura CPF sem abrir. Trocar solta os CPFs já usados |
 | `CHAVES_DOMINIO` | **em produção** | `localhost` | `site.exemplo.com` | Domínio do Face ID e da digital. Trocar depois invalida todas as chaves |
 | `CHAVES_ORIGENS` | não | `WEB_ORIGENS` | `https://site.exemplo.com` | De onde as chaves podem ser usadas, separados por vírgula. Aplicativo Android nativo entra como `android:apk-key-hash:...` |
-| `ADMIN_EMAIL`, `ADMIN_SENHA` | não | vazio | — | O primeiro dono do painel. Vale só enquanto não há ninguém na equipe: depois não cria nem troca a senha. Pode apagar as duas quando o acesso funcionar |
+| `ADMIN_EMAIL`, `ADMIN_SENHA` | não | vazio | — | O primeiro dono do painel. Vale só enquanto não há ninguém na equipe: depois não cria nem troca a senha. Senha com `#` vai entre aspas: sem elas, é gravada só até o `#`. Pode apagar as duas quando o acesso funcionar |
 | `EMAIL_MODO` | não | `registro` | `smtp` | `registro` escreve no terminal; `smtp` manda de verdade; `caixa` guarda as mensagens em `/caixa-de-entrada`, para usar enquanto não há servidor de e-mail. Em `caixa`, entrar não pede código (nem da equipe, nem de quem ligou as duas etapas), porque a caixa abre com a mesma senha; em `smtp`, o código volta sozinho. Produção exige `smtp` ou `caixa` |
 | `EMAIL_REMETENTE` | não | exemplo | `Ponto União <nao-responda@exemplo.com>` | Quem assina. Com `smtp`, precisa ser do seu domínio |
 | `EMAIL_RESPOSTA` | não | vazio | `ajuda@exemplo.com` | Para onde vai quem responder |

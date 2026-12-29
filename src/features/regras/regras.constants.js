@@ -32,6 +32,7 @@ export const VALE = {
   credencial: "Vale para as credenciais trocadas depois. As já trocadas seguem o prazo do dia da troca.",
   sessao: "Vale na hora, também para quem já está dentro.",
   prazo: "Vale para o que chegar depois da troca. O que já espera segue o prazo do dia em que chegou.",
+  camiseta: "Vale para os pedidos feitos depois da troca. Os já feitos continuam com o valor e o prazo que tinham.",
   modulo: "Vale na hora para o que é novo. O que já começou termina.",
 };
 const TODOS = ["autonomo", "empresa"], AUTONOMO = ["autonomo"], EMPRESA = ["empresa"];
@@ -133,6 +134,10 @@ export const CATALOGO = {
   ANEXOS_POR_MENSAGEM: r("contas", "Anexos por mensagem", "Quantas fotos ou PDFs cabem em cada mensagem do suporte.", "anexos", "arquivo", TODOS, true),
   RASCUNHO_DIAS: r("contas", "Cadastro abandonado", "Depois de quantos dias sem mexer os dados de um cadastro não enviado são apagados.", "dias", "agora", TODOS, true),
   AVISO_VALE_H: r("contas", "Aviso atrasado", "Por quantas horas um aviso que não saiu ainda pode ser enviado. Depois disso, ele não vai mais ao celular nem ao e-mail.", "h", "agora", [], true),
+  CAMISETA_VALOR: r("dinheiro", "Valor da camiseta", "Quanto a pessoa paga, por Pix, ao pedir a camiseta. Com 0, ela não paga nada.", "R$", "camiseta", AUTONOMO),
+  CAMISETA_ENTREGA: r("dinheiro", "Entrega da camiseta", "Quanto a pessoa paga a mais para receber em casa. Com 0, a entrega já está no valor.", "R$", "camiseta", AUTONOMO),
+  CAMISETA_PRAZO_DE: r("contas", "Prazo da camiseta: de", "Em quantos dias, no mínimo, a camiseta chega depois do pedido confirmado.", "dias", "camiseta", AUTONOMO),
+  CAMISETA_PRAZO_ATE: r("contas", "Prazo da camiseta: até", "Em quantos dias, no máximo, a camiseta chega depois do pedido confirmado.", "dias", "camiseta", AUTONOMO),
   CAMISETA_LEMBRA_H: r("contas", "Lembrete da camiseta", "Quantas horas antes da missão a pessoa que ainda não recebeu a camiseta é lembrada. Só vale com a camiseta obrigatória.", "h", "agora", [], true),
   TROCA_EMPRESA_PEDE_ACEITE: r("contas", "Razão social ou CNPJ novos pedem novo aceite", "Sim: autônomos e empresas aceitam os termos de novo quando a empresa responsável muda. Não: o texto muda, sem pedir aceite.", "sim ou não", "aceite", [], true),
   MODO_FINANCEIRO: r("gateway", "Modo financeiro", "Manual: a equipe confere o que entra e faz cada Pix. Automático: a Efí recebe e paga sozinha.", "opção", "modo", [], true),
