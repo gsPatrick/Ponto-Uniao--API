@@ -144,6 +144,8 @@ export const CATALOGO = {
   COMUNIDADE_LIGADA: r("modulos", "Comunidade", "Conversas entre quem trabalha, pontos e sugestão de dica. Começa desligada. Desligada, o atalho some e ninguém publica nem envia dica; quem já participou ainda lê, apaga e sai.", "sim ou não", "modulo", []),
   CAMISETA_LIGADA: r("modulos", "Camiseta", "Pedido de camiseta. Desligada, o que já foi pedido segue até a entrega.", "sim ou não", "modulo", []),
   CAMISETA_OBRIGATORIA: r("reserva", "Camiseta obrigatória", "Sim: só faz o check-in quem a equipe marcou que recebeu a camiseta. Não: a camiseta é escolha da pessoa. Com a parte Camiseta desligada, ela não é pedida.", "sim ou não", "reserva", TODOS, true),
+  CAMISETA_NA_RESERVA: r("reserva", "Camiseta para reservar", "Sim: só reserva quem já tem a camiseta. Não: a pessoa reserva sem ela, e a camiseta só é pedida no check-in. Vale com a camiseta obrigatória.", "sim ou não", "agora", TODOS, true),
+  SUSPENSAO_SEM_ANTECIPAR: r("faltas", "Suspensão por falta trava a antecipação", "Sim: suspensa por falta, a pessoa não antecipa dinheiro. O Pix da semana sai normalmente. Não: ela antecipa do mesmo jeito.", "sim ou não", "reserva", TODOS, true),
   SEGURO_LIGADO: r("modulos", "Seguro", "Tela e pedidos do seguro. Desligado, quem tem missão publicada antes ainda pode registrar.", "sim ou não", "modulo", []),
   CURSOS_LIGADOS: r("modulos", "Cursos", "Cursos no aplicativo. Só desliga quando nenhuma função ligada nem missão aberta pedir curso.", "sim ou não", "modulo", []),
   TURMAS_LIGADAS: r("modulos", "Cursos presenciais", "Inscrição em turma. Desligados, as turmas já marcadas acontecem.", "sim ou não", "modulo", []),

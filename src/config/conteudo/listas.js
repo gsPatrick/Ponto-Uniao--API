@@ -23,6 +23,8 @@ export const LISTAS_INICIAIS = {
   },
   opcoes: {
     gastos: itens([["transporte", "Transporte"], ["alimentacao", "Alimentação"], ["uniforme", "Uniforme"], ["celular", "Celular"], ["outro", "Outro"]]), oferece: itens(OFERECE_INICIAL),
+    // Toda missão mostra. O sistema esconde "comida" e "transporte" quando a loja oferece, pelo id.
+    lembretes: itens([["comida", "Leve a sua comida. A loja não oferece refeição."], ["transporte", "O transporte é por sua conta."], ["camiseta", "Use a camiseta do Ponto União."], ["epi", "Use bota de segurança. Sem ela, não entra no depósito."]]),
     segmentos: itens(OPCOES.segmentos), transporte: itens(OPCOES.transporte),
     experiencias: itens([["atendimento", "Atendimento"], ["supermercado", "Supermercado"], ["restaurante", "Restaurante"], ["limpeza", "Limpeza"], ["estoque", "Estoque"], ["vendas", "Vendas"], ["eventos", "Eventos"], ["entregas", "Entregas"]]),
   },
@@ -43,7 +45,7 @@ export const desligar = (i) => ({ ...i, ...(i.uso ? { uso: "desligado" } : { lig
 export const LISTAS = Object.keys(LISTAS_INICIAIS);
 /** Os que não desligam. Sem "Outro motivo", quem tem um caso diferente ficaria sem saída. */
 export const FIXOS = {
-  motivos: { acertoDeHoras: ["outro"], entradaNegada: ["outro"], ganho: ["outro"], fatura: ["outro"], falta: ["outro"], nota: [], notaDaLoja: [], cancelamento: ["outro"] }, opcoes: { gastos: ["outro"], oferece: [], segmentos: ["outro"], transporte: [], experiencias: [] },
+  motivos: { acertoDeHoras: ["outro"], entradaNegada: ["outro"], ganho: ["outro"], fatura: ["outro"], falta: ["outro"], nota: [], notaDaLoja: [], cancelamento: ["outro"] }, opcoes: { gastos: ["outro"], oferece: [], lembretes: [], segmentos: ["outro"], transporte: [], experiencias: [] },
   documentos: { autonomo: [], empresa: [] }, recusas: { itens: [] }, motivosDaEquipe: { cadastro: [], desativarAutonomo: [], desativarEmpresa: [], bloquearEmpresa: [] }, lgpd: { pedidos: PEDIDOS_LGPD.map((p) => p.id) },
 };
 /** { nome: [nome na tela, inicial, mínimo, máximo] }. Texto já gravado não é cortado quando o limite diminui. */
@@ -64,7 +66,7 @@ export const listasNaTela = ({ motivos, opcoes, limites }) => ({
   motivos: {
     ...MOTIVOS, acertoDeHoras: pares(ligados(motivos.acertoDeHoras)), entradaNegada: pares(ligados(motivos.entradaNegada)), ganho: textos(ligados(motivos.ganho)), fatura: textos(ligados(motivos.fatura)), falta: pares(ligados(motivos.falta)), nota: textos(ligados(motivos.nota)), notaDaLoja: textos(ligados(motivos.notaDaLoja)), cancelamento: textos(ligados(motivos.cancelamento)) },
   opcoes: {
-    ...OPCOES, gastos: textos(ligados(opcoes.gastos)), oferece: pares(ligados(opcoes.oferece)), segmentos: pares(ligados(opcoes.segmentos)), transporte: pares(ligados(opcoes.transporte)), experiencias: ligados(opcoes.experiencias).map((i) => i.nome) },
+    ...OPCOES, gastos: textos(ligados(opcoes.gastos)), oferece: pares(ligados(opcoes.oferece)), lembretes: pares(ligados(opcoes.lembretes)), segmentos: pares(ligados(opcoes.segmentos)), transporte: pares(ligados(opcoes.transporte)), experiencias: ligados(opcoes.experiencias).map((i) => i.nome) },
   desligados: Object.fromEntries([...["falta", "acertoDeHoras", "entradaNegada"].map((k) => [k, motivos[k]]), ...["segmentos", "transporte", "oferece"].map((k) => [k, opcoes[k]])].map(([k, l]) => [k, pares(l.filter((i) => !i.ligado))])),
   limites,
 });

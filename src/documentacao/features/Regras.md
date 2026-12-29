@@ -85,3 +85,8 @@ Versão antiga não tem a regra nova: ela recebe o valor inicial. Por isso o val
 
 ## RECEBER: para onde a empresa paga
 `{ tipo, chave, titular, banco, instrucao }`. `tipo`: `cnpj`, `cpf`, `celular`, `email`, `aleatoria` ou vazio (chave de antes de 28/12/2026). Chave que não combina com o tipo: `chave-invalida`, e nada é salvo.
+
+## Camiseta e suspensão (28/12/2026)
+- `CAMISETA_NA_RESERVA` (começa em sim): só reserva quem já tem a camiseta. Vale a regra de agora, e só com `CAMISETA_OBRIGATORIA`.
+- `SUSPENSAO_SEM_ANTECIPAR`: suspensa por falta, a pessoa não antecipa (422 `suspensa`). O Pix da semana sai normalmente. Vale a versão da reserva que virou falta.
+- A migração 182 publica uma versão com missão de até 10 horas, suspensão de 1, 3 e 5 dias, a trava acima ligada e curso em todas as funções. Só troca o que a equipe não tinha mudado.

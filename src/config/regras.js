@@ -101,7 +101,7 @@ const OUTRAS = {
   PRAZO_CADASTROS_H: 0, PRAZO_REVISOES_H: 0, PRAZO_DOCUMENTOS_H: 0, PRAZO_ALERTAS_H: 0, PRAZO_VINCULOS_H: 0, PRAZO_TURMAS_H: 0, PRAZO_HORAS_H: 0, PRAZO_NEGADAS_H: 0, PRAZO_SUSPENSOES_H: 0, PRAZO_CONTESTACOES_H: 0, PRAZO_AVALIACOES_H: 0, PRAZO_RETIDOS_H: 0, PRAZO_SUPORTE_H: 0, PRAZO_SEGURO_H: 0, PRAZO_CONTAS_H: 0, PRAZO_RECARGAS_H: 0, PRAZO_PIX_FALHOU_H: 0, PRAZO_ENCERRAMENTOS_H: 0, PRAZO_COMUNIDADE_H: 0, PRAZO_CAMISETAS_H: 0, PRAZO_DICAS_H: 0,
   // Partes do aplicativo que ligam e desligam. A Vida fica de fora por decisão do cliente [C]; o que a pessoa guardou continua
   // A Comunidade espera o advogado aprovar os termos dela: quem liga é a equipe, no painel. Na demonstração do front, ela aparece ligada
-  VIDA_LIGADA: false, COMUNIDADE_LIGADA: false, CAMISETA_LIGADA: true, CAMISETA_OBRIGATORIA: true, SEGURO_LIGADO: true, CURSOS_LIGADOS: true, TURMAS_LIGADAS: true, ANTECIPACAO_LIGADA: true,
+  VIDA_LIGADA: false, COMUNIDADE_LIGADA: false, CAMISETA_LIGADA: true, CAMISETA_OBRIGATORIA: true, CAMISETA_NA_RESERVA: true, SUSPENSAO_SEM_ANTECIPAR: false, SEGURO_LIGADO: true, CURSOS_LIGADOS: true, TURMAS_LIGADAS: true, ANTECIPACAO_LIGADA: true,
 };
 /** Os valores da versão 1. */
 export const REGRAS_PADRAO = Object.freeze({

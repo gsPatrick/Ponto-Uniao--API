@@ -58,6 +58,7 @@ test("vale a regra do dia da reserva; com a parte Camiseta desligada, ninguém �
 });
 const avisos = async (a) => (await M.Evento.findAll({ where: { contaId: a.conta.id }, order: [["em", "ASC"]] })).filter((e) => e.modelo?.startsWith("camiseta-"));
 test("reservou sem pedir a camiseta: um aviso por dia, que abre a página dela; quem pediu ou já recebeu não ouve nada", async () => {
+  await trocarRegras({ CAMISETA_NA_RESERVA: false });
   const loja = await novaEmpresa(), nova = (emHoras) => novaMissao({ empresa: loja.empresa, unidade: loja.unidades[0], emHoras, vagas: 5 }), um = await nova(60), outra = await nova(80);
   const a = await semCamiseta(), pediu = await semCamiseta(), tem = await novoAutonomo();
   assert.equal((await pediu.n.post("/v1/autonomo/camiseta", { tamanho: "M", modo: "retirada" })).status, 201);

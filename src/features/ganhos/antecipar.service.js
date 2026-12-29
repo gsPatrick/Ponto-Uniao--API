@@ -7,6 +7,8 @@ import { agora } from "../../utils/relogio.js";
 import { taxaDe } from "../../utils/taxa.js";
 import { diaEm, momentoEm } from "../../utils/tempo.js";
 import { DENTRO } from "../../utils/valor-sql.js";
+import { diaEHora } from "../avisos/avisos-prontos.service.js";
+import { suspensaoAtiva, travaAntecipar } from "../suspensao/suspensao.service.js";
 import { cotar } from "../pagamentos/antecipacao-conta.service.js";
 import { abrirPix, chaveDe, enviar, travarCarteira } from "../pagamentos/pix.service.js";
 import { regrasAgora } from "../regras/regras.service.js";
@@ -59,6 +61,8 @@ export async function antecipar(contaId, { missoes, visto }, ip) {
   const repasses = await sequelize.transaction(async (transaction) => {
     const autonomo = await travarCarteira(contaId, transaction);
     if (!autonomo.pixCifrado) throw naoPermitido("sem-chave", "Cadastre a sua chave Pix antes de antecipar.");
+    const pausa = await suspensaoAtiva(contaId, transaction, { motivo: "falta" });
+    if (travaAntecipar(pausa)) throw naoPermitido("suspensa", `Você está em suspensão por falta e não pode antecipar até ${diaEHora(pausa.fimEm)}. O Pix da semana sai normalmente.`, { fim: pausa.fimEm.toISOString() });
     const ganhos = await escolher(contaId, missoes, transaction);
     const { versao, valores } = await regrasAgora(transaction);
     const { cota, pedidos } = dividir(ganhos, valores, agora()), tela = cotaTela(cota);

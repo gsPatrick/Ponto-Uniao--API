@@ -75,3 +75,14 @@ test("fatura fechada: vencimento e dias até bloquear são os de quando ela fech
   adiantar(Date.parse(`${fx.vencimento}T15:00Z`) - Date.now() + 6 * D); assert.deepEqual(await situacoes(), ["bloqueada", "ativa"], "a antiga bloqueia com 5 dias; a nova espera 40");
   adiantar(Date.parse(`${fy.vencimento}T15:00Z`) - Date.now() + 41 * D); assert.deepEqual(await situacoes(), ["bloqueada", "bloqueada"]);
 });
+
+test("28/12/2026: suspensa por falta não antecipa, se a regra da reserva dizia isso; quem reservou antes dela antecipa, e o aviso diz que o Pix da semana sai", async () => {
+  const c = await cena(), [velha, nova] = [await novoAutonomo(), await novoAutonomo()], H1 = 60 * 60e3;
+  const ganhar = async (a) => { const m = await novaMissao({ empresa: c.empresa, unidade: c.unidade, emHoras: -30, pessoas: [[a.conta, "presente"]] }); await comMissao(m.id, (x, t) => fechar(x, acharPessoa(x, a.conta.id), 240, { por: c.conta.id, acao: "horas" }, t)); return m.id; };
+  const suspensa = (a, regraVersao, motivo = "falta") => M.Suspensao.create({ contaId: a.conta.id, desde: "2026-01-01", ate: "2099-01-01", inicioEm: new Date(agora() - H1), fimEm: new Date(agora().getTime() + 24 * H1), motivo, regraVersao });
+  const antes = 1, depois = await trocarRegras({ SUSPENSAO_SEM_ANTECIPAR: true });
+  const [mv, mn] = [await ganhar(velha), await ganhar(nova)]; await suspensa(velha, antes); const s = await suspensa(nova, depois);
+  ok(await velha.n.post("/v1/autonomo/antecipacoes", { missoes: [mv] }), 201);
+  const r = await nova.n.post("/v1/autonomo/antecipacoes", { missoes: [mn] }); assert.deepEqual([r.status, r.corpo.error], [422, "suspensa"]); assert.match(r.corpo.message, /Pix da semana sai normalmente/);
+  await s.update({ motivo: "sem-confirmar" }); ok(await nova.n.post("/v1/autonomo/antecipacoes", { missoes: [mn] }), 201);
+});

@@ -115,7 +115,7 @@ export const CAMPOS = {
   motivos: [...lista("acertoDeHoras", "Motivo do acerto de horas", ["autonomo.missao"]), ...lista("entradaNegada", "Motivo da entrada negada", ["autonomo.missao"]), ...lista("ganho", "Autônomo contesta um valor", ["autonomo.ganhos"]), ...lista("fatura", "Empresa contesta a fatura", ["empresa.faturas"]),
     ...lista("falta", "Motivo da falta", ["autonomo.suspensao"]), ...lista("nota", "Autônomo contesta a nota", ["autonomo.avaliacoes"]), ...lista("notaDaLoja", "Empresa contesta a nota", ["empresa.avaliacoes"]), ...lista("cancelamento", "Motivo de a empresa cancelar a missão", ["empresa.missao"])],
   opcoes: [...lista("gastos", "Tipo de gasto", ["autonomo.ganhos"]), ...lista("oferece", "O que a loja oferece", ["autonomo.missao", "empresa.publicar"]),
-    ...lista("segmentos", "Tipo de negócio", ["empresa.dados"]), ...lista("transporte", "Como a pessoa vai", ["autonomo.perfil"]), ...lista("experiencias", "Experiência", ["autonomo.perfil"])],
+    ...lista("lembretes", "Aviso de toda missão", ["autonomo.missao", "empresa.publicar"]), ...lista("segmentos", "Tipo de negócio", ["empresa.dados"]), ...lista("transporte", "Como a pessoa vai", ["autonomo.perfil"]), ...lista("experiencias", "Experiência", ["autonomo.perfil"])],
   documentos: [...documento("autonomo", "Documento do autônomo"), ...documento("empresa", "Documento da empresa")],
   recusas: lista("itens", "Motivo da recusa", ["equipe.recusas"], [
     c("itens.*.grupo", "Tipo da recusa", "escolha", 10, cheio(["equipe.recusas"], { opcoes: ["envio", "fraude"], ajuda: "envio: o arquivo não serviu. fraude: abre um alerta. Depois de criado, não muda." })), c("itens.*.texto", "O que a pessoa lê", "texto", 300, cheio(["equipe.recusas"], { neutro: true }))]),

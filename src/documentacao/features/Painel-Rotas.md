@@ -655,6 +655,7 @@ Notas contestadas. `?situacao=`: `analise` (padrão) ou `decididas`, com `situac
 Várias de uma vez, até 100: `{ "camisetas": ["a", "b"], "estado": "separada" }` → `{ "feitas": ["a"], "falhas": [{ "id": "b", "motivo": "etapa", "texto": "..." }] }`. A que outra pessoa já mudou não impede as outras. Recusar é uma por vez, com motivo.
 
 ### PATCH /camisetas/:id
+Foto de quem já tem a camiseta: `modo: "foto"`, `estado: "analise"` e `arquivo`, o endereço da imagem. Vai direto para `entregue` (aprovada) ou `recusada`.
 `{ "estado": "separada" }`, sem pular etapa, ou `{ "estado": "recusada", "motivo": "..." }`. 422 `etapa`.
 
 ### POST /contas/autonomo/:id/camiseta

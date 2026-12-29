@@ -18,8 +18,10 @@ export const comFalta = { model: Participacao, as: "participacao", attributes: [
 export const suspensaoAtiva = (contaId, transaction, { motivo } = {}) => Suspensao.findOne({
   where: { contaId, encerradaEm: null, fimEm: { [Op.gt]: agora() }, ...(motivo && { motivo }) }, include: comFalta, order: [["fimEm", "DESC"], ["criadoEm", "DESC"]], transaction,
 });
-/** O `pause` do front. `endsAt` é o fim exato; `hours`, quanto ela dura ao todo; `kind`, o motivo: "falta" ou "sem-confirmar"; `rules`, as regras da reserva que a causou. `denied` é a última justificativa não aceita, com o motivo da equipe. */
-export const verPausa = (s) => s && { mission: s.participacao?.missaoId ?? null, on: s.desde, until: s.ate, endsAt: s.fimEm.toISOString(), hours: Math.round((s.fimEm - s.inicioEm) / 36e5), kind: s.motivo, rules: regrasDaReserva(s.participacao ? regrasDe(s.regraVersao, s.participacao.missao.funcao) : regrasDe(s.regraVersao)), appeal: s.justificativa ?? null, ...(s.recusada && { denied: s.recusada }) };
+/** Vale a regra do dia da reserva que virou falta. */
+export const travaAntecipar = (s) => s?.motivo === "falta" && regrasDe(s.regraVersao).SUSPENSAO_SEM_ANTECIPAR;
+/** O `pause` do front. `noAdvance`: também não antecipa. `endsAt` é o fim exato; `hours`, quanto ela dura ao todo; `kind`, o motivo: "falta" ou "sem-confirmar"; `rules`, as regras da reserva que a causou. `denied` é a última justificativa não aceita, com o motivo da equipe. */
+export const verPausa = (s) => s && { mission: s.participacao?.missaoId ?? null, on: s.desde, until: s.ate, endsAt: s.fimEm.toISOString(), hours: Math.round((s.fimEm - s.inicioEm) / 36e5), kind: s.motivo, ...(travaAntecipar(s) && { noAdvance: true }), rules: regrasDaReserva(s.participacao ? regrasDe(s.regraVersao, s.participacao.missao.funcao) : regrasDe(s.regraVersao)), appeal: s.justificativa ?? null, ...(s.recusada && { denied: s.recusada }) };
 
 /** A missão da falta vai junto: ela pode ser antiga e não estar na base. */
 export async function verSuspensao({ conta, autonomo }) {

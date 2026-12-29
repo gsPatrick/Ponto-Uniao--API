@@ -58,7 +58,7 @@ export const FILAS = {
   faturasVencidas: { acao: "Cobrar fatura vencida", de: "FROM faturas x WHERE x.situacao = 'aberta' AND x.vencimento < :hoje", desde: "x.vencimento::timestamptz", valor: "x.total_centavos", quem: "'e' || x.empresa_id", prazo: fimDo("x.vencimento") },
   encerramentos: { acao: "Tratar encerramento", de: "FROM empresas x WHERE x.encerramento_pedido_em IS NOT NULL AND x.encerrada_em IS NULL", desde: "x.encerramento_pedido_em", quem: "'e' || x.id", id: "x.id", regra: "PRAZO_ENCERRAMENTOS_H" },
   comunidade: { acao: "Ler publicação", de: COMUNIDADE, desde: "x.criado_em", quem: PESSOA, id: "x.id", regra: "PRAZO_COMUNIDADE_H", chegou: "x.chegou" },
-  camisetas: { acao: "Enviar camiseta", de: "FROM camisetas x WHERE x.estado IN ('pedida','separada')", desde: "x.criado_em", quem: PESSOA, id: "x.id", regra: "PRAZO_CAMISETAS_H" },
+  camisetas: { acao: "Enviar camiseta", de: "FROM camisetas x WHERE x.estado IN ('analise','pedida','separada')", desde: "x.criado_em", quem: PESSOA, id: "x.id", regra: "PRAZO_CAMISETAS_H" },
   dicas: { acao: "Revisar dica", de: "FROM dicas x WHERE x.situacao = 'analise'", desde: "x.criado_em", quem: PESSOA, id: "x.id", regra: "PRAZO_DICAS_H" },
 };
 for (const f of Object.values(FILAS)) if (f.regra) Object.assign(f, { prazo: pelaRegra(f.regra, f.chegou ?? f.desde), ate: true });

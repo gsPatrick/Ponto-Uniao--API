@@ -83,6 +83,8 @@ const AUTONOMO = {
   "camiseta-pronta": ["Camiseta pronta para retirar", "camiseta", "Sua camiseta está pronta", "Veja em Camiseta como retirar."],
   "camiseta-entregue": ["Camiseta entregue", "camiseta", "Camiseta entregue", "O seu check-in está liberado. Leve a camiseta quando for trabalhar."],
   "camiseta-recusada": ["Camiseta recusada", "camiseta", "Não deu para enviar sua camiseta", "Veja o motivo em Camiseta."],
+  "camiseta-foto-aprovada": ["Foto da camiseta aprovada", "camiseta", "Sua camiseta foi aprovada", "Você já pode reservar missões. Use a camiseta quando for trabalhar."],
+  "camiseta-foto-recusada": ["Foto da camiseta não aceita", "camiseta", "A foto da camiseta não foi aceita", "Veja o motivo em Camiseta e envie outra foto."],
   "documento-falta": ["Falta enviar um documento", "evento", "Falta enviar um documento", "Envie até {ate}, em Documentos e dados.", { chaves: ["ate"], pede: ["ate"] }],
   "documento-venceu": ["O prazo do documento terminou", "evento", "O prazo do documento terminou", "Envie assim que puder, em Documentos e dados."],
   "nota-retirada": ["Avaliação retirada", "evento", "A avaliação foi retirada", "{missao}. Veja a resposta no seu Perfil.", m()],

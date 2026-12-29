@@ -6,6 +6,8 @@ Pedido: `enviado → atendimento → respondido → encerrado`. Escrever de novo
 
 Camiseta: `pedida → separada → pronta → entregue`, ou `cancelada` enquanto está em `pedida`. A equipe pode recusar antes da entrega (`recusada`, com `motivo`); a pessoa vê o motivo e pode pedir de novo.
 
+Já tenho a camiseta (28/12/2026): a pessoa envia uma foto usando a dela. Modo `foto`, `analise → entregue` ou `recusada`, com `motivo`. Aprovada, vale como recebida. O pedido que ainda estava em `pedida` sai quando a foto chega. Só imagem, uma por vez. Sem `camisetaEm`, reservar responde 422 `sem-camiseta`, se `CAMISETA_NA_RESERVA` estiver ligada.
+
 ## Pedidos (`/api/v1/suporte`, com sessão)
 
 | Rota | Para quê |
@@ -51,6 +53,7 @@ A sessão continua: a pessoa entra só para ver o motivo, levar os dados e pedir
 | `POST /seguro/pedidos` | `{ missao, lugar, dia, texto }` |
 | `DELETE /seguro/pedidos/:id` | Retira |
 | `GET`, `POST` e `DELETE /autonomo/camiseta` | `{ tamanho, modo }`. O tamanho vem da lista que a equipe mantém. Uma por vez |
+| `POST /autonomo/camiseta/foto` e `/foto/confirmar` | O primeiro devolve `{ id, enviarPara, maximoMb }`; depois do envio, `{ arquivo }` põe a foto na fila da equipe |
 | `PUT /app/nota` | `{ nota, notaTexto }`. Motivo obrigatório até três estrelas |
 
 ## Equipe (`/api/v1/equipe`)

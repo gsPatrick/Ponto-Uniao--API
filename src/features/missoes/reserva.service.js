@@ -1,4 +1,4 @@
-import { QueryTypes } from "sequelize";
+import { Op, QueryTypes } from "sequelize";
 import { regrasDe } from "../../config/regras-versoes.js";
 import { contar } from "../../middlewares/limite.js";
 import { Autonomo, Conta, Historico, Participacao, Relacao, sequelize } from "../../models/index.js";
@@ -54,6 +54,8 @@ async function podeReservar(m, conta, valores, transaction) {
   if (dentro(m).length >= m.vagas) throw LOTADA();
   const pausa = await suspensaoAtiva(conta.id, transaction);
   if (pausa) throw naoPermitido("suspensa", `Suas reservas estão suspensas até ${diaEHora(pausa.fimEm)}.`, { ate: pausa.ate, fim: pausa.fimEm.toISOString() });
+  if (valores.CAMISETA_LIGADA && valores.CAMISETA_OBRIGATORIA && valores.CAMISETA_NA_RESERVA && !(await Autonomo.count({ where: { contaId: conta.id, camisetaEm: { [Op.ne]: null } }, transaction })))
+    throw naoPermitido("sem-camiseta", "Para reservar, você precisa da camiseta. Peça a sua ou envie uma foto da que você já tem, em Camiseta.");
   const { pronto, ...falta } = oQueFalta(m, await fichaDe(conta.id, transaction));
   const analise = await emAnalise(conta.id, falta, transaction);
   if (analise) throw recusaPorAnalise(analise);
