@@ -35,6 +35,7 @@ A resposta é sempre a missão atualizada. **[OFF]** aceita `X-Feito-Em`, a hora
 | `POST /presenca` [OFF] | | Entre 12 h e 2 h antes* |
 | `POST /codigo` | `code`, `uso` (`entrada`, `saida`) | Só confere. Cinco erros travam por 15 minutos |
 | `POST /entrada` [OFF] | `code` ou `manual: true`; `posicao` opcional | De 30 min antes* até o fim |
+| `POST /posicao` | `latitude`, `longitude`, `precisao` opcional | Com o aplicativo aberto, de `presente` até o fim. Responde `{ seguir }`: `false` manda a tela parar. Só a equipe vê, e fica a última |
 | `POST /saida` [OFF] | `code`; `posicao` opcional | Até `SAIDA_ATE_MIN` (30) depois do fim, na versão da missão; depois vira análise |
 | `POST /horarios` [OFF] | `from`, `to`, `outDay`?, `reason`, `text` | Faltou registro. `hours` da tela é ignorado |
 | `POST /horarios/aceitar` e `/revisao` [OFF] | | Só quando a loja informou outro horário |

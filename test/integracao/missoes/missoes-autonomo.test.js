@@ -139,14 +139,14 @@ test("do check-in ao check-out, com internet", async () => {
   const { empresa, unidade, a } = await cena(); const m = await novaMissao({ empresa, unidade, emHoras: 0.4, horas: 2, pessoas: [[a.conta, "confirmada"]] });
   assert.equal((await a.n.post(`${M}/${m.id}/entrada`, { code: "999999" })).status, 400); assert.equal((await a.n.post(`${M}/${m.id}/entrada`, {})).status, 400); assert.equal((await a.n.post(`${M}/${m.id}/saida`, { code: "123456" })).corpo.message, "Faça o check-in antes do check-out.");
   const e = await a.n.post(`${M}/${m.id}/entrada`, { code: "123456", posicao: { latitude: -23.5, longitude: -46.6 } }); assert.equal(eu(e).status, "presente"); assert(Math.abs(eu(e).in - (e.corpo.start - 0.4)) < 0.03); assert(!JSON.stringify(e.corpo).includes("46.6"));
-  assert.equal((await Historico.findOne()).detalhe.posicao.latitude, -23.5); assert.equal((await a.n.post(`${M}/${m.id}/entrada`, { code: "123456" })).status, 200, "repetir não muda"); assert.equal(await Historico.count(), 1);
+  assert.equal((await Historico.findOne()).detalhe.posicao, undefined, "a posição não fica no histórico, que não vence"); assert.equal((await a.n.post(`${M}/${m.id}/entrada`, { code: "123456" })).status, 200, "repetir não muda"); assert.equal(await Historico.count(), 1);
   adiantar(2.5 * H); const s = await a.n.post(`${M}/${m.id}/saida`, { code: "123456" }); assert.equal(eu(s).status, "finalizada"); assert.equal(eu(s).hoursOk, false); assert(eu(s).out > eu(s).in);
   assert.deepEqual((await Evento.findAll({ order: [["em", "ASC"]] })).map((x) => [x.titulo, x.permissao]), [[`${a.autonomo.nome} chegou`, "missoes"], ["Horas para confirmar", "horas"]]); assert.equal(await Ganho.count(), 0, "só paga depois da loja");
 });
 test("sem autorização, a posição não é guardada", async () => {
   const { empresa, unidade, a } = await cena(); await a.conta.update({ preferencias: { localizacao: "nunca" } });
   const m = await novaMissao({ empresa, unidade, emHoras: 0.1, pessoas: [[a.conta, "confirmada"]] }); await a.n.post(`${M}/${m.id}/entrada`, { manual: true, posicao: { latitude: 1, longitude: 1 } });
-  assert.equal((await Historico.findOne()).detalhe.posicao, undefined);
+  assert.equal((await Historico.findOne()).detalhe.kmDaLoja, undefined);
 });
 test("chegada sem código: entra, e a saída passa por análise", async () => {
   const { empresa, unidade, a } = await cena(); const m = await novaMissao({ empresa, unidade, emHoras: 0, horas: 2, pessoas: [[a.conta, "confirmada"]] });

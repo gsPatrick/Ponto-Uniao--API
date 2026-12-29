@@ -37,6 +37,8 @@ async function diaDoRepasse(contaId) {
 }
 const contestacoes = (contaId) => consulta("SELECT tipo, motivo, texto, situacao, resposta, to_char(criado_em AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM-DD') AS data FROM contestacoes WHERE conta_id = :contaId ORDER BY criado_em DESC", { contaId });
 
+/** Onde a pessoa estava em cada missão, enquanto o prazo de guarda não passa. */
+const localizacoes = (contaId) => consulta("SELECT p.missao_id AS missao, o.momento, o.latitude, o.longitude, o.km, o.em FROM posicoes_missao o JOIN participacoes p ON p.id = o.participacao_id WHERE p.conta_id = :contaId ORDER BY o.em DESC", { contaId });
 export async function copiaAutonomo(conta) {
   const contaId = conta.id;
   const autonomo = await Autonomo.findByPk(contaId);
@@ -54,7 +56,7 @@ export async function copiaAutonomo(conta) {
     dados: {
       perfil: { nome, cpf: verCpf(decifrarTexto(conta.cpfCifrado)), desde: diaEm(conta.criadoEm), ...numeros, cursos: cursos.map((c) => ({ curso: c.curso, em: diaEm(c.em), origem: c.origem })), aulas: aulas.map((a) => ({ curso: a.curso, aula: a.aula === "*" ? "Parte do aplicativo" : a.aula, em: diaEm(a.em) })) },
       turmas, comunidade, ...trabalho, proximoRepasse: { date: diaRepasse, items: abertos.map(ganhoTela) }, repasses: repasses.filter((r) => !r.early), antecipacoes: repasses.filter((r) => r.early),
-      suspensao: verPausa(suspensoes.find((s) => !s.encerradaEm && s.fimEm > agora())) ?? null, suspensoes: suspensoes.map(verPausa), valoresRetidos: [...analise.holds, ...analise.descontados], contestacoes: contestados,
+      suspensao: verPausa(suspensoes.find((s) => !s.encerradaEm && s.fimEm > agora())) ?? null, suspensoes: suspensoes.map(verPausa), valoresRetidos: [...analise.holds, ...analise.descontados], contestacoes: contestados, localizacoes: await localizacoes(conta.id),
       aparelhos: sessoes.map((s) => ({ aparelho: s.aparelho, navegador: s.navegador, sistema: s.sistema, ip: s.ip, desde: momentoEm(s.criadoEm), ultimoAcesso: momentoEm(s.ultimoAcesso) })),
     },
   };

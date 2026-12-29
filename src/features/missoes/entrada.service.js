@@ -7,7 +7,7 @@ import { SOZINHO, novoAcerto } from "./acerto.service.js";
 import { codigoCerto } from "./codigo.service.js";
 import { abreEntrada, agir, avisarLoja, daFila, fimDe, momento } from "./minha-parte.service.js";
 import { exigirCamiseta } from "./camiseta-na-entrada.service.js";
-import { ondeEstava } from "./onde-estava.service.js";
+import { exigirPosicao, guardarPosicao, ondeEstava } from "./posicao-na-missao.service.js";
 
 /** A loja marcou falta antes de o registro feito sem internet chegar. A falta fica, mas a prova também, e a loja é avisada. */
 async function depoisDaFalta(quem, m, p, detalhe, transaction) {
@@ -29,6 +29,8 @@ export async function entrar(quem, id, { code, manual, posicao }) {
     exigir(p, ["confirmada"], p.situacao === "reservada" ? "Confirme sua presença antes do check-in." : "Agora não dá para fazer o check-in.");
     exigirCamiseta(p, m, autonomo, "Você ainda não recebeu a camiseta, e ela é obrigatória para começar a missão. Veja o seu pedido em Camiseta ou fale com o suporte.");
     if (!naJanela(feito.em) && !fila) throw naoPermitido("ja-terminou", "Esta missão já terminou. Informe seus horários para receber.");
+    exigirPosicao(conta, m, p, posicao, fila);
+    await guardarPosicao(conta, m, p, "entrada", posicao, transaction);
 
     if (certo && !feito.foraDoPrazo && naJanela(feito.em)) {
       await mudar(p, { situacao: "presente", entradaEm: feito.em, manual: !!manual }, { por: conta.id, acao: "entrou", feito, detalhe }, transaction);

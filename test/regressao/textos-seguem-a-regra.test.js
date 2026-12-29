@@ -21,12 +21,15 @@ const primeiros = async (chave) => (await sequelize.query("SELECT valor FROM con
 const publicos = [["trabalhar", undefined], ["empresa", "empresa"]];
 
 test("o texto do banco é o do código, e com as regras de sempre a pessoa lê as mesmas palavras de antes", async () => {
-  const [d, l] = [await primeiros("duvidas"), await primeiros("legal")], r = regrasDe(1), nova = l.at(-1), velha = l.at(-2);
+  const [d, l] = [await primeiros("duvidas"), await primeiros("legal")], r = regrasDe(1), nova = l.at(-1), antes = l.at(-2), velha = l.at(-3);
   assert.deepEqual(d.at(-1), duvidas); assert.deepEqual([nova.textos.termos, nova.textos["conta-propria"], nova.mudancas], [termos, contaPropria, MUDANCAS]);
   // Entrou depois, com o prazo de guarda: o que fica quando a empresa encerra.
   const semGuarda = (x) => JSON.parse(JSON.stringify(preencher(x.textos, frasesDe(r))).replace(" Depois que a empresa encerra, ficam só o contrato e a procuração.", ""));
-  assert.deepEqual(semGuarda(nova), semGuarda(velha));
-  assert.deepEqual(preencher(nova.mudancas.autonomo, frasesDe(r)), preencher(velha.mudancas.autonomo, frasesDe(r))); assert.deepEqual(preencher(nova.mudancas.empresa, frasesDe(r, "empresa")), preencher(velha.mudancas.empresa, frasesDe(r, "empresa")));
+  assert.deepEqual(semGuarda(antes), semGuarda(velha));
+  // A 0.3 só troca a localização, na privacidade.
+  assert.deepEqual([nova.textos.termos, nova.textos["conta-propria"]], [antes.textos.termos, antes.textos["conta-propria"]]);
+  assert.deepEqual(nova.textos.privacidade.sections.filter((x, i) => JSON.stringify(x) !== JSON.stringify(antes.textos.privacidade.sections[i])).map((x) => x.id), ["dados", "sensiveis"]);
+  assert.deepEqual(preencher(antes.mudancas.autonomo, frasesDe(r)), preencher(velha.mudancas.autonomo, frasesDe(r))); assert.deepEqual(preencher(antes.mudancas.empresa, frasesDe(r, "empresa")), preencher(velha.mudancas.empresa, frasesDe(r, "empresa")));
   // Mudam a lista de funções, que era digitada, e a frase do feriado, que entrou depois.
   for (const [qual, publico] of publicos) { const ler = (x) => preencher(x[qual], frasesDe(r, publico)).filter((p) => p.q !== "Quais funções posso pedir?").map((p) => ({ ...p, a: p.a.replace(" Se for feriado, cai no próximo dia útil.", "") })); assert.deepEqual(ler(d.at(-1)), ler(d.at(-2)), qual); }
 });

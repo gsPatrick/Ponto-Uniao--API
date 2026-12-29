@@ -8,7 +8,8 @@ export const porId = { params: z.object({ id }) };
 /** A versão das regras que a pessoa viu na tela. Sem ela, vale a de agora. */
 export const reservar = { ...porId, body: z.strictObject({ ruleVersion: z.number().int().min(1).optional() }).optional() };
 const hora = z.string("Confira os horários.").regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Confira os horários.");
-const posicao = z.strictObject({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180), precisao: z.number().min(0).max(1e6).optional() }).optional();
+const lugar = z.strictObject({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180), precisao: z.number().min(0).max(1e6).optional() }), posicao = lugar.optional();
+export const onde = { ...porId, body: lugar };
 
 export const conferir = { ...porId, body: z.strictObject({ code, uso: z.enum(["entrada", "saida"]) }) };
 export const entrada = { ...porId, body: z.union([

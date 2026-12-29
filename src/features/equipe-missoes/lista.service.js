@@ -32,10 +32,12 @@ async function presencas(ids) {
   for (const l of linhas) if (l.chegou) de.get(l.missao).chegaram += 1; else de.get(l.missao).semCheckin.push({ conta: l.conta, nome: l.nome, minutos: l.minutos });
   return de;
 }
+/** Onde a pessoa estava na entrada, por último e na saída. Vazia: ela não deixou, ou o prazo de guarda passou. */
+const POSICOES = `coalesce((SELECT json_agg(json_build_object('momento', o.momento, 'latitude', o.latitude, 'longitude', o.longitude, 'km', o.km, 'em', o.em) ORDER BY o.em DESC) FROM posicoes_missao o WHERE o.participacao_id = p.id), '[]'::json) AS posicoes`;
 /** Map missão → quem está ou esteve nela, para a busca por pessoa e a folha da tela. Quem saiu a tempo ou perdeu o lugar não entra. `caso`: a participação, que abre /missoes/casos/:id. */
 async function equipes(ids) {
   const de = new Map(ids.map((id) => [id, []]));
-  if (ids.length) for (const { missao, ...l } of await sequelize.query(`SELECT p.missao_id AS missao, p.id AS caso, p.conta_id AS conta, a.nome, p.situacao AS status FROM participacoes p JOIN autonomos a ON a.conta_id = p.conta_id WHERE p.missao_id IN (:ids) AND ${DENTRO} ORDER BY a.nome, p.id`, { replacements: { ids }, type: QueryTypes.SELECT })) de.get(missao).push(l);
+  if (ids.length) for (const { missao, ...l } of await sequelize.query(`SELECT p.missao_id AS missao, p.id AS caso, p.conta_id AS conta, a.nome, p.situacao AS status, ${POSICOES} FROM participacoes p JOIN autonomos a ON a.conta_id = p.conta_id WHERE p.missao_id IN (:ids) AND ${DENTRO} ORDER BY a.nome, p.id`, { replacements: { ids }, type: QueryTypes.SELECT })) de.get(missao).push(l);
   return de;
 }
 /** Para o Início: missões acontecendo com alguém que não chegou, e quantas pessoas. */

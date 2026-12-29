@@ -84,3 +84,4 @@
 | `179-aulas-dos-cursos` | `aulas_feitas` (até onde cada pessoa foi em cada curso) e `arquivos_partes` (o vídeo guardado em pedaços). Entrou no ar depois da 182. Desfazer apaga os arquivos das aulas |
 | `183-curso-liberado-pela-equipe` | `equipe` entre as origens de `cursos_feitos`: treinamento confirmado na ficha da pessoa. Desfazer fecha as funções abertas assim |
 | `184-camiseta-paga` | Em `camisetas`: `valor_centavos`, `entrega_centavos`, `regra_versao` e o estado `pagamento`, em que o comprovante do Pix espera a equipe. Pedido antigo fica com valor 0. Avisos do Pix confirmado e não confirmado. Desfazer cancela os que esperavam e não tira os textos |
+| `185-localizacao-na-missao` | `posicoes_missao`: onde a pessoa estava na entrada, por último e na saída, uma linha de cada. Política de privacidade na versão 0.3, que pede novo aceite. Textos legais escritos pela equipe não mudam. Desfazer apaga as posições |

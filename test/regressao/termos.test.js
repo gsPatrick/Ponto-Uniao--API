@@ -25,7 +25,7 @@ test("dúvidas e termos dizem a regra que vale: não confirmar suspende e a empr
 /** 25/12/2026: o resumo do que mudou é por público, e a taxa não pode aparecer para o autônomo. */
 test("o pedido de aceite do autônomo não fala da taxa da empresa", async () => {
   const a = await novoAutonomo(), e = await novaEmpresa(), ler = async (n) => JSON.stringify((await n.get("/v1/termos")).corpo);
-  assert.doesNotMatch(await ler(a.n), /10%|por cima/); assert.match(await ler(e.n), /Você vê a taxa antes de publicar/); assert.doesNotMatch(await ler(e.n), /10%/);
+  assert.doesNotMatch(await ler(a.n), /10%|por cima/); assert.doesNotMatch(await ler(e.n), /10%/); assert.match(await ler(a.n), /só com o aplicativo aberto na tela/); for (const x of [a, e]) assert.doesNotMatch(await ler(x.n), /\{\w+\}/, "sem chave à mostra");
 });
 /** 25/12/2026: quem já tinha aceitado a versão do texto lia o resumo inteiro dele de novo, embaixo da regra trocada. */
 test("o pedido de novo aceite mostra só o que mudou depois da versão aceita", async () => {
@@ -36,5 +36,5 @@ test("o pedido de novo aceite mostra só o que mudou depois da versão aceita", 
   await trocarRegras({ RESERVA_DIAS: 7 }); assert.deepEqual(await nomes(), ["Dias à frente para reservar"], "a troca já aceita não volta");
   await trocarRegras({ RESERVA_DIAS: 5 }); assert.deepEqual(await nomes(), ["As regras voltaram ao que eram"]);
   const b = await novoAutonomo(); await M.Aceite.create({ contaId: b.conta.id, versao: "0.1", documentos: ["termos"] });
-  assert.ok((await b.n.get("/v1/termos")).corpo.mudancas.length > 5, "quem está no texto antigo lê o resumo inteiro");
+  assert.ok((await b.n.get("/v1/termos")).corpo.mudancas.some(([n]) => n === "Localização durante a missão"), "quem está no texto antigo lê o resumo do texto");
 });

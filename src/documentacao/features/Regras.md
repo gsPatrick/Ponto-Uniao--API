@@ -88,6 +88,7 @@ Versão antiga não tem a regra nova: ela recebe o valor inicial. Por isso o val
 
 ## Camiseta e suspensão (28/12/2026)
 - `CAMISETA_VALOR` (49,99), `CAMISETA_ENTREGA` (0, só para receber em casa), `CAMISETA_PRAZO_DE` (10) e `CAMISETA_PRAZO_ATE` (15 dias, contados do Pix confirmado). Valor zero: camiseta de graça, sem comprovante.
+- `LOCALIZACAO_LIGADA` (sim), `LOCALIZACAO_OBRIGATORIA` (não, vale a regra do dia da reserva), `LOCALIZACAO_CADA_MIN` (5) e `LOCALIZACAO_GUARDA_DIAS` (90): onde a pessoa está durante a missão. Só a equipe vê.
 - `CAMISETA_NA_RESERVA` (começa em sim): só reserva quem já tem a camiseta. Vale a regra de agora, e só com `CAMISETA_OBRIGATORIA`.
 - `SUSPENSAO_SEM_ANTECIPAR`: suspensa por falta, a pessoa não antecipa (422 `suspensa`). O Pix da semana sai normalmente. Vale a versão da reserva que virou falta.
 - A migração 182 publica uma versão com missão de até 10 horas, suspensão de 1, 3 e 5 dias, a trava acima ligada e curso em todas as funções. Só troca o que a equipe não tinha mudado.

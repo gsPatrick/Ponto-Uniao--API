@@ -7,7 +7,7 @@ import { SOZINHO, abertoSozinho, horasDoRelato, novoAcerto } from "./acerto.serv
 import { codigoCerto } from "./codigo.service.js";
 import { agir, avisarLoja, daFila, daqui, fimDe } from "./minha-parte.service.js";
 import { regrasDe } from "../regras/regras.service.js";
-import { ondeEstava } from "./onde-estava.service.js";
+import { guardarPosicao, ondeEstava } from "./posicao-na-missao.service.js";
 
 /** A entrada que veio da fila foi para análise: a saída, que vem logo atrás, completa o mesmo acerto. */
 async function completar(m, p, ate, registro, transaction) {
@@ -29,9 +29,10 @@ export async function sair(quem, id, { code, posicao }) {
     const informada = feito.foraDoPrazo ? feito.informado : feito.em;
     const ate = informada && naJanela(informada) ? informada : new Date(Math.min(fimDe(m, p), agora()));
     const registro = { por: conta.id, feito, detalhe: { codigoCerto: certo, ...ondeEstava(conta, m, posicao) } };
-    if (await completar(m, p, ate, registro, transaction)) return;
+    if (await completar(m, p, ate, registro, transaction)) return guardarPosicao(conta, m, p, "saida", posicao, transaction);
     exigir(p, ["presente"], ["reservada", "confirmada"].includes(p.situacao) ? "Faça o check-in antes do check-out." : "Agora não dá para fazer o check-out.");
 
+    await guardarPosicao(conta, m, p, "saida", posicao, transaction);
     // Quem entrou sem código passa por análise no fim, como a tela avisou na chegada.
     if (certo && !p.manual && !feito.foraDoPrazo && naJanela(feito.em)) {
       await mudar(p, { situacao: "finalizada", saidaEm: feito.em }, { ...registro, acao: "saiu-da-loja" }, transaction);

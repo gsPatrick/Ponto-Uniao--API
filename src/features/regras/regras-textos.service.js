@@ -7,6 +7,7 @@ import { conteudoAgora } from "../conteudo/conteudos-ler.service.js";
 
 /** As chaves que mudam com cada regra. Quem escreve a frase é config/regras-texto/frases.js; o teste confere uma a uma. */
 export const CHAVES = {
+  LOCALIZACAO_LIGADA: ["localizacao_missao", "localizacao_dado"], LOCALIZACAO_OBRIGATORIA: ["localizacao_missao"], LOCALIZACAO_GUARDA_DIAS: ["localizacao_missao"],
   CONFIRMA_DE_H: ["confirmar_entre", "confirmar_de"], CONFIRMA_ATE_H: ["confirmar_entre", "confirmar_ate"], SUSPENSAO_SEM_CONFIRMAR_H: ["sem_confirmar"], CANCELA_ATE_H: ["cancelar_ate"],
   SUSPENSAO_DIAS: ["faltas", "faltas_tempo", "faltas_conta"], FALTAS_JANELA_DIAS: ["faltas_janela", "faltas_tempo", "faltas_conta"], TOLERANCIA_MIN: ["tolerancia"], EXTRA_MAX_H: ["hora_extra"], RESERVA_DIAS: ["reservar_dias"],
   SEGUIDAS_MAX: ["seguidas"], SEGUIDAS_ESCOPO: ["seguidas"], SEGUIDAS_PAUSA_DIAS: ["seguidas"], REPASSE_DIA_SEMANA: ["repasse", "repasse_dia"], REPASSE_FERIADO: ["repasse_feriado"],

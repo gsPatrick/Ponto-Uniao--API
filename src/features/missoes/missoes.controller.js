@@ -3,6 +3,7 @@ import * as combinados from "./combinados.service.js";
 import * as entrada from "./entrada.service.js";
 import * as horarios from "./horarios.service.js";
 import * as reserva from "./reserva.service.js";
+import { enviarPosicao } from "./posicao-na-missao.service.js";
 import * as saida from "./saida.service.js";
 
 /** Toda ação responde com a missão atualizada: a tela troca só aquele item. `req` leva conta, autonomo e feito. */
@@ -16,6 +17,7 @@ export const confirmar = acao(reserva.confirmarPresenca);
 export const conferirCodigo = acao(codigo.conferirCodigo);
 export const entrar = acao(entrada.entrar);
 export const sair = acao(saida.sair);
+export const posicao = acao(enviarPosicao);
 export const informar = acao(horarios.informarHorarios);
 export const aceitar = acao(horarios.aceitarProposta);
 export const revisar = acao(horarios.pedirRevisao);
