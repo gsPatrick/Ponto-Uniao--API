@@ -26,6 +26,9 @@ const schema = z.object({
   EMAIL_RESPOSTA: z.email().or(z.literal("")).default(""),
   SMTP_HOST: z.string().trim().default(""), SMTP_USUARIO: z.string().default(""), SMTP_SENHA: z.string().default(""),
   SMTP_PORTA: z.preprocess((v) => v || 587, z.coerce.number().int().min(1).max(65535)),
+  // A assinatura do domínio, quando o servidor de envio é nosso: a chave privada (PEM) em base64. A pública fica no DNS, em <seletor>._domainkey.
+  DKIM_CHAVE: z.string().trim().default("").refine((v) => !v || /^-----BEGIN (RSA )?PRIVATE KEY-----/.test(Buffer.from(v, "base64").toString("utf8")), "precisa ser a chave privada em base64"),
+  DKIM_SELETOR: z.string().regex(/^[a-z0-9-]+$/).default("pu1"),
   EMAIL_REMETENTE: z.string().default("Ponto União <nao-responda@exemplo.com>"),
   // Notificação no celular. Sem as chaves, a API sobe e o envio fica desligado.
   VAPID_PUBLICA: vapid(65), VAPID_PRIVADA: vapid(32),
@@ -53,7 +56,7 @@ const schema = z.object({
   // Em produção ninguém receberia o código de confirmação.
   if (v.NODE_ENV === "production" && v.EMAIL_MODO === "registro") ctx.addIssue({ code: "custom", path: ["EMAIL_MODO"], message: "produção exige smtp, ou caixa enquanto não há servidor de e-mail" });
   if (v.EMAIL_MODO === "smtp") {
-    const casa = ["localhost", "127.0.0.1"].includes(v.SMTP_HOST);
+    const casa = v.SMTP_HOST === "127.0.0.1" || /^[a-z0-9][a-z0-9_-]*$/i.test(v.SMTP_HOST); // sem ponto: esta máquina ou um serviço da rede interna
     for (const nome of ["SMTP_HOST", ...(casa ? [] : ["SMTP_USUARIO", "SMTP_SENHA"])]) if (!v[nome]) ctx.addIssue({ code: "custom", path: [nome], message: "obrigatório com EMAIL_MODO=smtp" });
     if (!/@/.test(v.EMAIL_REMETENTE) || /@exemplo\.com/.test(v.EMAIL_REMETENTE)) ctx.addIssue({ code: "custom", path: ["EMAIL_REMETENTE"], message: "use um endereço do seu domínio" });
   }

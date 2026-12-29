@@ -24,7 +24,8 @@ A API confere todas ao subir (`src/config/env.js`) e não sobe se algo estiver e
 | `EMAIL_RESPOSTA` | não | vazio | `ajuda@exemplo.com` | Para onde vai quem responder |
 | `SMTP_HOST` | com `smtp` | vazio | `smtp.exemplo.com` | Servidor de envio |
 | `SMTP_PORTA` | não | `587` | `465` | 587 sobe para TLS, 465 já abre com TLS |
-| `SMTP_USUARIO`, `SMTP_SENHA` | com `smtp` | vazio | | Segredo. Só dispensa em `localhost` |
+| `SMTP_USUARIO`, `SMTP_SENHA` | com `smtp` | vazio | | Segredo. Dispensa em `localhost` e em serviço da rede interna, com nome sem ponto (`projeto_email`) |
+| `DKIM_CHAVE`, `DKIM_SELETOR` | não | vazio, `pu1` | | Assina os e-mails quando o servidor de envio é nosso: a chave privada em base64. A pública vai no DNS, em `pu1._domainkey` |
 | `VAPID_PUBLICA`, `VAPID_PRIVADA` | não | vazio | par gerado por `npm run env:criar` | Notificação no celular. Sem elas, o envio fica desligado. Trocar obriga cada aparelho a ligar de novo |
 | `VAPID_CONTATO` | com as chaves | vazio | `mailto:contato@exemplo.com` | Quem a Apple e o Google procuram se houver problema |
 | `PAGAMENTOS_MODO` | sim, em produção | `simulado` | `simulado`, `manual` | `manual`: o dono recebe e paga pela conta dele e registra no painel. Produção recusa `simulado` |

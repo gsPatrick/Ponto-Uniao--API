@@ -55,6 +55,9 @@ npm run equipe:dono -- email@dominio.com
 
 O código de entrada chega por e-mail, então o SMTP precisa estar funcionando. Enquanto não houver um, use `EMAIL_MODO=caixa`: as mensagens ficam em `/caixa-de-entrada`, no site, e cada pessoa abre com a senha da própria conta. Ao trocar para `smtp`, a página se desliga sozinha. Para testar: `npm run email:teste -- email@dominio.com` e `npm run arquivos:teste`.
 
+## E-mail por servidor próprio
+Um serviço `boky/postfix` ao lado da API, no mesmo projeto, sem porta aberta nem domínio, com `ALLOWED_SENDER_DOMAINS=<domínio>`, `POSTFIX_myhostname=mail.<domínio>` e `POSTFIX_inet_protocols=ipv4`. Na API, `SMTP_HOST` é o nome interno do serviço, porta 587, sem usuário nem senha, e `DKIM_CHAVE` assina. No DNS: `A mail`, `MX`, SPF com o IP, `pu1._domainkey` e DMARC. O reverso (PTR) do IP aponta para `mail.<domínio>`.
+
 ## Demonstração
 Enche um banco **vazio** com lojas e pessoas inventadas, para mostrar o sistema funcionando. Rode com as mesmas variáveis da API, senão os documentos não abrem.
 ```

@@ -16,7 +16,7 @@ export const naCaixa = () => env.EMAIL_MODO === "caixa" || (env.teste && simular
 /** Na carga: demora como um servidor de verdade, com as mesmas conexões, e não guarda nada. */
 const fingir = criarFila(CONEXOES);
 let smtp;
-const abrir = () => (smtp ??= criarSmtp({ host: env.SMTP_HOST, porta: env.SMTP_PORTA, usuario: env.SMTP_USUARIO, senha: env.SMTP_SENHA, remetente: env.EMAIL_REMETENTE, resposta: env.EMAIL_RESPOSTA }));
+const abrir = () => (smtp ??= criarSmtp({ host: env.SMTP_HOST, porta: env.SMTP_PORTA, usuario: env.SMTP_USUARIO, senha: env.SMTP_SENHA, remetente: env.EMAIL_REMETENTE, resposta: env.EMAIL_RESPOSTA, dkim: { chave: env.DKIM_CHAVE, seletor: env.DKIM_SELETOR } }));
 
 /** Manda agora e lança se não der. Quem chama de uma feature usa `features/emails`, que guarda e tenta de novo. */
 export async function enviarEmail(mensagem) {
