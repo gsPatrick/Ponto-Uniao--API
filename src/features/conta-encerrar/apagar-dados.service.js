@@ -22,7 +22,7 @@ const DO_AUTONOMO = [
   // O perfil sai primeiro: quem escreve trava ele, e a mensagem que estava no meio sai na linha seguinte.
   "DELETE FROM comunidade_pontos WHERE conta_id = :id", "DELETE FROM comunidade_bloqueios WHERE :id IN (conta_id, alvo_id)", "DELETE FROM comunidade_itens WHERE conta_id = :id",
   "DELETE FROM reacoes WHERE conta_id = :id OR dica IN (SELECT id::text FROM dicas WHERE conta_id = :id)", "DELETE FROM dicas WHERE conta_id = :id",
-  "DELETE FROM pedidos WHERE conta_id = :id", "DELETE FROM camisetas WHERE conta_id = :id", "DELETE FROM carteiras WHERE conta_id = :id", "DELETE FROM gastos WHERE conta_id = :id", "DELETE FROM cursos_feitos WHERE conta_id = :id", "DELETE FROM conquistas_ganhas WHERE conta_id = :id", "DELETE FROM turma_inscricoes WHERE conta_id = :id", "DELETE FROM alertas WHERE conta_id = :id",
+  "DELETE FROM pedidos WHERE conta_id = :id", "DELETE FROM camisetas WHERE conta_id = :id", "DELETE FROM carteiras WHERE conta_id = :id", "DELETE FROM aulas_feitas WHERE conta_id = :id", "DELETE FROM gastos WHERE conta_id = :id", "DELETE FROM cursos_feitos WHERE conta_id = :id", "DELETE FROM conquistas_ganhas WHERE conta_id = :id", "DELETE FROM turma_inscricoes WHERE conta_id = :id", "DELETE FROM alertas WHERE conta_id = :id",
   "DELETE FROM listas_pessoa WHERE conta_id = :id", "DELETE FROM relacoes WHERE conta_id = :id", "DELETE FROM cadastros WHERE conta_id = :id",
   "UPDATE suspensoes SET justificativa = NULL, recusada = NULL WHERE conta_id = :id", "UPDATE repasses SET chave_mascarada = '' WHERE conta_id = :id", "UPDATE contestacoes SET texto = '' WHERE conta_id = :id",
   `UPDATE participacoes SET nota_pessoa_texto = '', nota_loja_texto = '', ${SEM_TEXTO("negada")}, ${SEM_TEXTO("acerto")} WHERE conta_id = :id`,

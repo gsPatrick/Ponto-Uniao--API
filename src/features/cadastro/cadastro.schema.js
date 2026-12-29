@@ -7,7 +7,7 @@ const endereco = { cep: texto(9), rua: texto(120), numero: texto(12), complement
 const autonomo = {
   nome: texto(80), nascimento: texto(10), celular: texto(16), mae: texto(80), semMae: z.boolean(), contatoNome: texto(50), contatoTelefone: texto(16),
   ...endereco, documento: z.enum(["rg", "cnh"]),
-  funcoes: z.array(funcaoId).max(60), distancia: z.enum(["1", "2", "5", "10", "todas"]), dias: z.array(z.enum(["0", "1", "2", "3", "4", "5", "6"])).max(7),
+  funcoes: z.array(funcaoId).max(60), distancia: z.enum(["1", "2", "5", "10", "20", "30", "60", "todas"]), dias: z.array(z.enum(["0", "1", "2", "3", "4", "5", "6"])).max(7),
   transporte: texto(60), experiencias: z.array(texto(60)).max(tetoDe("experiencias")),
   pixTipo: z.enum(["cpf", "celular", "email", "aleatoria"]), pixChave: texto(60), pixCelular: texto(16).nullable(), pixEmail: texto(80).nullable(),
 };

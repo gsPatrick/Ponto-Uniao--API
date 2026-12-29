@@ -24,7 +24,7 @@ const excecao = (id, regras) => funcao(id, { regras });
 
 test("publicar: cada limite da função vence o geral, e as outras funções continuam na geral", async () => {
   const e = await loja();
-  await excecao("caixa", { HORAS_MIN: 3, HORAS_MAX: 10, VAGAS_MAX: 2, ADICIONAIS: [0, 15], NOTAS_MINIMAS: [0, 3], MESES_A_FRENTE: 1, TAXA_MISSAO_PCT: 5, RESERVA_DIAS: 9, VALOR_HORA_TIPO: "sugerido", VALOR_HORA_PISO: 12, VALOR_HORA_TETO: 40 });
+  await excecao("caixa", { HORAS_MIN: 3, HORAS_MAX: 10, VAGAS_MAX: 2, ADICIONAIS: [0, 15], NOTAS_MINIMAS: [0, 3], MESES_A_FRENTE: 3, TAXA_MISSAO_PCT: 5, RESERVA_DIAS: 9, VALOR_HORA_TIPO: "sugerido", VALOR_HORA_PISO: 12, VALOR_HORA_TETO: 40 });
   const sim = [{ hours: 10 }, { hours: 3 }, { bonus: 15 }, { needs: { rating: 3 } }, { rate: 12 }, { rate: 40 }], nao = [[{ hours: 2.5 }, "hours"], [{ hours: 10.5 }, "hours"], [{ seats: 3 }, "seats"], [{ bonus: 20 }, "bonus"], [{ needs: { rating: 4 } }, "needs"]];
   for (const x of sim) ok(await e.n.post(`${BASE}/previa`, pedido(e.u, x)));
   for (const [x, campo] of nao) { nega(await e.n.post(`${BASE}/previa`, pedido(e.u, x)), 400, "dado-invalido", campo); nega(await e.n.post(BASE, pedido(e.u, x)), 400, "dado-invalido", campo); nega(await e.n.post("/v1/empresa/modelos", { ...pedido(e.u, x), ...x.needs, needs: undefined }), 400, "dado-invalido", campo === "needs" ? "rating" : campo); }

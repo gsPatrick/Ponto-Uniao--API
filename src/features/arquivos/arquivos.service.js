@@ -7,7 +7,7 @@ import { limparArquivo } from "../../utils/imagem.js";
 import { log } from "../../utils/log.js";
 import { daqui } from "../../utils/relogio.js";
 import { exigirPedido } from "./guarda.service.js";
-import { ehAnexo, ehDoSeguro, maximoMb, PAPEL_ANEXO, PAPEL_COMUNIDADE, PAPEL_SEGURO } from "./arquivos.constants.js";
+import { ehAnexo, ehDoCurso, ehDoSeguro, maximoMb, PAPEL_ANEXO, PAPEL_COMUNIDADE, PAPEL_CURSO, PAPEL_SEGURO } from "./arquivos.constants.js";
 
 /** "Só foto" é do painel, documento por documento. A selfie é sempre foto. */
 const soFoto = (papel) => ["selfie", "camiseta"].includes(papel) || papel === "doc:selfie" || Object.values(DOCUMENTOS).flat().some((d) => d.photo && papel === `doc:${d.id}`);
@@ -73,10 +73,10 @@ export async function soltar(ids, papel, transaction) {
 /** A própria pessoa vê; a equipe também, e fica registrado quem abriu. */
 export async function abrir(conta, id, ip) {
   const a = await Arquivo.findOne({ where: { id, situacao: "pronto" } });
-  if (!a || ehAnexo(a.papel) || ehDoSeguro(a.papel) || (a.contaId !== conta.id && conta.tipo !== "equipe")) throw naoExiste();
+  if (!a || ehAnexo(a.papel) || ehDoSeguro(a.papel) || ehDoCurso(a.papel) || (a.contaId !== conta.id && conta.tipo !== "equipe")) throw naoExiste();
   if (conta.tipo === "equipe") await exigirPedido(conta, a);
   if (conta.tipo === "equipe") await Auditoria.create({ contaId: conta.id, acao: "arquivo.abrir", alvo: a.contaId, detalhe: { papel: a.papel }, ip });
   return { mime: a.mime, conteudo: await ler(a.id) };
 }
 export const ver = (a) => ({ id: a.id, papel: a.papel, tipo: a.mime, tamanho: a.tamanho, em: a.atualizadoEm, endereco: `/v1/arquivos/${a.id}/conteudo` });
-export const arquivosDe = async (contaId, transaction) => Object.fromEntries((await Arquivo.findAll({ where: { contaId, situacao: "pronto", papel: { [Op.notLike]: { [Op.all]: [`${PAPEL_ANEXO}%`, `${PAPEL_COMUNIDADE}%`, `${PAPEL_SEGURO}%`] } } }, transaction })).map((a) => [a.papel, a]));
+export const arquivosDe = async (contaId, transaction) => Object.fromEntries((await Arquivo.findAll({ where: { contaId, situacao: "pronto", papel: { [Op.notLike]: { [Op.all]: [`${PAPEL_ANEXO}%`, `${PAPEL_COMUNIDADE}%`, `${PAPEL_SEGURO}%`, `${PAPEL_CURSO}%`] } } }, transaction })).map((a) => [a.papel, a]));

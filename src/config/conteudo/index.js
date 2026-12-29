@@ -8,7 +8,7 @@ import { CAMISETA, TAMANHOS_EDITAVEIS, tamanhosNaTela } from "./camiseta.js";
 import { conquistas, GRUPOS, selos } from "./conquistas.js";
 import { COMUNIDADE, comunidadeNaTela } from "./comunidade.js";
 import { CONTATOS, EMPRESA, PRIVACIDADE, REMETENTE } from "./contatos.js";
-import TRAININGS from "./cursos.js";
+import TRAININGS, { resumoDoCurso } from "./cursos.js";
 import TIPS, { REACTIONS, SUBJECTS } from "./dicas.js";
 import { documentosNaTela, ESTADOS_DOCUMENTO } from "./documentos.js";
 import QUESTIONS from "./duvidas.js";
@@ -46,7 +46,7 @@ const regras = (listas) => ({ ...outras(), COVER: r.regra.SEGURO_ANTES_H,
 export const montar = (e, ano) => ({
   aplicativo: APLICATIVO,
   funcoes: FUNCOES.map((f) => funcaoNaTela(f)), // público: a exceção da taxa não entra, nem para dizer que existe
-  regras: regras(listasNaTela(e)), cursos: e.cursos, presenciais: [], /* as turmas têm lugares e inscrição: saem em GET /v1/cursos */ feriados: feriados(ano), conquistas: { grupos: GRUPOS, itens: conquistas(ativas().length) }, ...listasNaTela(e),
+  regras: regras(listasNaTela(e)), cursos: e.cursos.map(resumoDoCurso), presenciais: [], /* as turmas têm lugares e inscrição: saem em GET /v1/cursos */ feriados: feriados(ano), conquistas: { grupos: GRUPOS, itens: conquistas(ativas().length) }, ...listasNaTela(e),
   comunidade: { assuntos: SUBJECTS, reacoes: REACTIONS, dicas: e.dicas, ...comunidadeNaTela(e.comunidade) }, vida: { frases: e.frases, versiculos: e.versiculos },
   suporte: { assuntos: { autonomo: e.assuntos.autonomo, empresa: e.assuntos.empresa }, /* `desligados` é só da equipe */ situacoes: e.situacoes, emergencia: e.emergencia }, novidades: e.novidades, duvidas: e.duvidas,
   documentos: { ...documentosNaTela(e.documentos), estados: ESTADOS_DOCUMENTO }, lgpd: { pedidos: pedidosNaTela(e.lgpd) },

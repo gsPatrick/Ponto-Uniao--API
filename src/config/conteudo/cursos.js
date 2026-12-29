@@ -19,3 +19,12 @@ const TRAININGS = [
   { id: "higiene", name: "Higiene de alimentos", minutes: 4, points: ["Prenda o cabelo e tire anéis e pulseiras.", "Lave as mãos ao trocar de tarefa.", "Separe alimentos crus dos prontos."] },
 ].map((t) => ({ minutes: 3, ...t }));
 export default TRAININGS;
+/** Como o curso abre a função (`way`; sem ele, no aplicativo). `by`: quem dá, "empresa" ou o Ponto União. `card: false`: a carteira de trabalho não vale no lugar. */
+export const MODO = { app: "app", presencial: "presencial", ambos: "ambos" };
+export const ehPresencial = (c) => c?.way === MODO.presencial || c?.way === MODO.ambos;
+/** Os de agora, para quem precisa do nome ou do modo sem ir ao banco. */
+let agora = TRAININGS;
+export const aplicarCursos = (lista) => { agora = lista; };
+export const cursoDaLista = (id) => agora.find((c) => c.id === id);
+/** O que sai na lista e em /v1/config, que é pública: o nome das aulas, sem o texto nem o código dos arquivos. */
+export const resumoDoCurso = ({ lessons, ...c }) => ({ ...c, ...(lessons?.length && { lessons: lessons.map(({ id, type, title, seconds }) => ({ id, type, title, ...(seconds && { seconds }) })) }) });

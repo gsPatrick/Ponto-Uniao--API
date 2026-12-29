@@ -6,6 +6,7 @@ import { reais } from "../../utils/horas.js";
 import { agora } from "../../utils/relogio.js";
 import { diaEm } from "../../utils/tempo.js";
 import { contaEmVerificacao, empresaEmVerificacao } from "../alertas/alertas.service.js";
+import { cursosDaPessoa } from "../cursos/liberar.service.js";
 import { verChave } from "../ganhos/chave-pix.service.js";
 import { textoBloqueio } from "../faturas/bloqueio-texto.service.js";
 import { saldos } from "../saldo/saldo-lista.service.js";
@@ -17,7 +18,7 @@ const consultar = async (sql, replacements) => (await sequelize.query(sql, { rep
 async function pessoa(id) {
   const conta = await Conta.findOne({ where: { id, tipo: "autonomo", excluidaEm: null } }), a = conta && await Autonomo.findByPk(id);
   if (!a) throw naoExiste("Não encontramos esta conta.");
-  const [mais, s, alerta, emVerificacao, n] = await Promise.all([maisDaPessoa(conta, a), suspensaoAtiva(id), alertaDaConta(id), contaEmVerificacao(id), consultar(`SELECT
+  const [mais, s, alerta, emVerificacao, cursos, n] = await Promise.all([maisDaPessoa(conta, a), suspensaoAtiva(id), alertaDaConta(id), contaEmVerificacao(id), cursosDaPessoa(id), consultar(`SELECT
     (SELECT count(*) FROM participacoes WHERE conta_id = :id AND situacao = 'finalizada')::int AS feitas, (SELECT count(*) FROM participacoes WHERE conta_id = :id AND situacao = 'falta')::int AS faltas,
     (SELECT count(*) FROM participacoes p JOIN missoes m ON m.id = p.missao_id WHERE p.conta_id = :id AND p.situacao IN ('reservada','confirmada','presente') AND m.cancelada_em IS NULL)::int AS marcadas,
     (SELECT count(*) FROM alertas WHERE conta_id = :id AND situacao = 'aberto')::int AS alertas, (SELECT count(*) FROM pedidos WHERE conta_id = :id AND apagado_em IS NULL AND situacao IN ('enviado','atendimento'))::int AS pedidos,
@@ -25,7 +26,7 @@ async function pessoa(id) {
   return {
     id, area: "autonomo", nome: a.nome, email: conta.email, celular: conta.celular, situacao: conta.situacao, motivo: conta.motivo, saidaPedidaEm: conta.exclusaoPedidaEm, criadoEm: conta.criadoEm,
     pix: a.pixCifrado ? { ...verChave(a), alerta } : null, podeTrocarChave: conta.situacao === "desativada", emVerificacao, suspensao: s ? { ate: s.fimEm, motivo: s.motivo } : null,
-    camisetaEm: a.camisetaEm, missoesFeitas: n.feitas, faltas: n.faltas, missoesMarcadas: n.marcadas, alertasAbertos: n.alertas, pedidosAbertos: n.pedidos, aReceber: reais(n.livres), naFila: reais(n.na_fila), ...mais,
+    camisetaEm: a.camisetaEm, cursos, missoesFeitas: n.feitas, faltas: n.faltas, missoesMarcadas: n.marcadas, alertasAbertos: n.alertas, pedidosAbertos: n.pedidos, aReceber: reais(n.livres), naFila: reais(n.na_fila), ...mais,
   };
 }
 async function empresa(id) {

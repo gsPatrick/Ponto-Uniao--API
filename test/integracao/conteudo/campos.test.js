@@ -20,7 +20,7 @@ import { CNPJ, descer, limpar, navegador, novaEquipe, novoAutonomo, SENHA, subir
 before(subir); after(descer); beforeEach(limpar);
 const json = async (n, rota) => JSON.stringify((await n.get(rota)).corpo);
 const FONTES = {
-  config: () => json(navegador(), "/v1/config"), cursos: ({ pessoa }) => json(pessoa.n, "/v1/cursos"), dicas: ({ pessoa }) => json(pessoa.n, "/v1/comunidade/dicas?limite=50"), seguro: ({ pessoa }) => json(pessoa.n, "/v1/seguro"),
+  config: () => json(navegador(), "/v1/config"), cursos: ({ pessoa }) => json(pessoa.n, "/v1/cursos"), aula: ({ pessoa }) => json(pessoa.n, `/v1/cursos/${EDITAVEL.cursos[0].id}`), dicas: ({ pessoa }) => json(pessoa.n, "/v1/comunidade/dicas?limite=50"), seguro: ({ pessoa }) => json(pessoa.n, "/v1/seguro"),
   recusas: ({ equipe }) => json(equipe.n, "/v1/equipe/recusas"), motivos: ({ equipe }) => json(equipe.n, "/v1/equipe/motivos"),
   email: async () => { await mandarEmail("ana@exemplo.com", "codigo-cadastro", { codigo: "482913", minutos: 10 }); return JSON.stringify(enviados.at(-1)); },
   // Todos os exemplos juntos: cada situação do e-mail (com data, sem data, vencida) mostra um pedaço.
@@ -53,7 +53,7 @@ function por(valor, partes, novo) {
 }
 const pegar = (v, partes) => partes.reduce((x, p) => x[p === "*" ? Object.keys(x)[0] : p], v);
 /** Lista vazia não tem onde pôr a marca. E minuta só desliga com tudo preenchido: tem teste próprio. */
-const PREPARO = { contatos: (v) => ({ ...v, redes: [{ rede: "instagram", url: "https://instagram.com/x" }] }), legal: (v) => ({ ...v, versao: "3.0" }) };
+const PREPARO = { cursos: (v) => v.map((c, i) => (i ? c : { ...c, lessons: [{ id: "aula", type: "leitura", title: "Aula", text: "Texto.", name: "foto.jpg" }] })), contatos: (v) => ({ ...v, redes: [{ rede: "instagram", url: "https://instagram.com/x" }] }), legal: (v) => ({ ...v, versao: "3.0" }) };
 const FORA = { "seguro.imagem": "seguro-imagem.test.js", "camiseta.tamanhos.*.ligado": "listas-do-sistema.test.js", "legal.minuta": "conteudos.test.js", "site.secoes.*.ligado": "site.test.js", "site.escala.fonteUrl": "site.test.js",
   ...Object.fromEntries(["limites.nome", "limites.lugar", "limites.denunciasParaEsconder", "assuntos.*.ligado", "motivos.*.ligado"].map((c) => [`comunidade.${c}`, "pessoas.test.js"])) };
 
@@ -103,7 +103,7 @@ test("GET /conteudos/campos: dá para montar a tela só com ela", async () => {
 /** Os tamanhos que a tela mostra são os que a API confere. */
 test("o tamanho máximo de cada texto é o que a API aceita", () => {
   for (const [chave, campos] of Object.entries(CAMPOS)) for (const c of campos.filter((x) => ["linha", "texto"].includes(x.tipo) && x.campo !== "versao" && !x.campo.endsWith("body.*"))) {
-    const base = (tam) => { const v = structuredClone(EDITAVEL[chave]); if (chave === "legal") Object.assign(v, { versao: "9.0" }); return por(v, c.campo.split("."), "a".repeat(tam)); };
+    const base = (tam) => { const v = chave === "cursos" ? PREPARO.cursos(structuredClone(EDITAVEL.cursos)) : structuredClone(EDITAVEL[chave]); if (chave === "legal") Object.assign(v, { versao: "9.0" }); return por(v, c.campo.split("."), "a".repeat(tam)); };
     assert.equal(POR_CHAVE[chave].safeParse(base(c.max)).success, true, `${chave}.${c.campo} com ${c.max}`); assert.equal(POR_CHAVE[chave].safeParse(base(c.max + 1)).success, false, `${chave}.${c.campo} com ${c.max + 1}`);
   }
 });

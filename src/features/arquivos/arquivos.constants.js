@@ -11,6 +11,9 @@ export const ehDocumento = (papel) => papel.startsWith("doc:") || ["frente", "ve
 export const PAPEL_COMUNIDADE = "comunidade:";
 /** Imagem do seguro: cada uma tem o próprio papel, `seguro:<id>`, porque versão antiga pode voltar. Quem abre é a rota do seguro. */
 export const PAPEL_SEGURO = "seguro:";
+/** O que a equipe anexa em uma aula: `curso:<id>`. Quem abre é a rota dos cursos. */
+export const PAPEL_CURSO = "curso:";
+export const ehDoCurso = (papel) => papel.startsWith(PAPEL_CURSO);
 export const ehDoSeguro = (papel) => papel.startsWith(PAPEL_SEGURO);
 export const ehAnexo = (papel) => papel.startsWith(PAPEL_ANEXO);
 export const maximoMb = (papel) => (ehDoSeguro(papel) ? SEGURO_MB : ehAnexo(papel) ? regra.ANEXO_MB : regra.ARQUIVO_MB);

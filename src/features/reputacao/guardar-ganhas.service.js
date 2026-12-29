@@ -10,7 +10,7 @@ const DE_ONDE = {
   cincoEstrelas: "SELECT conta_id, count(*) AS n FROM participacoes WHERE nota_pessoa = 5 GROUP BY 1",
   nota: "SELECT conta_id, round(avg(nota_pessoa), 1) AS n FROM participacoes WHERE nota_pessoa IS NOT NULL GROUP BY 1",
   pixRecebidos: "SELECT conta_id, count(*) AS n FROM repasses WHERE situacao = 'pago' GROUP BY 1",
-  cursos: "SELECT conta_id, count(*) AS n FROM cursos_feitos WHERE origem IN ('curso', 'turma') GROUP BY 1",
+  cursos: "SELECT conta_id, count(*) AS n FROM cursos_feitos WHERE origem IN ('curso', 'turma', 'equipe') GROUP BY 1",
 };
 export async function guardarGanhas(antes, depois, versao, transaction) {
   // O número que decide: na conquista da nota, `max` é 1 (sim ou não) e a meta é a nota.

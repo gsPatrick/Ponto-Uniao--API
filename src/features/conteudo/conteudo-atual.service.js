@@ -1,6 +1,7 @@
 /** O conteúdo que vale agora, na memória desta cópia da API. Quem grava usa `conteudoAgora`, em conteudos-ler.service.js. */
 import { Op, QueryTypes } from "sequelize";
 import { EDITAVEL, montar } from "../../config/conteudo/index.js";
+import { aplicarCursos } from "../../config/conteudo/cursos.js";
 import { aplicarDocumentos } from "../../config/conteudo/documentos.js";
 import { avisosNaTela } from "../avisos/avisos-na-tela.js";
 import { guardarOferece } from "../../config/conteudo/oferece.js";
@@ -67,7 +68,7 @@ async function ler() {
   const oferece = await sequelize.query("SELECT versao, valor->'oferece' AS itens FROM conteudos_versoes WHERE chave = 'opcoes' AND valor->'oferece' IS NOT NULL ORDER BY versao", { type: QueryTypes.SELECT });
   // Duas leituras cruzadas: a mais velha não desfaz a mais nova.
   if (versao < guardado.versao || conteudo < guardado.conteudo) return guardado;
-  aplicarRegras(partes.regras); aplicarFuncoes(partes.funcoes); aplicarLegal(textos.legal, depoisDe); aplicarDocumentos(partes.documentos); aplicarRecusas(partes.recusas); guardarOferece(oferece);
+  aplicarRegras(partes.regras); aplicarFuncoes(partes.funcoes); aplicarLegal(textos.legal, depoisDe); aplicarDocumentos(partes.documentos); aplicarRecusas(partes.recusas); aplicarCursos(partes.cursos); guardarOferece(oferece);
   const tudo = { ...montar({ ...partes, ...textos }, ano), avisos: avisosNaTela(partes.avisos) };
   guardado = { marca, versao, conteudo, ano, partes, config: { versao: resumo(JSON.stringify(tudo)).slice(0, 16), ...tudo } };
   return guardado;

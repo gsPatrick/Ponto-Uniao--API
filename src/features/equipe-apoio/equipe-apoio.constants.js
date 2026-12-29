@@ -24,6 +24,9 @@ const chave = z.string().regex(/^[a-z0-9-]{1,40}$/, "Use só letras minúsculas,
 const semRepetir = (campos, max) => z.array(z.strictObject({ id: chave, ...campos })).min(1, "Deixe pelo menos um item.").max(max, `Use até ${max} itens.`).refine((l) => new Set(l.map((x) => x.id)).size === l.length, "Há dois itens com o mesmo id.");
 /** `guardados`: o que está desligado. Fica com a equipe, para ligar de novo sem escrever tudo outra vez. */
 const guardados = (item, max) => z.array(item).max(max, `Use até ${max} itens.`).default([]);
+/** Uma aula: texto para ler (com foto, se quiser), vídeo ou PDF. `file` é o código do arquivo já enviado. */
+const aulas = z.array(z.strictObject({ id: chave, type: z.enum(["leitura", "video", "arquivo"], "Escolha o tipo da aula."), title: frase(80), text: texto(8000).optional(), file: z.uuid("O arquivo não chegou inteiro. Envie de novo.").optional(), name: texto(120).optional(), seconds: z.number().int().min(1).max(86_400).optional() })
+  .refine((a) => (a.type === "leitura" ? !!a.text : !!a.file), { error: "Falta o texto, o vídeo ou o PDF de uma aula.", path: ["file"] })).max(30, "Use até 30 aulas em cada curso.").refine((l) => new Set(l.map((x) => x.id)).size === l.length, "Há duas aulas com o mesmo id.");
 const assuntos = varios(frase(60), 60, "Deixe pelo menos um assunto.");
 const area = z.strictObject({ suporte: assuntos, problema: assuntos }), areaDesligada = z.strictObject({ suporte: guardados(frase(60), 60), problema: guardados(frase(60), 60) });
 const pergunta = z.strictObject({ q: frase(160), a: frase(600) });
@@ -97,7 +100,9 @@ export const POR_CHAVE = {
     // Em JSON, lista dentro de lista também começa com [[, mas é seguida de aspas.
   }).refine((l) => l.minuta || !/\[\[(?!["[])/.test(JSON.stringify(l)), "Ainda há partes entre [[ e ]] para preencher. Preencha, ou deixe marcado que é minuta."),
   // A reserva procura o curso pelo id: sem um deles, a missão que pede o curso ficaria travada.
-  cursos: semRepetir({ name: frase(60), minutes: z.number("Use de 1 a 120 minutos.").int("Use de 1 a 120 minutos.").min(1, "Use de 1 a 120 minutos.").max(120, "Use de 1 a 120 minutos."), points: varios(frase(300), 12, "Escreva pelo menos um cuidado.") }, 60)
+  cursos: semRepetir({ name: frase(60), minutes: z.number("Use de 1 a 120 minutos.").int("Use de 1 a 120 minutos.").min(1, "Use de 1 a 120 minutos.").max(120, "Use de 1 a 120 minutos."), points: z.array(frase(300)).max(12, "Use até 12 itens."), lessons: aulas.optional(),
+    way: z.enum(["app", "presencial", "ambos"], "Escolha como a pessoa faz o curso.").optional(), by: z.enum(["ponto", "empresa"], "Escolha quem dá o treinamento.").optional(), card: z.boolean().optional() }, 60)
+    .refine((l) => l.every((c) => c.way === "presencial" || c.points.length || c.lessons?.length), "Ponha pelo menos uma aula ou um cuidado em cada curso.")
     .refine((l) => [...TRAININGS, ...FUNCOES.filter((f) => f.curso)].every((t) => l.some((x) => x.id === t.id)), "Não dá para tirar um curso que já existe. Mude o texto dele."),
   dicas: semRepetir({ about: z.enum(ASSUNTOS_DA_DICA, "Escolha o assunto da dica."), title: frase(60), text: frase(280) }, 100),
   frases: semRepetir({ text: frase(280) }, 400),

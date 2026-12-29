@@ -5,6 +5,7 @@
  * Recusada por erro de envio, a aceita antes volta a valer. Na suspeita, não volta (carteira-decidir.service.js).
  * Reserva já feita não cai, e função com curso feito continua liberada pelo curso.
  */
+import { cursoDaLista } from "../../config/conteudo/cursos.js";
 import { recusaDe } from "../../config/conteudo/recusas.js";
 import { ativas } from "../../config/funcoes.js";
 import { Arquivo, Carteira, Conta, CursoFeito, sequelize } from "../../models/index.js";
@@ -14,6 +15,7 @@ import { agora } from "../../utils/relogio.js";
 import { diaEm } from "../../utils/tempo.js";
 import { prepararEnvio } from "../arquivos/arquivos.service.js";
 import { mudou } from "../avisos/avisar.service.js";
+import { nomeCurso } from "../missoes/missoes.constants.js";
 import { regrasAgora } from "../regras/regras.service.js";
 
 const PAPEL = "carteira";
@@ -59,6 +61,8 @@ export const confirmarCarteira = (conta, { arquivo, funcoes }) => sequelize.tran
   if (!a) throw naoPermitido("sem-arquivo", "O arquivo ainda não chegou. Envie de novo.", { campo: "arquivo" });
   if (a.mime !== "application/pdf") throw invalido("so-pdf", "Envie a carteira em PDF, baixada do aplicativo Carteira de Trabalho Digital.", { campo: "arquivo" });
   if (!funcoes.every((id) => ativas().some((f) => f.id === id))) throw invalido("funcao", "Escolha a função.", { campo: "funcoes" });
+  const fechada = funcoes.find((id) => cursoDaLista(id)?.card === false);
+  if (fechada) throw naoPermitido("so-treinamento", `${nomeCurso(fechada)} só abre com o treinamento. Tire essa função e envie de novo.`, { campo: "funcoes" });
   const feitos = await CursoFeito.findAll({ where: { contaId: conta.id }, transaction });
   const comCurso = new Set(feitos.filter((f) => f.origem !== "carteira").map((f) => f.curso));
   const daAntiga = feitos.filter((f) => f.origem === "carteira").map((f) => f.curso);

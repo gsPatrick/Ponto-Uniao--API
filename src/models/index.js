@@ -21,6 +21,8 @@ import { ParecerGateway } from "./ParecerGateway.js";
 import { ComunidadeItem } from "./ComunidadeItem.js";
 import { ComunidadePerfil } from "./ComunidadePerfil.js";
 import { ConquistaGanha } from "./ConquistaGanha.js";
+import { ArquivoParte } from "./ArquivoParte.js";
+import { AulaFeita } from "./AulaFeita.js";
 import { CursoFeito } from "./CursoFeito.js";
 import { Desafio } from "./Desafio.js";
 import { Dica } from "./Dica.js";
@@ -86,7 +88,7 @@ liga(Carteira, Arquivo, "arquivoId", "arquivo"); liga(Documento, Conta, "contaId
 liga(TurmaInscricao, Turma, "turmaId", "turma", "inscricoes");
 
 export {
-  Aceite, Alerta, Anexo, Arquivo, Auditoria, Autonomo, AvisoLido, Cadastro, Camiseta, Carteira, ChaveAcesso, Cobranca, Codigo, Comissao, ComunidadeItem, ComunidadePerfil, ConquistaGanha, Conta, Contestacao, ConteudoVersao, CredencialGateway, ParecerGateway, CursoFeito, Desafio, Dica, Documento, DocumentoParaTodos,
+  Aceite, Alerta, Anexo, Arquivo, ArquivoParte, Auditoria, AulaFeita, Autonomo, AvisoLido, Cadastro, Camiseta, Carteira, ChaveAcesso, Cobranca, Codigo, Comissao, ComunidadeItem, ComunidadePerfil, ConquistaGanha, Conta, Contestacao, ConteudoVersao, CredencialGateway, ParecerGateway, CursoFeito, Desafio, Dica, Documento, DocumentoParaTodos,
   Email, Empresa, Entrega, Evento, Fatura, FaturaItem, Ganho, Gasto, Gestor, Historico, Inscricao, ListaPessoa, Mensagem, Missao, Modelo, Movimento, NotaApp,
   Participacao, Pedido, Reacao, RegistroAcesso, RegraVersao, Relacao, Repasse, Retencao, Sessao, Suspensao, Turma, TurmaInscricao, Unidade,
 };

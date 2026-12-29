@@ -639,6 +639,21 @@ Reserva o lugar da imagem do seguro: `{ id, enviarPara, metodo, maximoMb }`. Man
 ### GET /seguro/imagem/:id
 A imagem, também antes de salvar. A que ninguém salvou sai depois de um dia; a que esteve em alguma versão fica, porque a versão pode voltar.
 
+### POST /cursos/arquivos
+Reserva o lugar da foto ou do PDF de uma aula: `{ id, enviarPara, metodo, maximoMb }`. Mande o conteúdo em `enviarPara` e salve o `id` em `lessons[].file`, na chave `cursos` de `/conteudos`.
+
+### POST /cursos/videos
+`{ "tamanho": 52428800 }` → `{ id, parteBytes, partes }`. O vídeo vai em pedaços. 413 `grande-demais`: passou de `CURSO_VIDEO_MB`.
+
+### PUT /cursos/videos/:id/partes/:n
+Um pedaço, de `parteBytes` bytes (o último, o que sobrar), a partir do 0. Repetir troca o anterior. 400 `arquivo`: incompleto, ou não é MP4 nem MOV.
+
+### POST /cursos/videos/:id/concluir
+Junta os pedaços: `{ id, tipo, tamanho }`. 400 `arquivo` se faltar algum. Repetir não muda nada.
+
+### GET /cursos/arquivos/:id
+O arquivo de uma aula, também antes de salvar. Aceita `Range`. O que ninguém salvou sai em 1 dia; o que saiu do curso, em 30.
+
 ### POST /revisoes/:id/decisao
 `{ "aceita": true, "resposta": "..." }`. Aceitar reativa a conta, e a resposta traz `conta` com a situação em que ela ficou: a empresa que parou bloqueada volta bloqueada. 422 `ja-decidido`. Negar deixa a conversa aberta; com `"encerrar": true`, fecha.
 
@@ -660,6 +675,9 @@ Foto de quem já tem a camiseta: `modo: "foto"`, `estado: "analise"` e `arquivo`
 
 ### POST /contas/autonomo/:id/camiseta
 `{ "recebeu": true }` → `{ "id", "camisetaEm" }`. Para a camiseta entregue em mãos, sem pedido, ou marcada por engano. Marcar um pedido como `entregue` faz o mesmo. É esta marca que libera o check-in quando `CAMISETA_OBRIGATORIA` está ligada.
+
+### POST /contas/autonomo/:id/curso
+`{ "curso": "caixa", "feito": true }` → `{ "id", "cursos" }`. Para o treinamento dado fora de uma turma, na empresa ou com a equipe. Abre a função na hora e avisa a pessoa. `false` desmarca, vale só para reserva nova e zera as aulas daquele curso. Repetir não muda nada. A ficha da pessoa traz `cursos`, com `origem`: `curso`, `turma`, `equipe`, `carteira` ou nula.
 
 ### GET /dicas
 `?situacao=`: `analise`, `publicada`, `recusada`. `?busca=`: nome ou texto. `quantas` conta as três com a mesma busca. Cada dica tem `em`, `decididaEm` (nula enquanto espera) e `rosto`, a foto de quem mandou. Recusada pode ser publicada depois, e publicada pode sair do mural.

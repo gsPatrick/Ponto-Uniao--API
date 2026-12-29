@@ -15,7 +15,7 @@ const TIPO = `CASE
   WHEN papel IN (:empresa) THEN 'contratos'
   WHEN papel LIKE 'doc:%' OR papel IN ('frente', 'verso', 'selfie', 'carteira') THEN 'documentos'
   WHEN papel LIKE 'anexo:%' THEN 'anexos' WHEN papel LIKE 'recarga:%' THEN 'comprovantes'
-  WHEN papel LIKE 'comunidade:%' THEN 'comunidade' WHEN papel LIKE 'seguro:%' THEN 'seguro'
+  WHEN papel LIKE 'comunidade:%' THEN 'comunidade' WHEN papel LIKE 'seguro:%' THEN 'seguro' WHEN papel LIKE 'curso:%' THEN 'cursos'
   ELSE 'fotos' END`;
 const MESES = 6;
 const consultar = (sql) => sequelize.query(sql, { replacements: { empresa: DA_EMPRESA, agora: agora() }, type: QueryTypes.SELECT });

@@ -119,5 +119,7 @@ export const ACOES_DA_EQUIPE = Object.freeze({
   "turma.cancelar": "Cancelou a turma",
   "turma.criar": "Criou a turma",
   "turma.editar": "Mudou a turma",
+  "curso.liberar": "Confirmou o treinamento da pessoa",
+  "curso.fechar": "Desmarcou o treinamento da pessoa",
   "turma.marcar": "Marcou presença na turma",
 });

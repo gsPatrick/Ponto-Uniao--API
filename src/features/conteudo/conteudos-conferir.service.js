@@ -1,10 +1,12 @@
 /** Confere um conteúdo antes de salvar: o formato da chave e o que vale para todo texto. O erro diz o campo, pelo caminho: "trabalhar.0.a". */
+import { ehPresencial } from "../../config/conteudo/cursos.js";
 import { campoDe } from "../../config/conteudo/campos.js";
 import { desligar, LISTAS } from "../../config/conteudo/listas.js";
 import { invalido, naoPermitido } from "../../utils/app-error.js";
 import { acusa, limparTudo, pontas, taxaEscrita, temCodigo, temSegredo } from "../../utils/conteudo-texto.js";
 import { chavesErradas } from "../equipe-apoio/chaves-do-texto.js";
 import { POR_CHAVE } from "../equipe-apoio/equipe-apoio.constants.js";
+import { prenderArquivos } from "../cursos/aulas-arquivos.service.js";
 import { prenderImagem } from "../seguro/seguro-imagem.service.js";
 import { regrasAgora } from "../regras/regras.service.js";
 import { taxasDaEmpresa } from "../regras/taxas.service.js";
@@ -58,7 +60,10 @@ export async function conferirEntreChaves(chave, valor, transaction) {
   if (LISTAS.includes(chave)) await conferirLista(chave, valor, transaction);
   if (chave === "seguro") await prenderImagem(valor.imagem, transaction);
   if (chave === "cursos") {
+    await prenderArquivos(valor, (await conteudoAgora("cursos", transaction)).valor, transaction);
     const { valores } = await regrasAgora(transaction), preso = valores.FUNCOES.find((f) => f.curso && !valor.some((c) => c.id === f.id));
+    const semTurma = !valores.TURMAS_LIGADAS && valores.FUNCOES.find((f) => f.curso && f.ativa !== false && ehPresencial(valor.find((c) => c.id === f.id)));
+    if (semTurma) throw naoPermitido("turmas-desligadas", `As turmas estão desligadas, então ninguém conseguiria abrir ${semTurma.nome}. Ligue as turmas antes, em Partes ligadas e desligadas.`);
     if (preso) throw naoPermitido("em-uso", `A função ${preso.nome} depende de um curso que não está na lista. Mantenha esse curso na lista.`);
   }
   if (!["legal", "empresa", "privacidade"].includes(chave) || (await de("legal")).minuta) return;

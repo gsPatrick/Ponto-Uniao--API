@@ -81,3 +81,5 @@
 | `180-camiseta-recebida` | `camiseta_em` em `autonomos`: quando a equipe marcou que a pessoa recebeu. Quem já tinha recebido começa marcado. Desfazer apaga as marcas |
 | `181-avisos-da-camiseta` | Textos: avisos de pedir a camiseta e de lembrar perto da missão, e a linha dela no e-mail de cadastro aprovado. Desfazer não tira os textos |
 | `182-camiseta-por-foto` | `arquivo_id` em `camisetas`, modo `foto` e estado `analise`: quem já tem a camiseta envia uma foto. Avisos de toda missão em `opcoes.lembretes`. Versão nova das regras: 10 horas, suspensão de 1, 3 e 5 dias que trava a antecipação, curso em todas as funções. Desfazer apaga as fotos em análise e não tira textos nem regras |
+| `179-aulas-dos-cursos` | `aulas_feitas` (até onde cada pessoa foi em cada curso) e `arquivos_partes` (o vídeo guardado em pedaços). Entrou no ar depois da 182. Desfazer apaga os arquivos das aulas |
+| `183-curso-liberado-pela-equipe` | `equipe` entre as origens de `cursos_feitos`: treinamento confirmado na ficha da pessoa. Desfazer fecha as funções abertas assim |

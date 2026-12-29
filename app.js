@@ -18,12 +18,14 @@ import { log } from "./src/utils/log.js";
 
 /** O banco assina os bytes que mandou; refazer o JSON mudaria a assinatura. */
 const guardarBruto = (req, res, bytes) => { if (/\/pagamentos\/aviso(\/|$)/.test(req.originalUrl)) req.bruto = bytes; };
+/** O texto de todas as aulas vai junto ao salvar os cursos. O resto da API continua com o limite pequeno. */
+const json = express.json({ limit: "200kb", verify: guardarBruto }), jsonDosCursos = express.json({ limit: "4mb" }), DOS_CURSOS = /\/v1\/equipe\/conteudos\/cursos(\/|\?|$)/;
 export const app = express();
 app.disable("x-powered-by");
 app.set("trust proxy", env.PROXIES);
 app.use(helmet({ crossOriginResourcePolicy: { policy: "same-site" } }));
 app.use(cors({ origin: env.WEB_ORIGENS, credentials: true, exposedHeaders: ["Retry-After", "ETag"], maxAge: 600 }));
-app.use(origem, compression(), cookieParser(), express.json({ limit: "200kb", verify: guardarBruto }));
+app.use(origem, compression(), cookieParser(), (req, res, next) => (DOS_CURSOS.test(req.originalUrl) ? jsonDosCursos : json)(req, res, next));
 app.use(env.APP_API_PREFIX, (req, res, next) => { res.set("Cache-Control", "private, no-cache"); next(); }, vez, regrasEmDia, routes);
 app.use(semRota, erro);
 

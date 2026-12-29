@@ -1,4 +1,5 @@
 /** Salvar no painel é uma versão só, mesmo mudando várias regras. Nada do que já existe é tocado. */
+import { ehPresencial } from "../../config/conteudo/cursos.js";
 import { QueryTypes } from "sequelize";
 import { POR_FUNCAO, regrasDe, temVersao } from "../../config/regras-versoes.js";
 import { Auditoria, Conta, RegraVersao, sequelize } from "../../models/index.js";
@@ -50,6 +51,8 @@ async function conferir(antes, novos, transaction) {
   const cursos = (await conteudoAgora("cursos", transaction)).valor;
   const semCurso = novos.FUNCOES.find((f) => f.curso && !cursos.some((c) => c.id === f.id));
   if (semCurso) throw invalido("sem-curso", `Crie antes o curso de ${semCurso.nome}, em Cursos. Sem ele, ninguém consegue reservar ${semCurso.nome}.`, { campo: "valor" });
+  const naTurma = novos.FUNCOES.find((f) => f.curso && f.ativa !== false && ehPresencial(cursos.find((c) => c.id === f.id)));
+  if (naTurma && antes.TURMAS_LIGADAS && !novos.TURMAS_LIGADAS) throw invalido("curso-presencial", `${naTurma.nome} pede treinamento presencial. Mude isso em Cursos antes de desligar as turmas.`, { campo: "TURMAS_LIGADAS" });
   if (antes.CURSOS_LIGADOS && !novos.CURSOS_LIGADOS) await conferirSemCursos(novos, transaction);
 }
 const juntar = (atual, valores) => ({ ...atual, ...valores, ...(valores.RECEBER && { RECEBER: { ...atual.RECEBER, ...valores.RECEBER } }) });

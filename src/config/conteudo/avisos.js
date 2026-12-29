@@ -63,6 +63,8 @@ const AUTONOMO = {
   "turma-cancelada": ["A turma foi cancelada", "evento", "Sua turma foi cancelada", "{turma}, {quando}. {motivo}", { chaves: ["turma", "quando", "motivo"], pede: ["turma", "motivo"] }],
   "turma-desmarcada": ["Presença corrigida", "evento", "Corrigimos a sua presença", "{turma}: a conclusão foi desmarcada. Se for engano, fale com o suporte.", { chaves: ["turma"] }],
   "curso-concluido": ["Curso presencial concluído", "evento", "Curso concluído", "{turma}. O curso {curso} já está no seu perfil.", { chaves: ["turma", "curso"] }],
+  "turma-falta-app": ["Turma concluída, falta a parte do aplicativo", "evento", "Falta a parte do aplicativo", "{turma}. A sua presença está confirmada. Agora conclua o curso {curso} no aplicativo.", { chaves: ["turma", "curso"] }],
+  "curso-liberado": ["Treinamento confirmado pela equipe", "evento", "Treinamento confirmado", "{curso}. Já está no seu perfil.", { chaves: ["curso"] }],
   "turma-concluida": ["Turma sem curso concluída", "evento", "Curso concluído", "{turma}. Sua presença foi confirmada.", { chaves: ["turma"] }],
   "turma-conta-desativada": ["Saiu da turma: conta desativada", "evento", "Você saiu da turma {turma}", "{quando}. A sua conta foi desativada, e o lugar ficou livre para outra pessoa. Se ela voltar, você pode se inscrever de novo, se houver lugar.", { chaves: ["turma", "quando"] }],
   "turma-exclusao": ["Saiu da turma: pediu para excluir a conta", "evento", "Você saiu da turma {turma}", "{quando}. Você pediu para excluir a conta, e o lugar ficou livre para outra pessoa.", { chaves: ["turma", "quando"] }],

@@ -34,6 +34,10 @@ Uma contestação por avaliação. Em análise, a nota continua valendo e dá pa
 
 ## Cursos
 
+**Como o curso abre a função.** `way`: `app` (sem o campo, é este), `presencial` ou `ambos`. No presencial, concluir no aplicativo responde 422 `so-presencial`, e quem abre é a turma concluída ou a equipe, na ficha da pessoa. Nos dois, as duas partes valem em qualquer ordem: a do aplicativo fica em `aulas_feitas` com a aula `*`. `by`: `ponto` ou `empresa`, quem dá o treinamento. `card: false`: a carteira de trabalho não abre a função (422 `so-treinamento`). Tudo fica na chave `cursos`, com versão e histórico. Quem já tinha aberto continua. Com as turmas desligadas, nenhuma função ativa pode pedir treinamento presencial.
+
+**Aulas.** Um curso pode ter `lessons`: `leitura` (texto, com foto opcional), `video` (MP4 ou MOV) e `arquivo` (PDF). `GET /cursos` e `/config`, que é pública, trazem só `id`, `type`, `title` e `seconds`; `GET /cursos/:id` traz o texto e o código do arquivo, com `aulasFeitas`. `GET /cursos/arquivos/:id` abre o arquivo e aceita `Range`, que o iPhone exige. `POST /cursos/:id/aulas/:aula/concluir` marca uma aula. Concluir o curso com aula faltando dá 403 `faltam-aulas`; quem já tinha concluído não volta a dever quando entra aula nova. `CURSO_VIDEO_INTEIRO` é cobrada pela tela, e não pela API.
+
 `GET /cursos` (qualquer conta) e `POST /cursos/:id/concluir`. Funciona sem internet: `X-Feito-Em` diz quando foi. Vale a primeira conclusão. `libera` diz que a função só abre com o curso.
 
 `itens` são os cursos feitos aqui no aplicativo; `turmas`, os cursos com dia e lugar.

@@ -17,7 +17,7 @@ const outras = (f, foto, autonomo) => ({
 export async function listarConquistas(autonomo) {
   const contaId = autonomo.contaId;
   const [f, c, foto, cursos, ganhas] = await Promise.all([
-    fichaDe(contaId), contagens(contaId), Arquivo.count({ where: { contaId, papel: PAPEL[512], situacao: "pronto" } }), CursoFeito.count({ where: { contaId, origem: ["curso", "turma"] } }),
+    fichaDe(contaId), contagens(contaId), Arquivo.count({ where: { contaId, papel: PAPEL[512], situacao: "pronto" } }), CursoFeito.count({ where: { contaId, origem: ["curso", "turma", "equipe"] } }),
     ConquistaGanha.findAll({ where: { contaId }, attributes: ["conquista"], raw: true }).then((l) => new Set(l.map((x) => x.conquista))),
   ]);
   const feito = { ...c, feitas: f.feitas, cursos }, simNao = outras(f, foto, autonomo), funcoes = ativas().length;

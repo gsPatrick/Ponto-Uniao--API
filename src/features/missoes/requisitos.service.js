@@ -3,6 +3,8 @@ import { QueryTypes } from "sequelize";
 import { funcao } from "../../config/funcoes.js";
 import { regra } from "../../config/regras.js";
 import { regrasDe } from "../../config/regras-versoes.js";
+import { cursoDaLista } from "../../config/conteudo/cursos.js";
+import { comoFazer } from "../../config/conteudo/como-fazer.js";
 import { textoDoSelo } from "../../config/conteudo/conquistas.js";
 import { sequelize } from "../../models/index.js";
 import { pesosDe } from "../reputacao/pesos.service.js";
@@ -54,7 +56,7 @@ export function requisitos(m, ficha) {
   const { nota, feitas, presenca, cursos } = ficha, r = daMissao(m), conquistas = selosDe(ficha, r);
   const tem = [nota ? `nota ${numero(nota)}` : "ainda sem nota", `${feitas} ${feitas === 1 ? "missão feita" : "missões feitas"}`, presenca !== null && `${presenca}% de presença`].filter(Boolean).join(", ");
   return [
-    ...cursosPedidos(m).map((id) => ({ id: `curso-${id}`, ok: cursos.includes(id), name: `Curso: ${nomeCurso(id)}`, text: cursos.includes(id) ? "Concluído" : "É curto e você faz aqui no aplicativo." })),
+    ...cursosPedidos(m).map((id) => ({ id: `curso-${id}`, ok: cursos.includes(id), name: `Curso: ${nomeCurso(id)}`, text: cursos.includes(id) ? "Concluído" : comoFazer(cursoDaLista(id)) })),
     ...conquistasPedidas(m).map((id) => ({ id: `conquista-${id}`, ok: conquistas[id], name: `Conquista: ${CONQUISTAS[id].nome}`, text: conquistas[id] ? "Você já tem" : `${textoDoSelo(id, r)}. Você tem: ${tem}.` })),
     ...(m.exige?.rating ? [{ id: "nota", ok: nota >= m.exige.rating, name: `Nota ${numero(m.exige.rating)} ou mais`, text: nota ? `Sua nota é ${numero(nota)}.` : "Você ainda não tem nota. Ela vem com as primeiras missões." }] : []),
   ];

@@ -12,6 +12,7 @@ import { regra } from "../../config/regras.js";
 import { SINO_DIAS } from "../avisos/avisos.constants.js";
 import { apagarGuardados } from "../arquivos/guarda.service.js";
 import { apagarVencidos } from "../registros-acesso/registros-acesso.service.js";
+import { arquivosDeCursoSoltos } from "../cursos/aulas-arquivos.service.js";
 import { EM_ALGUMA_VERSAO } from "../seguro/seguro-imagem.service.js";
 import { PAPEIS_ARQUIVO } from "../cadastro/cadastro.constants.js";
 
@@ -96,7 +97,7 @@ async function rascunhosAbandonados() {
   });
 }
 export async function limpar() {
-  const passos = [...Object.entries(PASSOS).map(([nome, [sql, dias]]) => [nome, () => sequelize.query(sql, { replacements: { limite: dias ? daqui({ dias: -dias }) : agora() } })]), ["usos", usosAntigos], ["guardados", apagarGuardados], ["arquivos", arquivosQueNaoChegaram], ["anexos", anexosSoltos], ["imagens-do-seguro", imagensDoSeguroSoltas], ["rascunhos", rascunhosAbandonados], ["registros", apagarVencidos], ["conteudo", conteudoSemDono],
+  const passos = [...Object.entries(PASSOS).map(([nome, [sql, dias]]) => [nome, () => sequelize.query(sql, { replacements: { limite: dias ? daqui({ dias: -dias }) : agora() } })]), ["usos", usosAntigos], ["guardados", apagarGuardados], ["arquivos", arquivosQueNaoChegaram], ["anexos", anexosSoltos], ["cursos", arquivosDeCursoSoltos], ["imagens-do-seguro", imagensDoSeguroSoltas], ["rascunhos", rascunhosAbandonados], ["registros", apagarVencidos], ["conteudo", conteudoSemDono],
     ["entregas", entregasFechadas], ["avisos", avisosDePassagem], ["interrompidos", () => limparInterrompidos(daqui({ dias: -DIAS.interrompido }))]];
   return cadaUm(passos, ([, fazer]) => fazer(), { juntos: 1 });
 }

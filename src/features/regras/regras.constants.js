@@ -81,6 +81,8 @@ export const CATALOGO = {
   CARTEIRA_ANALISE_DIAS: r("perfil", "Análise da carteira de trabalho", "Prazo para a equipe responder a carteira enviada.", "dias úteis", "agora", AUTONOMO),
   TURMA_LUGARES: r("perfil", "Lugares por turma", "Com quantos lugares uma turma nova começa. Cada turma pode ter o seu número.", "lugares", "turma", [], true),
   TURMA_CANCELA_ATE_H: r("perfil", "Cancelar a inscrição em turma", "Até quantas horas antes do começo a pessoa pode cancelar e liberar o lugar. 0 é até o começo.", "h", "inscricao", AUTONOMO, true),
+  CURSO_VIDEO_INTEIRO: r("perfil", "Assistir ao vídeo até o fim", "Sim: a aula em vídeo só pode ser concluída depois que o vídeo termina. Não: a pessoa pode seguir quando quiser.", "sim ou não", "agora", AUTONOMO, true),
+  CURSO_VIDEO_MB: r("perfil", "Tamanho do vídeo do curso", "O maior vídeo que a equipe pode pôr em uma aula. Quanto maior, mais espaço ocupa e mais internet gasta de quem assiste.", "MB", "arquivo", [], true),
   CONVITE_DIAS: r("contas", "Validade do convite", "Quantos dias o gestor convidado tem para aceitar.", "dias", "convite", EMPRESA, true),
   FRAUDE_BLOQUEIA_CONTA: r("contas", "Suspeita de fraude bloqueia reservas da conta toda", "Sim: a pessoa não faz reserva nova em nenhuma função até a equipe confirmar ou limpar o alerta. Não: só fica sem a função do documento. Só vale quando a equipe marca a suspeita.", "sim ou não", "alerta", []),
   FRAUDE_BLOQUEIA_EMPRESA: r("contas", "Suspeita de fraude em documento de empresa bloqueia publicações novas", "Sim: a empresa não publica missão nova até a equipe limpar o alerta. O que já foi publicado, as horas e os pagamentos continuam. Só vale quando a equipe marca a suspeita.", "sim ou não", "alerta", []),

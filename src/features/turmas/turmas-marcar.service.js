@@ -3,17 +3,12 @@ import { Auditoria, Conta, CursoFeito, sequelize, Turma, TurmaInscricao } from "
 import { naoExiste, naoPermitido } from "../../utils/app-error.js";
 import { agora } from "../../utils/relogio.js";
 import { avisar, mudou } from "../avisos/avisar.service.js";
+import { concluirNaTurma } from "../cursos/liberar.service.js";
 import { carteiraValida, liberarDaCarteira } from "../cursos/carteira.service.js";
 import { nomeCurso } from "../missoes/missoes.constants.js";
 import { OCUPAM_LUGAR } from "./turmas.constants.js";
 import { verTurma } from "./turmas-equipe.service.js";
 
-async function liberar(t, contaId, transaction) {
-  if (!t.curso) return;
-  const linha = { contaId, curso: t.curso }, daTurma = { origem: "turma", turmaId: t.id, em: agora() };
-  await CursoFeito.bulkCreate([{ ...linha, ...daTurma }], { ignoreDuplicates: true, transaction });
-  await CursoFeito.update(daTurma, { where: { ...linha, origem: "carteira" }, transaction }); // com o curso feito, vale por ele
-}
 /** O curso feito no aplicativo ou em outra turma fica. Se a carteira aceita já abria a função, ela volta a valer por ali. */
 async function tirar(t, contaId, transaction) {
   const meu = await CursoFeito.findOne({ where: { contaId, turmaId: t.id }, transaction });
@@ -23,7 +18,7 @@ async function tirar(t, contaId, transaction) {
   if (outras.length) await CursoFeito.create({ contaId, curso: meu.curso, origem: "turma", turmaId: outras[0].turmaId, em: outras[0].marcadaEm }, { transaction });
   else await liberarDaCarteira(await carteiraValida(contaId, transaction), transaction);
 }
-const aviso = (t, concluiu) => ({ modelo: !concluiu ? "turma-desmarcada" : t.curso ? "curso-concluido" : "turma-concluida", dados: { turma: t.nome, ...(t.curso && { curso: nomeCurso(t.curso) }) } });
+const aviso = (t, concluiu, abriu) => ({ modelo: !concluiu ? "turma-desmarcada" : t.curso ? (abriu ? "curso-concluido" : "turma-falta-app") : "turma-concluida", dados: { turma: t.nome, ...(t.curso && { curso: nomeCurso(t.curso) }) } });
 /** marcas: [{ conta, marca }], uma por pessoa. marca: "presente", "concluiu", "faltou" ou null, que desfaz. Vale para todas, ou para nenhuma. Repetir não muda nada. */
 export async function marcarTurma(equipe, id, { marcas }, ip) {
   await sequelize.transaction(async (transaction) => {
@@ -40,9 +35,9 @@ export async function marcarTurma(equipe, id, { marcas }, ip) {
       const de = i.situacao, para = nova.get(i.contaId), concluiu = para === "concluiu", desfaz = para === "inscrita";
       await i.update({ situacao: para, marcadaEm: desfaz ? null : agora(), marcadaPor: desfaz ? null : equipe.id }, { transaction });
       await Auditoria.create({ contaId: equipe.id, acao: "turma.marcar", alvo: i.contaId, detalhe: { turma: id, de, para, curso: t.curso }, ip, em: agora() }, { transaction });
-      if (concluiu) await liberar(t, i.contaId, transaction);
+      const abriu = concluiu && t.curso && await concluirNaTurma(t, i.contaId, transaction);
       if (de === "concluiu") await tirar(t, i.contaId, transaction);
-      if (concluiu || de === "concluiu") await avisar({ conta: i.contaId, ...aviso(t, concluiu) }, transaction);
+      if (concluiu || de === "concluiu") await avisar({ conta: i.contaId, ...aviso(t, concluiu, abriu) }, transaction);
       else await mudou({ conta: i.contaId }, transaction);
     }
   });

@@ -18,4 +18,7 @@ export default Router()
   .post("/carteira/confirmar", eu, idempotencia, validar(s.carteira), catchAsync(c.enviarCarteira))
   .post("/turmas/:id/inscricao", eu, idempotencia, modulo("TURMAS_LIGADAS"), validar(porTurma), catchAsync(c.inscrever))
   .delete("/turmas/:id/inscricao", eu, idempotencia, validar(porTurma), catchAsync(c.desistir))
+  .get("/arquivos/:id", eu, validar(s.porArquivo), catchAsync(c.abrirArquivo))
+  .get("/:id", eu, modulo("CURSOS_LIGADOS"), validar(s.porCurso), catchAsync(c.ver))
+  .post("/:id/aulas/:aula/concluir", eu, idempotencia, modulo("CURSOS_LIGADOS"), feitoEm, validar(s.porAula), catchAsync(c.aula))
   .post("/:id/concluir", eu, idempotencia, modulo("CURSOS_LIGADOS"), feitoEm, validar(s.porCurso), catchAsync(c.concluir));

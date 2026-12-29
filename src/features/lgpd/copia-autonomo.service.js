@@ -1,5 +1,5 @@
 /** Tudo o que é da pessoa. Fica de fora o que é da loja ou de outra gente: código, nomes, quem publicou e o recado, que pode citar alguém. */
-import { Autonomo, CursoFeito, Gasto, ListaPessoa, Missao, Participacao, Relacao, Empresa, Repasse, Sessao, Suspensao } from "../../models/index.js";
+import { AulaFeita, Autonomo, CursoFeito, Gasto, ListaPessoa, Missao, Participacao, Relacao, Empresa, Repasse, Sessao, Suspensao } from "../../models/index.js";
 import { decifrarTexto } from "../../utils/cripto.js";
 import { verCpf } from "../../utils/documentos.js";
 import { reais } from "../../utils/horas.js";
@@ -40,19 +40,19 @@ const contestacoes = (contaId) => consulta("SELECT tipo, motivo, texto, situacao
 export async function copiaAutonomo(conta) {
   const contaId = conta.id;
   const autonomo = await Autonomo.findByPk(contaId);
-  const [perfil, apoio, trabalho, numeros, abertos, repasses, analise, suspensoes, cursos, gastos, listas, lojas, contestados, sessoes, diaRepasse, turmas, comunidade] = await Promise.all([
+  const [perfil, apoio, trabalho, numeros, abertos, repasses, analise, suspensoes, cursos, gastos, listas, lojas, contestados, sessoes, diaRepasse, turmas, comunidade, aulas] = await Promise.all([
     perfilBase(autonomo, conta), apoioBase(conta), missoes(contaId), numerosAutonomo(contaId), emAberto(contaId), Repasse.findAll({ where: { contaId }, order: [["dia", "ASC"]] }).then(comItens), retidos(contaId),
     Suspensao.findAll({ where: { contaId }, include: comFalta, order: [["desde", "DESC"]] }), CursoFeito.findAll({ where: { contaId } }), Gasto.findAll({ where: { contaId }, order: [["dia", "DESC"]] }), ListaPessoa.findAll({ where: { contaId } }),
     // Só as que a própria pessoa escondeu. Que uma loja a favoritou ou bloqueou é dado da loja.
     Relacao.findAll({ where: { contaId, tipo: "escondida" } }).then((r) => (r.length ? Empresa.findAll({ where: { id: r.map((x) => x.empresaId) }, attributes: ["nome"] }) : [])),
-    contestacoes(contaId), Sessao.findAll({ where: { contaId, encerradaEm: null } }), diaDoRepasse(contaId), minhasTurmas(contaId), copiaDaComunidade(contaId),
+    contestacoes(contaId), Sessao.findAll({ where: { contaId, encerradaEm: null } }), diaDoRepasse(contaId), minhasTurmas(contaId), copiaDaComunidade(contaId), AulaFeita.findAll({ where: { contaId } }),
   ]);
   const { nome, ...contato } = perfil;
   const lista = (tipo) => listas.filter((l) => l.tipo === tipo).map((l) => l.missaoId);
   return {
     configuracoes: { ...conta.preferencias, ...contato, pix: decifrarTexto(autonomo.pixCifrado), duasEtapas: conta.duasEtapas, ...apoio, salvas: lista("salva"), aviseMe: lista("avise"), lojasBloqueadas: lojas.map((e) => e.nome), gastos: gastos.map((g) => ({ id: g.id, tipo: g.tipo, valor: reais(g.centavos), data: g.dia, nota: g.nota })) },
     dados: {
-      perfil: { nome, cpf: verCpf(decifrarTexto(conta.cpfCifrado)), desde: diaEm(conta.criadoEm), ...numeros, cursos: cursos.map((c) => ({ curso: c.curso, em: diaEm(c.em), origem: c.origem })) },
+      perfil: { nome, cpf: verCpf(decifrarTexto(conta.cpfCifrado)), desde: diaEm(conta.criadoEm), ...numeros, cursos: cursos.map((c) => ({ curso: c.curso, em: diaEm(c.em), origem: c.origem })), aulas: aulas.map((a) => ({ curso: a.curso, aula: a.aula === "*" ? "Parte do aplicativo" : a.aula, em: diaEm(a.em) })) },
       turmas, comunidade, ...trabalho, proximoRepasse: { date: diaRepasse, items: abertos.map(ganhoTela) }, repasses: repasses.filter((r) => !r.early), antecipacoes: repasses.filter((r) => r.early),
       suspensao: verPausa(suspensoes.find((s) => !s.encerradaEm && s.fimEm > agora())) ?? null, suspensoes: suspensoes.map(verPausa), valoresRetidos: [...analise.holds, ...analise.descontados], contestacoes: contestados,
       aparelhos: sessoes.map((s) => ({ aparelho: s.aparelho, navegador: s.navegador, sistema: s.sistema, ip: s.ip, desde: momentoEm(s.criadoEm), ultimoAcesso: momentoEm(s.ultimoAcesso) })),
