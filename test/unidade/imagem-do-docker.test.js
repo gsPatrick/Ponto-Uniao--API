@@ -8,8 +8,8 @@ test("a imagem do Docker não leva segredo, arquivo de pessoa nem teste", () => 
   for (const f of [".env", ".env.*", ".git", "node_modules", "armazenamento", "test"]) assert.ok(fora.includes(f), f);
 });
 
-test("a imagem atualiza o banco antes de abrir a API, e não roda como root", () => {
+test("a imagem atualiza o banco, cria o primeiro dono e só então abre a API, e não roda como root", () => {
   const receita = readFileSync("Dockerfile", "utf8");
-  assert.match(receita, /migrate\.js && exec node app\.js/);
+  assert.match(receita, /migrate\.js && node scripts\/primeiro-dono\.js && exec node app\.js/);
   assert.match(receita, /^USER node$/m);
 });

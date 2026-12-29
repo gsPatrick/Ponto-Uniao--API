@@ -46,7 +46,7 @@ Repositório `Ponto-Uniao--FRONT`, build por **Dockerfile**, porta **3000**, com
 O front não precisa de nenhuma variável: o endereço da API está em `next.config.mjs`. Para usar outro, como o interno do Easypanel, preencha `API_URL` e publique de novo.
 
 ## 4. Primeiro acesso do dono
-No terminal do serviço `api`:
+Preencha `ADMIN_EMAIL` e `ADMIN_SENHA` antes de subir com o banco vazio: a API cria o dono sozinha, e o painel pergunta o resto no primeiro acesso. Para criar depois, no terminal do serviço `api`:
 
 ```
 npm run equipe:criar -- email@dominio.com

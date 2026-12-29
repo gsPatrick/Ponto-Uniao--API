@@ -22,5 +22,5 @@ EXPOSE 3333
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
 
-# Atualiza o banco e só então abre a API. O exec entrega o sinal de parada ao Node, que fecha as conexões antes de sair.
-CMD ["sh", "-c", "node scripts/migrate.js && exec node app.js"]
+# Atualiza o banco, cria o primeiro dono se não houver ninguém na equipe, e só então abre a API. O exec entrega o sinal de parada ao Node, que fecha as conexões antes de sair.
+CMD ["sh", "-c", "node scripts/migrate.js && node scripts/primeiro-dono.js && exec node app.js"]

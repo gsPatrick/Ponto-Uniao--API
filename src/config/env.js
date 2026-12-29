@@ -45,6 +45,9 @@ const schema = z.object({
   R2_ENDPOINT: z.string().trim().regex(/^(https:\/\/[^/]+\.r2\.cloudflarestorage\.com|http:\/\/127\.0\.0\.1:\d+)?$/, "use https://<conta>.<jurisdição>.r2.cloudflarestorage.com, sem barra no fim").default(""),
   /** Só na carga: cada envio espera este tempo e não sai do computador. */
   ENVIO_FINGIDO_MS: z.coerce.number().int().min(0).default(0),
+  // O primeiro dono, só em banco sem ninguém na equipe (scripts/primeiro-dono.js). Depois de criado, não servem para mais nada.
+  ADMIN_EMAIL: z.string().trim().toLowerCase().pipe(z.email().max(80).or(z.literal(""))).default(""),
+  ADMIN_SENHA: z.string().max(200).refine((v) => !v || v.length >= 8, "use pelo menos 8 caracteres").default(""),
   LOG_NIVEL: z.enum(["fatal", "error", "warn", "info", "debug", "silent"]).default("info"),
 }).superRefine((v, ctx) => {
   // Em produção ninguém receberia o código de confirmação.
